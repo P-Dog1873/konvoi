@@ -23,6 +23,14 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 - Hinweis, wenn der Kontakt abreißt, mit einem Knopf zur letzten bekannten Position
 - SOS mit Alarm beim anderen
 
+| Karte mit Spur und Widgets | Kein Kontakt |
+|:---:|:---:|
+| <img src="docs/karte.png" width="300" alt="OsmAnd-Karte mit dem anderen Fahrer, seiner Spur und den Konvoi-Widgets"> | <img src="docs/kein-kontakt.png" width="300" alt="OsmAnd-Karte mit rotem Warndreieck: seit 3 Minuten kein Kontakt"> |
+| **SOS** | **Einrichten** |
+| <img src="docs/sos.png" width="300" alt="SOS-Fenster mit großem roten Knopf zum Halten"> | <img src="docs/start.png" width="300" alt="Startseite von Konvoi mit Name, Verbindung und Kennwort"> |
+
+Die Bilder zeigen den Testfahrer aus der Simulation an einem erfundenen Ort. Kartendaten © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende.
+
 ## Was du brauchst
 
 - Android 8 oder neuer, auf Deutsch oder Englisch

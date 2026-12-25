@@ -23,6 +23,14 @@ Konvoi is there so that this does not happen again: you see where the other one 
 - Hint when the contact breaks off, with a button to ride to the last known position
 - SOS with an alarm on the other phone
 
+| Map with trail and widgets | Contact lost |
+|:---:|:---:|
+| <img src="docs/karte-en.png" width="300" alt="OsmAnd map with the other rider, their trail and the Konvoi widgets"> | <img src="docs/kein-kontakt-en.png" width="300" alt="OsmAnd map with a red warning sign: no contact for 3 minutes"> |
+| **SOS** | **Setup** |
+| <img src="docs/sos-en.png" width="300" alt="SOS window with a big red button to hold for 3 seconds"> | <img src="docs/start-en.png" width="300" alt="Start page of Konvoi with name, connection and password"> |
+
+The pictures show the German version with the simulated rider at a made-up location. Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+
 ## What you need
 
 - Android 8 or newer, in English or German
