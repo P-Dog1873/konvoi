@@ -11,6 +11,7 @@ class MessageTest {
 	private val place = Position(47.5, 11.1)
 	private val rider = MessageBox()
 	private val father = MessageBox()
+	private val texts = TestTexts("values-de").texts(Units.KILOMETERS_AND_METERS)
 
 	private fun report(box: MessageBox, now: Long) = Report(place, message = box.outgoing(now), seenMessage = box.seen)
 
@@ -72,7 +73,7 @@ class MessageTest {
 	@Test
 	fun `field shows the latest message`() {
 		fun shown(now: Long) = CompanionWidget.MESSAGE
-			.content(Scene("Alex", null, emptyMap(), null, null, now, messages = rider.state), null).run { "$value/$note" }
+			.content(Scene("Alex", null, emptyMap(), null, null, now, messages = rider.state), null, texts).run { "$value/$note" }
 		val start = 1_000_000_000L
 		father.send(QuickMessage.BREAK, start)
 		rider.onReport(report(father, start), start)

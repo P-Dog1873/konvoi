@@ -11,7 +11,7 @@ object CompanionStatus {
 	var link = ""
 	var companion = ""
 
-	var companionName = "Mitfahrer"
+	var companionName = ""
 	var sos = Sos()
 	var messages = MessageState()
 

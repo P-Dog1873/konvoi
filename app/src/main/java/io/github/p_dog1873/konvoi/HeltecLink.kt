@@ -3,7 +3,6 @@ package io.github.p_dog1873.konvoi
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.os.Handler
-import java.util.Locale
 
 /**
  * Exchanges encrypted positions over a Heltec board with MeshCore companion firmware. Packets go
@@ -64,12 +63,12 @@ class HeltecLink(
 	private fun connect() {
 		val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
 		if (adapter == null || !adapter.isEnabled) {
-			listener?.onStatus("Bluetooth ist ausgeschaltet")
+			listener?.onStatus(context.getString(R.string.heltec_bluetooth_off))
 			handler.postDelayed(retry, RETRY_MAX)
 			return
 		}
 		if (failures == 0) {
-			listener?.onStatus("Verbinde mit $boardName …")
+			listener?.onStatus(context.getString(R.string.heltec_connecting, boardName))
 		}
 		serial = BleSerial(context, adapter.getRemoteDevice(address), handler, this).also { it.open() }
 	}
@@ -85,7 +84,7 @@ class HeltecLink(
 	}
 
 	override fun onPairing() {
-		listener?.onStatus("Bitte die PIN vom Display des Heltec eingeben")
+		listener?.onStatus(context.getString(R.string.heltec_pin))
 	}
 
 	override fun onOpen() {
@@ -95,7 +94,7 @@ class HeltecLink(
 	override fun onClosed(reason: String) {
 		disconnect()
 		failures++
-		listener?.onStatus("$boardName: $reason. Neuer Versuch läuft, die MeshCore-App muss getrennt sein.")
+		listener?.onStatus(context.getString(R.string.heltec_retry, boardName, reason))
 		handler.postDelayed(retry, (RETRY_MIN shl (failures - 1).coerceAtMost(4)).coerceAtMost(RETRY_MAX))
 	}
 
@@ -123,9 +122,8 @@ class HeltecLink(
 
 	private fun showReady() {
 		val info = radio ?: return
-		val text = String.format(
-			Locale.GERMANY, "Verbunden mit %s (%.3f MHz, SF%d). Sendet etwa alle %d s.",
-			info.name, info.radio.frequencyKhz / 1000.0, info.radio.spreadingFactor, sendInterval(info) / 1000
+		val text = context.getString(
+			R.string.heltec_ready, info.name, info.radio.frequencyKhz / 1000.0, info.radio.spreadingFactor, sendInterval(info) / 1000
 		)
 		listener?.onStatus(text + signalText)
 	}
@@ -136,7 +134,7 @@ class HeltecLink(
 		if (!filter.isNew(received.sender, received.stamp, now)) {
 			return
 		}
-		signalText = String.format(Locale.GERMANY, "\nLetzter Empfang: %d dBm, SNR %.1f dB", data.rssi, data.snr)
+		signalText = "\n" + context.getString(R.string.heltec_signal, data.rssi, data.snr)
 		showReady()
 		listener?.onReport(received.report)
 	}
@@ -157,7 +155,7 @@ class HeltecLink(
 		isWaiting = false
 		unanswered++
 		if (unanswered >= MAX_UNANSWERED) {
-			onClosed("antwortet nicht")
+			onClosed(context.getString(R.string.ble_no_answer))
 		} else if (sendPlan == null) {
 			ask(MeshCoreFrame.appStart("Konvoi"))
 		}

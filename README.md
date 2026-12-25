@@ -4,7 +4,7 @@
 
 Konvoi is a small Android app that plugs into OsmAnd. Two riders see each other live on their OsmAnd maps while they are on the road, over the internet or without any network by LoRa radio.
 
-> **Test version.** There is no finished app to download yet, you have to build it yourself. The app itself speaks German only so far. [Help is welcome.](CONTRIBUTING.md)
+> **Test version.** There is no finished app to download yet, you have to build it yourself. [Help is welcome.](CONTRIBUTING.md)
 
 ## Why it exists
 
@@ -24,7 +24,7 @@ Konvoi is there so that this does not happen again: you see where the other one 
 
 ## What you need
 
-- Android 8 or newer
+- Android 8 or newer, in English or German
 - OsmAnd or OsmAnd+
 - Optional for radio: one Heltec board per rider with MeshCore companion firmware, connected by Bluetooth. Tried with the Heltec V3 and V4.
 
@@ -33,7 +33,7 @@ Konvoi is there so that this does not happen again: you see where the other one 
 On both phones:
 
 1. Enter your own name, choose the connection and type the same password. The four digits shown afterwards must be equal on both phones.
-2. Tap "Fahrt starten" (start ride) at the bottom.
+2. Tap "Start ride" at the bottom.
 3. The first time only: turn on Konvoi in the plugins of OsmAnd. The entry is there only while a ride is running.
 4. If you like, add the Konvoi widgets under "Configure screen" in OsmAnd, also during a ride.
 

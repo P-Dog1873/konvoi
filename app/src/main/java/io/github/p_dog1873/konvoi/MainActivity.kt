@@ -3,11 +3,15 @@ package io.github.p_dog1873.konvoi
 import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
+import android.app.NotificationManager
+import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.View
@@ -94,12 +98,12 @@ class MainActivity : Activity() {
 		contactSound.isSaveEnabled = false // the preference knows better
 		contactSound.isChecked = preferences.hasContactSound
 		contactSound.setOnCheckedChangeListener { _, isOn -> preferences.hasContactSound = isOn }
-		createOsmandChoice()
 		showSettings()
 	}
 
 	override fun onStart() {
 		super.onStart()
+		createOsmandChoice() // OsmAnd may have been installed in the meantime
 		CompanionStatus.listeners.add(statusListener)
 		showStatus()
 	}
@@ -117,7 +121,7 @@ class MainActivity : Activity() {
 
 	private fun createWarningChoice() = createSlider(
 		R.id.warning, R.id.warning_value, DistanceGuard.CHOICES, preferences.warnDistance, { preferences.warnDistance = it }
-	) { if (it == 0) getString(R.string.warning_off) else getString(R.string.warning_value, distanceText(it.toDouble())) }
+	) { if (it == 0) getString(R.string.warning_off) else getString(R.string.warning_value, Texts(this).distance(it.toDouble())) }
 
 	private fun createSlider(
 		id: Int, valueId: Int, choices: List<Int>, selected: Int, onSelected: (Int) -> Unit, describe: (Int) -> String
@@ -141,6 +145,7 @@ class MainActivity : Activity() {
 
 	private fun createOsmandChoice() {
 		val group = findViewById<RadioGroup>(R.id.osmand)
+		group.removeAllViews()
 		val installed = OsmAndMap.installedPackages(this)
 		showIf(findViewById(R.id.osmand_settings), installed.size != 1) // nothing to choose
 		if (installed.isEmpty()) {
@@ -195,7 +200,8 @@ class MainActivity : Activity() {
 		val missing = listOfNotNull(
 			if (preferences.ownName.isEmpty()) getString(R.string.missing_name) else null,
 			if (type.usesHeltec && preferences.heltecAddress == null) getString(R.string.missing_heltec) else null,
-			if (type != LinkType.SIMULATION && preferences.key == null) getString(R.string.missing_password) else null
+			if (type != LinkType.SIMULATION && preferences.key == null) getString(R.string.missing_password) else null,
+			if (OsmAndMap.installedPackages(this).isEmpty()) getString(R.string.missing_osmand) else null
 		)
 		val view = findViewById<TextView>(R.id.missing)
 		view.text = getString(R.string.missing, missing.joinToString(", "))
@@ -242,6 +248,8 @@ class MainActivity : Activity() {
 			toast(R.string.need_heltec)
 		} else if (preferences.linkType != LinkType.SIMULATION && preferences.key == null) {
 			toast(R.string.need_password)
+		} else if (OsmAndMap.installedPackages(this).isEmpty()) {
+			toast(R.string.osmand_missing)
 		} else {
 			val wanted = buildList {
 				add(Manifest.permission.ACCESS_COARSE_LOCATION)
@@ -291,14 +299,43 @@ class MainActivity : Activity() {
 		val hasLocation = isGranted(Manifest.permission.ACCESS_FINE_LOCATION)
 		val hasBluetooth = bluetoothPermissions().all { isGranted(it) }
 		if (request == REQUEST_SEARCH) {
-			if (!hasBluetooth) toast(R.string.need_bluetooth) else startSearch()
+			if (!hasBluetooth) {
+				askForSettings(R.string.need_bluetooth)
+			} else if (bluetoothPermissions().isEmpty() && !hasLocation) {
+				askForSettings(R.string.need_location)
+			} else {
+				startSearch()
+			}
 		} else if (!hasLocation) {
-			toast(R.string.need_location)
+			askForSettings(R.string.need_location)
 		} else if (preferences.linkType.usesHeltec && !hasBluetooth) {
-			toast(R.string.need_bluetooth)
+			askForSettings(R.string.need_bluetooth)
+		} else if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
+			askForNotifications()
 		} else {
 			CompanionService.start(this)
 		}
+	}
+
+	/** Android does not ask again after a second no, then only its settings help. */
+	private fun askForSettings(text: Int) {
+		AlertDialog.Builder(this)
+			.setMessage(text)
+			.setPositiveButton(R.string.open_settings) { _, _ ->
+				startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", packageName, null)))
+			}
+			.setNegativeButton(android.R.string.cancel, null)
+			.show()
+	}
+
+	private fun askForNotifications() {
+		AlertDialog.Builder(this)
+			.setMessage(R.string.need_notifications)
+			.setPositiveButton(R.string.open_settings) { _, _ ->
+				startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+			}
+			.setNegativeButton(R.string.start_anyway) { _, _ -> CompanionService.start(this) }
+			.show()
 	}
 
 	private fun isGranted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED

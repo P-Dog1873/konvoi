@@ -38,14 +38,16 @@ class BleSerial(
 		fun onClosed(reason: String)
 	}
 
+	private var isActive = false
 	private var gatt: BluetoothGatt? = null
 	private var input: BluetoothGattCharacteristic? = null
 	private val outbox = ArrayDeque<ByteArray>()
 	private var isWriting = false
 
-	private val timeout = Runnable { fail("keine Antwort") }
+	private val timeout = Runnable { fail(R.string.ble_no_answer) }
 
 	fun open() {
+		isActive = true
 		handler.postDelayed(timeout, CONNECT_TIMEOUT)
 		gatt = device.connectGatt(
 			context, false, callback, BluetoothDevice.TRANSPORT_LE, BluetoothDevice.PHY_LE_1M_MASK, handler
@@ -58,6 +60,7 @@ class BleSerial(
 	}
 
 	fun close() {
+		isActive = false
 		handler.removeCallbacks(timeout)
 		handler.removeCallbacks(waitForBond)
 		gatt?.disconnect()
@@ -65,10 +68,10 @@ class BleSerial(
 		gatt = null
 	}
 
-	private fun fail(reason: String) {
-		if (gatt != null) {
+	private fun fail(reason: Int, vararg values: Any) {
+		if (isActive) { // there may be no gatt if Bluetooth was just switched off
 			close()
-			listener.onClosed(reason)
+			listener.onClosed(context.getString(reason, *values))
 		}
 	}
 
@@ -77,23 +80,23 @@ class BleSerial(
 		override fun onConnectionStateChange(gatt: BluetoothGatt, status: Int, newState: Int) {
 			if (newState == BluetoothProfile.STATE_CONNECTED && status == BluetoothGatt.GATT_SUCCESS) {
 				if (!gatt.requestMtu(MTU)) {
-					fail("Verbindungsfehler")
+					fail(R.string.ble_failed)
 				}
 			} else if (newState == BluetoothProfile.STATE_DISCONNECTED) {
-				fail(if (status == BluetoothGatt.GATT_SUCCESS) "getrennt" else "nicht erreichbar ($status)")
+				fail(if (status == BluetoothGatt.GATT_SUCCESS) R.string.ble_disconnected else R.string.ble_unreachable, status)
 			}
 		}
 
 		override fun onMtuChanged(gatt: BluetoothGatt, mtu: Int, status: Int) {
 			if (!gatt.discoverServices()) {
-				fail("Verbindungsfehler")
+				fail(R.string.ble_failed)
 			}
 		}
 
 		override fun onServicesDiscovered(gatt: BluetoothGatt, status: Int) {
 			input = gatt.getService(SERVICE)?.getCharacteristic(INPUT)
 			if (input == null) {
-				fail("kein MeshCore-Gerät")
+				fail(R.string.ble_wrong_device)
 			} else if (device.bondState == BluetoothDevice.BOND_BONDED) {
 				subscribe()
 			} else {
@@ -106,7 +109,7 @@ class BleSerial(
 				handler.removeCallbacks(timeout)
 				listener.onOpen()
 			} else {
-				fail("Anmeldung abgelehnt ($status)")
+				fail(R.string.ble_login_refused, status)
 			}
 		}
 
@@ -115,7 +118,7 @@ class BleSerial(
 			if (status == BluetoothGatt.GATT_SUCCESS) {
 				writeNext()
 			} else {
-				fail("Senden abgelehnt ($status)")
+				fail(R.string.ble_send_refused, status)
 			}
 		}
 
@@ -138,7 +141,7 @@ class BleSerial(
 		override fun run() {
 			when (device.bondState) {
 				BluetoothDevice.BOND_BONDED -> subscribe()
-				BluetoothDevice.BOND_NONE -> if (sawBonding) fail("Kopplung abgebrochen") else handler.postDelayed(this, BOND_CHECK)
+				BluetoothDevice.BOND_NONE -> if (sawBonding) fail(R.string.ble_pairing_cancelled) else handler.postDelayed(this, BOND_CHECK)
 				else -> {
 					sawBonding = true
 					handler.postDelayed(this, BOND_CHECK)
@@ -162,7 +165,7 @@ class BleSerial(
 		val output = gatt.getService(SERVICE)?.getCharacteristic(OUTPUT)
 		val descriptor = output?.getDescriptor(NOTIFICATION_SWITCH)
 		if (descriptor == null || !gatt.setCharacteristicNotification(output, true)) {
-			fail("kein MeshCore-Gerät")
+			fail(R.string.ble_wrong_device)
 			return
 		}
 		val enable = BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE
@@ -173,7 +176,7 @@ class BleSerial(
 			descriptor.setValue(enable) && gatt.writeDescriptor(descriptor)
 		}
 		if (!started) {
-			fail("Anmeldung fehlgeschlagen")
+			fail(R.string.ble_login_failed)
 		}
 	}
 
@@ -196,7 +199,7 @@ class BleSerial(
 			}
 		}
 		if (!isWriting) {
-			fail("Senden fehlgeschlagen")
+			fail(R.string.ble_send_failed)
 		}
 	}
 

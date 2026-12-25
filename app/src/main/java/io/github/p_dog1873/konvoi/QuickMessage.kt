@@ -4,14 +4,15 @@ package io.github.p_dog1873.konvoi
  * Short messages both riders can send with one tap.
  *
  * @property code number on air, never change or reuse one
- * @property short fits into a field on the map
+ * @property text resource
+ * @property short resource of a text that fits into a field on the map
  */
-enum class QuickMessage(val code: Int, val text: String, val short: String) {
-	BREAK(1, "Pause", "Pause"),
-	FUEL(2, "Tanken", "Tanken"),
-	WAIT(3, "Warte auf mich", "Warte!"),
-	GO(4, "Weiter geht’s", "Weiter"),
-	OK(5, "Alles klar", "OK");
+enum class QuickMessage(val code: Int, val text: Int, val short: Int) {
+	BREAK(1, R.string.message_break, R.string.message_break),
+	FUEL(2, R.string.message_fuel, R.string.message_fuel),
+	WAIT(3, R.string.message_wait, R.string.message_wait_short),
+	GO(4, R.string.message_go, R.string.message_go_short),
+	OK(5, R.string.message_ok, R.string.message_ok_short);
 
 	companion object {
 		fun of(code: Int): QuickMessage? = entries.find { it.code == code }

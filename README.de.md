@@ -24,7 +24,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 
 ## Was du brauchst
 
-- Android 8 oder neuer
+- Android 8 oder neuer, auf Deutsch oder Englisch
 - OsmAnd oder OsmAnd+
 - Optional für den Funk: pro Person ein Heltec-Board mit MeshCore-Firmware (Companion), verbunden über Bluetooth. Ausprobiert mit dem Heltec V3 und V4.
 

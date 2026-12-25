@@ -3,6 +3,7 @@ package io.github.p_dog1873.konvoi
 import java.nio.ByteBuffer
 import java.security.GeneralSecurityException
 import java.security.MessageDigest
+import java.util.Locale
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
@@ -75,7 +76,7 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 	private fun nameBytes(name: String): ByteArray {
 		var short = name.trim()
 		while (short.toByteArray().size > MAX_NAME_SIZE) {
-			short = short.dropLast(1)
+			short = short.dropLast(if (short.last().isLowSurrogate()) 2 else 1) // an emoji has two
 		}
 		return short.toByteArray()
 	}
@@ -187,7 +188,7 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 		/** Four digits both riders can compare to see that they typed the same password. */
 		fun checkNumber(key: ByteArray): String {
 			val hash = MessageDigest.getInstance("SHA-256").digest(key)
-			return "%04d".format((ByteBuffer.wrap(hash).getInt() and 0x7FFFFFFF) % 10_000)
+			return String.format(Locale.ROOT, "%04d", (ByteBuffer.wrap(hash).getInt() and 0x7FFFFFFF) % 10_000)
 		}
 	}
 }

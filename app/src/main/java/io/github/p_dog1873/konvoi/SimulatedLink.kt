@@ -1,5 +1,6 @@
 package io.github.p_dog1873.konvoi
 
+import android.content.Context
 import android.os.Handler
 import java.security.SecureRandom
 import kotlin.math.sin
@@ -9,7 +10,11 @@ import kotlin.math.sin
  * time. They answer a call for help, and once it is over they call for help themselves for a while.
  * Messages are answered as well. The reports take the same way through encryption and packing as real ones.
  */
-class SimulatedLink(private val handler: Handler, private val preferences: Preferences) : CompanionLink {
+class SimulatedLink(
+	private val context: Context,
+	private val handler: Handler,
+	private val preferences: Preferences
+) : CompanionLink {
 
 	private val key = ByteArray(32).also { SecureRandom().nextBytes(it) }
 	private val sender = ReportCodec(key, 1)
@@ -34,7 +39,7 @@ class SimulatedLink(private val handler: Handler, private val preferences: Prefe
 	override fun start(listener: CompanionLink.Listener) {
 		this.listener = listener
 		startTime = System.currentTimeMillis()
-		listener.onStatus("Simulation: warte auf GPS")
+		listener.onStatus(context.getString(R.string.simulation_gps))
 		handler.post(step)
 	}
 
@@ -60,10 +65,10 @@ class SimulatedLink(private val handler: Handler, private val preferences: Prefe
 		val sos = now < sosEnd
 		val isCalling = sos || own.sos || own.hasSeenSos || own.message != 0
 		if (!isCalling && seconds % DEAD_ZONE_CYCLE > DEAD_ZONE_CYCLE - DEAD_ZONE) {
-			listener?.onStatus("Simulation: Mitfahrer im Funkloch")
+			listener?.onStatus(context.getString(R.string.simulation_dead_zone))
 			return
 		}
-		listener?.onStatus("Simulation: Mitfahrer unterwegs")
+		listener?.onStatus(context.getString(R.string.simulation_riding))
 		val radius = 500 + 350 * sin(seconds / 70)
 		val place = own.position.movedBy(radius, seconds * DEGREES_PER_SECOND)
 		val last = previous
@@ -84,7 +89,8 @@ class SimulatedLink(private val handler: Handler, private val preferences: Prefe
 			answer = 0
 		}
 		val battery = (80 - seconds / 60).toInt().coerceAtLeast(5)
-		val packet = sender.encode(Report(position, arrival, sos, own.sos, answer, own.message, battery, name = "Testfahrer"), stamp++, now)
+		val name = context.getString(R.string.simulation_name)
+		val packet = sender.encode(Report(position, arrival, sos, own.sos, answer, own.message, battery, name = name), stamp++, now)
 		receiver.decode(packet, now)?.let { listener?.onReport(it.report) }
 	}
 

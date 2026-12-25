@@ -24,6 +24,9 @@ class SendPlan(
 	fun isDue(report: Report, now: Long): Boolean {
 		val time = lastTime ?: return true
 		val elapsed = now - time
+		if (elapsed < 0) {
+			return true // somebody corrected the clock
+		}
 		if (hasNews(report)) {
 			return elapsed >= MIN_PAUSE
 		}

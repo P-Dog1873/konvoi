@@ -21,15 +21,15 @@ class MessageActivity : Activity() {
 		title = getString(R.string.message_title, CompanionStatus.companionName)
 		val last = CompanionStatus.messages.received
 		if (last != null) {
-			val age = ageText(System.currentTimeMillis() - CompanionStatus.messages.receivedTime)
+			val age = Texts(this).age(System.currentTimeMillis() - CompanionStatus.messages.receivedTime)
 			list.addView(TextView(this).apply {
-				text = getString(R.string.message_last, CompanionStatus.companionName, last.text, age)
+				text = getString(R.string.message_last, CompanionStatus.companionName, getString(last.text), age)
 				textSize = 18f
 			})
 		}
 		val height = (BUTTON_HEIGHT * resources.displayMetrics.density).toInt()
 		for (message in QuickMessage.entries) {
-			list.addView(button(message.text) { CompanionService.sendMessage(this, message) }, LayoutParams.MATCH_PARENT, height)
+			list.addView(button(getString(message.text)) { CompanionService.sendMessage(this, message) }, LayoutParams.MATCH_PARENT, height)
 		}
 		list.addView(button(getString(R.string.message_reset)) { CompanionService.sendMessage(this, null) }, LayoutParams.MATCH_PARENT, height)
 		list.addView(button(getString(R.string.message_cancel)) {}, LayoutParams.MATCH_PARENT, height)

@@ -36,7 +36,9 @@ class Scene(
 	val sos: Sos = Sos(),
 	val messages: MessageState = MessageState(),
 	/** Changes with every drawing to let a call for help blink. */
-	val isBright: Boolean = false
+	val isBright: Boolean = false,
+	/** Older positions are shown as outdated. */
+	val staleAge: Long = CompanionWidget.STALE_AGE
 )
 
 /** What OsmAnd tells about itself. Values are null if OsmAnd does not share them. */
@@ -44,7 +46,8 @@ class Surroundings(
 	val mapVisible: Boolean? = null,
 	val arrival: Arrival? = null,
 	val rotation: Int? = null,
-	val profile: String? = null
+	val profile: String? = null,
+	val units: Units? = null
 )
 
 /**
@@ -57,6 +60,8 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 
 	/** Outlives the service, whose connections Android cuts before the map is cleared in the background. */
 	private val context: Context = context.applicationContext
+
+	private val texts = Texts(this.context)
 
 	enum class State { CONNECTING, LOCKED, READY }
 
@@ -97,12 +102,15 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 			val hasRotation = osmand.getPreference(rotation)
 			val profile = PreferenceParams("application_mode")
 			val hasProfile = osmand.getPreference(profile)
+			val units = PreferenceParams("default_metric_system")
+			val hasUnits = osmand.getPreference(units)
 			Surroundings(
 				mapVisible = info?.isMapVisible,
 				arrival = if (info == null || destination == null || info.leftTime <= 0) null
 				else Arrival(info.leftTime, DestinationMark.of(destination.latitude, destination.longitude)),
 				rotation = if (hasRotation) rotation.value?.toIntOrNull() else null,
-				profile = if (hasProfile) profile.value else null
+				profile = if (hasProfile) profile.value else null,
+				units = if (hasUnits) Units.ofOsmand(units.value) else null
 			)
 		} catch (e: Exception) { // OsmAnd is still starting or just ended
 			Surroundings()
@@ -159,11 +167,11 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		}
 		val points = changed.map { (slot, position) ->
 			AMapPoint(
-				trailId(slot), "", scene.name, "Spur", TRAIL_LAYER, PinImages.COLOR,
+				trailId(slot), "", scene.name, texts.get(R.string.trail), TRAIL_LAYER, PinImages.COLOR,
 				ALatLon(position.latitude, position.longitude), null, null
 			)
 		}
-		val layer = AMapLayer(TRAIL_LAYER, "${scene.name}: Spur", TRAIL_ORDER, points).apply {
+		val layer = AMapLayer(TRAIL_LAYER, "${scene.name}: ${texts.get(R.string.trail)}", TRAIL_ORDER, points).apply {
 			isImagePoints = true
 			setCirclePointZoomBounds(9, 22)
 			setSmallPointZoomBounds(NEVER, NEVER)
@@ -180,13 +188,14 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		val report = scene.companion ?: return true
 		val position = report.position
 		val age = scene.now - position.time
-		val isStale = age >= CompanionWidget.STALE_AGE && !scene.sos.isAlarm // a grey pin would hide the call
+		val isStale = age >= scene.staleAge && !scene.sos.isAlarm // a grey pin would hide the call
 		val distance = scene.own?.distanceTo(position)
 
 		val direction = MapDirections(surroundings.rotation, scene.ownBearing).ridingDirection(position.bearing)
 		val image = if (scene.sos.isAlarm) PinImages.sosPin(context, scene.isBright) else PinImages.pin(context, direction)
 		val caption = listOfNotNull(
-			if (scene.sos.isAlarm) "SOS" else null, scene.name, messageText(scene), distance?.let { distanceText(it) }, if (age >= CompanionWidget.STALE_AGE) ageText(age) else null
+			if (scene.sos.isAlarm) "SOS" else null, scene.name, messageText(scene), distance?.let { texts.distance(it) },
+			if (age >= scene.staleAge) texts.age(age) else null
 		).joinToString(" ") { it.replace(' ', NO_BREAK_SPACE) }
 		val text = "$caption|$image|$isStale"
 
@@ -200,16 +209,16 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		skipped = 0
 
 		val details = listOfNotNull(
-			if (scene.sos.isAlarm) "SOS! ${scene.name} braucht Hilfe" else null,
-			distance?.let { "Entfernung: ${distanceText(it)}" },
+			if (scene.sos.isAlarm) texts.get(R.string.needs_help, scene.name) else null,
+			distance?.let { texts.get(R.string.detail_distance, texts.distance(it)) },
 			messageText(scene),
-			"Tempo: ${speedText(position.speed)} km/h",
-			"Stand: ${ageText(age)}",
-			report.battery?.let { "Akku: $it %" },
-			arrivalText(scene.name, surroundings.arrival, report.arrival)
+			texts.get(R.string.detail_speed, "${texts.speed(position.speed)} ${texts.speedUnit}"),
+			texts.get(R.string.detail_age, texts.age(age)),
+			report.battery?.let { texts.get(R.string.detail_battery, texts.get(R.string.percent, it)) },
+			texts.arrival(scene.name, surroundings.arrival, report.arrival)
 		)
 		val point = AMapPoint(
-			PIN, caption, scene.name, "Mitfahrer", PIN_LAYER, PinImages.COLOR,
+			PIN, caption, scene.name, texts.get(R.string.companion), PIN_LAYER, PinImages.COLOR,
 			pinLocation(previous?.location, position), details,
 			mapOf(
 				AMapPoint.POINT_IMAGE_URI_PARAM to image,
@@ -231,7 +240,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	}
 
 	private fun messageText(scene: Scene): String? =
-		scene.messages.received?.takeIf { scene.now - scene.messages.receivedTime < MESSAGE_SHOWN }?.let { "„${it.text}“" }
+		scene.messages.received?.takeIf { scene.now - scene.messages.receivedTime < MESSAGE_SHOWN }?.let { texts.get(R.string.quote, texts.get(it.text)) }
 
 	/**
 	 * OsmAnd redraws a point only when it moved by more than a meter. So a new caption at the same
@@ -248,7 +257,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 
 	private fun drawWidgets(osmand: IOsmAndAidlInterface, scene: Scene): Boolean {
 		if (drawnWidgets.isEmpty()) {
-			val group = AWidgetGroup(WIDGET_GROUP, "Konvoi", "Werte deines Mitfahrers. Sie kommen nur während einer Fahrt.")
+			val group = AWidgetGroup(WIDGET_GROUP, texts.get(R.string.app_name), texts.get(R.string.widget_group))
 			group.setIconNames(WIDGET_GROUP_ICON, WIDGET_GROUP_ICON)
 			osmand.addWidgetGroup(AddWidgetGroupParams(group)) // versions without groups list the fields one by one
 		}
@@ -256,7 +265,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	}
 
 	private fun drawWidget(osmand: IOsmAndAidlInterface, scene: Scene, widget: CompanionWidget): Boolean {
-		val content = widget.content(scene, surroundings.arrival)
+		val content = widget.content(scene, surroundings.arrival, texts)
 		val image = when (widget) {
 			CompanionWidget.DISTANCE -> PinImages.pointer(context, directionToCompanion(scene))
 			CompanionWidget.SPEED -> PinImages.speed(context)
@@ -278,7 +287,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		}
 		val open = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 		val field = AMapWidget(
-			widget.id, widget.menuIcon, widget.title, widget.menuIcon, widget.menuIcon,
+			widget.id, widget.menuIcon, texts.get(widget.title), widget.menuIcon, widget.menuIcon,
 			content.value, content.note, WIDGET_ORDER + widget.ordinal, open
 		)
 		field.groupId = WIDGET_GROUP
@@ -325,7 +334,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		private const val NO_BREAK_SPACE = '\u00A0'
 
 		/** OsmAnd apps this extension can draw in, preferred one first. */
-		private val PACKAGES = listOf("net.osmand.plus", "net.osmand", "net.osmand.dev")
+		private val PACKAGES = listOf("net.osmand.plus", "net.osmand", "net.osmand.huawei", "net.osmand.dev")
 
 		fun installedPackages(context: Context): List<String> =
 			PACKAGES.filter { context.packageManager.getLaunchIntentForPackage(it) != null }

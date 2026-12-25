@@ -10,7 +10,7 @@ Thanks for having a look! This is a small hobby project, so answers may take a f
 
 ## Good first tasks
 
-- **Translation:** the app speaks German only. Some texts are still in the Kotlin code and have to move to `strings.xml` first.
+- **Translation:** the app speaks English and German. For another language copy `app/src/main/res/values/strings.xml` to its own folder, for example `values-fr`, and translate it. Set `language` in the file to the language code.
 - **Radio tests:** which boards, settings and distances work? A report without any code is already a great help.
 - **Radio rules outside Europe:** `LoraSettings` knows the European limits only and treats everything else with a careful 1 %.
 - **Accessibility:** a few fields on the start screen have no label for screen readers.
@@ -31,6 +31,7 @@ All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
 | `Report`, `ReportCodec` | what is sent and how it is packed and encrypted |
 | `SendPlan`, `LoraSettings` | when something may be sent |
 | `OsmAndMap`, `CompanionWidget`, `PinImages` | everything shown in OsmAnd |
+| `Texts`, `Units`, `res/values*/strings.xml` | words, languages and units |
 | `MainActivity`, `SosActivity`, `MessageActivity` | the screens |
 
 `osmand-api` is a copy from OsmAnd. Please do not change it.

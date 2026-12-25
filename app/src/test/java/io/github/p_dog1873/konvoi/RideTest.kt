@@ -9,6 +9,7 @@ import org.junit.Test
 class RideTest {
 
 	private val start = Position(48.0, 11.0, 20f, 90f, 0)
+	private val texts = TestTexts("values-de").texts(Units.KILOMETERS_AND_METERS)
 
 	@Test
 	fun `distance and bearing fit together`() {
@@ -54,11 +55,11 @@ class RideTest {
 	@Test
 	fun `tells who is first`() {
 		val place = DestinationMark.of(52.3, 13.57)
-		assertEquals("Alex ist ca. 3 min vor dir am Ziel", arrivalText("Alex", Arrival(600, place), Arrival(420, place)))
-		assertEquals("Du bist ca. 2 min vor Alex am Ziel", arrivalText("Alex", Arrival(600, place), Arrival(710, place)))
-		assertEquals("Gleichzeitig am Ziel", arrivalText("Alex", Arrival(600, place), Arrival(620, place)))
-		assertNull(arrivalText("Alex", Arrival(600, place), Arrival(420, DestinationMark.of(48.0, 11.0))))
-		assertNull(arrivalText("Alex", null, Arrival(420, place)))
+		assertEquals("Alex ist ca. 3 min vor dir am Ziel", texts.arrival("Alex", Arrival(600, place), Arrival(420, place)))
+		assertEquals("Du bist ca. 2 min vor Alex am Ziel", texts.arrival("Alex", Arrival(600, place), Arrival(710, place)))
+		assertEquals("Gleichzeitig am Ziel", texts.arrival("Alex", Arrival(600, place), Arrival(620, place)))
+		assertNull(texts.arrival("Alex", Arrival(600, place), Arrival(420, DestinationMark.of(48.0, 11.0))))
+		assertNull(texts.arrival("Alex", null, Arrival(420, place)))
 	}
 
 	@Test
@@ -81,12 +82,12 @@ class RideTest {
 
 	@Test
 	fun `texts are short`() {
-		assertEquals("350 m", distanceText(347.0))
-		assertEquals("1,2 km", distanceText(1_234.0))
-		assertEquals("12 km", distanceText(12_345.0))
-		assertEquals("jetzt", ageText(9_000))
-		assertEquals("vor 40 s", ageText(47_000))
-		assertEquals("vor 2 min", ageText(150_000))
+		assertEquals("350 m", texts.distance(347.0))
+		assertEquals("1,2 km", texts.distance(1_234.0))
+		assertEquals("12 km", texts.distance(12_345.0))
+		assertEquals("jetzt", texts.age(9_000))
+		assertEquals("vor 40 s", texts.age(47_000))
+		assertEquals("vor 2 min", texts.age(150_000))
 	}
 
 	@Test
@@ -96,20 +97,20 @@ class RideTest {
 		val companion = start.movedBy(1_234.0, 90.0).copy(speed = 23.6f, time = now - 5_000)
 		val scene = Scene("Alex", Report(companion, Arrival(420, place)), emptyMap(), start, null, now)
 		val own = Arrival(600, place)
-		fun texts(scene: Scene, own: Arrival?) = CompanionWidget.entries.map { it.content(scene, own).run { "$value/$note" } }
+		fun fields(scene: Scene, own: Arrival?) = CompanionWidget.entries.map { it.content(scene, own, texts).run { "$value/$note" } }
 
-		assertEquals(listOf("1,2 km/jetzt", "85/km/h", "3 min/vor dir", "jetzt/Alex", "SOS/antippen", "–/antippen", "–/Alex"), texts(scene, own))
-		assertEquals("4 min/hinter dir", texts(scene, Arrival(180, place))[2])
-		assertEquals("–/kein gleiches Ziel", texts(scene, null)[2])
+		assertEquals(listOf("1,2 km/jetzt", "85/km/h", "3 min/vor dir", "jetzt/Alex", "SOS/antippen", "–/antippen", "–/Alex"), fields(scene, own))
+		assertEquals("4 min/hinter dir", fields(scene, Arrival(180, place))[2])
+		assertEquals("–/kein gleiches Ziel", fields(scene, null)[2])
 
 		// speed and arrival of an old report would be misleading
 		val later = Scene("Alex", scene.companion, emptyMap(), start, null, now + 120_000)
-		assertEquals(listOf("1,2 km/vor 2 min", "–/vor 2 min", "–/vor 2 min", "vor 2 min/Alex", "SOS/antippen", "–/antippen", "–/Alex"), texts(later, own))
+		assertEquals(listOf("1,2 km/vor 2 min", "–/vor 2 min", "–/vor 2 min", "vor 2 min/Alex", "SOS/antippen", "–/antippen", "–/Alex"), fields(later, own))
 
 		val waiting = Scene("Alex", null, emptyMap(), start, null, now)
-		assertEquals(List(4) { "–/wartet" } + "SOS/antippen" + "–/antippen" + "–/wartet", texts(waiting, own))
+		assertEquals(List(4) { "–/wartet" } + "SOS/antippen" + "–/antippen" + "–/wartet", fields(waiting, own))
 
-		fun sosText(sos: Sos) = CompanionWidget.SOS.content(Scene("Alex", null, emptyMap(), start, null, now, sos), own).note
+		fun sosText(sos: Sos) = CompanionWidget.SOS.content(Scene("Alex", null, emptyMap(), start, null, now, sos), own, texts).note
 		assertEquals("wird gesendet", sosText(Sos(own = true)))
 		assertEquals("angekommen", sosText(Sos(own = true, isReceived = true)))
 		assertEquals("Alex", sosText(Sos(own = true, isReceived = true, companion = true)))

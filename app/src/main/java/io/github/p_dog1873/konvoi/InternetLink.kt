@@ -12,7 +12,7 @@ import javax.crypto.spec.SecretKeySpec
  * to all servers, so the riders still see each other when one of them is down.
  */
 class InternetLink(
-	context: Context,
+	private val context: Context,
 	private val handler: Handler,
 	private val preferences: Preferences,
 	key: ByteArray,
@@ -91,13 +91,12 @@ class InternetLink(
 	}
 
 	private fun showStatus() {
-		listener?.onStatus(
-			when {
-				!hasNetwork -> "Kein Internet"
-				connections.any { it.isConnected } -> "Über das Internet verbunden"
-				else -> "Verbinde über das Internet …"
-			}
-		)
+		val text = when {
+			!hasNetwork -> R.string.internet_none
+			connections.any { it.isConnected } -> R.string.internet_ready
+			else -> R.string.internet_connecting
+		}
+		listener?.onStatus(context.getString(text))
 	}
 
 	companion object {
