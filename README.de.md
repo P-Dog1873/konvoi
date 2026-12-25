@@ -4,9 +4,13 @@
 
 Konvoi ist eine kleine Android-App, die sich als Erweiterung an OsmAnd hängt. Damit seht ihr euch unterwegs gegenseitig live auf der Karte, übers Internet oder ohne Netz per LoRa-Funk.
 
-Entstanden ist es als Hobbyprojekt für eine Motorradtour von Vater und Sohn.
-
 > **Testversion.** Eine fertige App zum Herunterladen gibt es noch nicht, du musst sie selbst bauen. [Mitmachen ist erwünscht.](CONTRIBUTING.md)
+
+## Warum es Konvoi gibt
+
+Mein Vater und ich waren auf einer Offroad-Motorradtour, ganz ohne Netz. Irgendwann sind wir verschiedene Wege gefahren, weil einer anspruchsvoller war als der andere. Natürlich hatte ich genau auf dem schwierigen eine Panne und konnte ihm nicht Bescheid geben. Er ist weitergefahren, weil er dachte, ich wäre auch schon wieder unterwegs.
+
+Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere ist, merkst, wenn er stehen bleibt, und kannst auch ohne Handynetz um Hilfe rufen.
 
 ## Was es kann
 
@@ -21,7 +25,7 @@ Entstanden ist es als Hobbyprojekt für eine Motorradtour von Vater und Sohn.
 
 - Android 8 oder neuer
 - OsmAnd oder OsmAnd+
-- Optional für den Funk: pro Person ein Heltec-Board mit MeshCore-Firmware (Companion), verbunden über Bluetooth
+- Optional für den Funk: pro Person ein Heltec-Board mit MeshCore-Firmware (Companion), verbunden über Bluetooth. Ausprobiert mit dem Heltec V3 und V4.
 
 ## So geht's los
 
@@ -37,7 +41,7 @@ Mit der Verbindung „Simulation“ kannst du alles alleine mit einem erfundenen
 ## Gut zu wissen
 
 - **Bisher nur für zwei Personen.**
-- **Der Funk ist noch nicht ausreichend getestet.** Die Boards müssen sich direkt erreichen. Welches Funkband erlaubt ist, hängt vom Land ab.
+- **Der Funk läuft, ist aber noch nicht ausführlich getestet.** Mit einem Heltec V3 und einem V4 hat es bei uns soweit funktioniert, aber nur nah beieinander. Kilometerweit auseinander waren wir damit noch nicht, und wir haben uns darüber auch noch nicht zueinander navigieren lassen. Die Boards müssen sich direkt erreichen, und Berge, Wald und Häuser verkürzen die Reichweite stark. Welches Funkband erlaubt ist, hängt vom Land ab.
 - **SOS ersetzt keinen Notruf.** Es braucht eine laufende Fahrt und eine Verbindung zum anderen. Im Notfall immer die örtliche Notrufnummer wählen, in der EU die 112.
 - **Datenschutz:** Übers Internet laufen die Positionen verschlüsselt über öffentliche MQTT-Server. Lesen kann sie nur, wer euer gemeinsames Kennwort hat. Nehmt deshalb ein langes, das ihr sonst nirgends benutzt.
 

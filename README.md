@@ -4,9 +4,13 @@
 
 Konvoi is a small Android app that plugs into OsmAnd. Two riders see each other live on their OsmAnd maps while they are on the road, over the internet or without any network by LoRa radio.
 
-It started as a hobby project for a motorcycle trip of father and son.
-
 > **Test version.** There is no finished app to download yet, you have to build it yourself. The app itself speaks German only so far. [Help is welcome.](CONTRIBUTING.md)
+
+## Why it exists
+
+My father and I were on an offroad motorcycle tour, without any mobile network. At one point we took different tracks, because one was harder than the other. Of course I broke down on the hard one, and I had no way to tell him. He rode on, because he thought I was already on my way too.
+
+Konvoi is there so that this does not happen again: you see where the other one is, notice when they stop moving, and can call for help even without a mobile network.
 
 ## What it does
 
@@ -21,7 +25,7 @@ It started as a hobby project for a motorcycle trip of father and son.
 
 - Android 8 or newer
 - OsmAnd or OsmAnd+
-- Optional for radio: one Heltec board per rider with MeshCore companion firmware, connected by Bluetooth
+- Optional for radio: one Heltec board per rider with MeshCore companion firmware, connected by Bluetooth. Tried with the Heltec V3 and V4.
 
 ## Getting started
 
@@ -37,7 +41,7 @@ The connection "Simulation" lets you try everything alone with an invented rider
 ## Good to know
 
 - **Two riders only, for now.**
-- **Radio is not tested enough yet.** The boards must reach each other directly. Which radio band is allowed depends on the country.
+- **Radio works, but is not tested thoroughly yet.** We tried it with a Heltec V3 and a V4 and it worked so far, but only close to each other. We have not yet been kilometers apart or navigated to each other that way. The boards must reach each other directly, and mountains, forest and houses shorten the range a lot. Which radio band is allowed depends on the country.
 - **SOS does not replace an emergency call.** It needs a running ride and a connection to the other phone. In an emergency always call the local number, 112 in the EU.
 - **Privacy:** Over the internet the positions travel encrypted through public MQTT servers. Only someone with your shared password can read them, so take a long one you use nowhere else.
 
