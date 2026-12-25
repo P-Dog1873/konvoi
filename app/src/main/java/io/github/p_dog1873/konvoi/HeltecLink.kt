@@ -1,0 +1,171 @@
+package io.github.p_dog1873.konvoi
+
+import android.bluetooth.BluetoothManager
+import android.content.Context
+import android.os.Handler
+import java.util.Locale
+
+/**
+ * Exchanges encrypted positions over a Heltec board with MeshCore companion firmware. Packets go
+ * to boards in direct reach only, they are never flooded into the public mesh.
+ */
+class HeltecLink(
+	private val context: Context,
+	private val handler: Handler,
+	private val preferences: Preferences,
+	private val address: String,
+	key: ByteArray,
+	private val filter: StampFilter
+) : CompanionLink, BleSerial.Listener {
+
+	private val codec = ReportCodec(key, preferences.senderId)
+	private val boardName = preferences.heltecName ?: address
+
+	private var listener: CompanionLink.Listener? = null
+	private var serial: BleSerial? = null
+	private var failures = 0
+
+	/** Set as soon as the radio settings of the board are known. */
+	private var sendPlan: SendPlan? = null
+	private var radio: MeshCoreFrame.SelfInfo? = null
+	private var signalText = ""
+
+	private var unanswered = 0
+	private var isWaiting = false
+
+	private val retry = Runnable { connect() }
+	private val answerTimeout = Runnable { onNoAnswer() }
+
+	override fun start(listener: CompanionLink.Listener) {
+		this.listener = listener
+		connect()
+	}
+
+	override fun stop() {
+		listener = null
+		handler.removeCallbacks(retry)
+		disconnect()
+	}
+
+	override fun offer(own: Report, isUrgent: Boolean) {
+		val plan = sendPlan ?: return
+		val now = System.currentTimeMillis()
+		val isOutdated = !isUrgent && now - own.position.time > MAX_OWN_AGE
+		if (isWaiting || isOutdated || !plan.isDue(own, now)) {
+			return
+		}
+		plan.onSent(own, now)
+		ask(MeshCoreFrame.sendRawData(codec.encode(own, preferences.nextStamp(now), now)))
+		showReady() // the rider may have changed the interval
+	}
+
+	private fun connect() {
+		val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
+		if (adapter == null || !adapter.isEnabled) {
+			listener?.onStatus("Bluetooth ist ausgeschaltet")
+			handler.postDelayed(retry, RETRY_MAX)
+			return
+		}
+		if (failures == 0) {
+			listener?.onStatus("Verbinde mit $boardName …")
+		}
+		serial = BleSerial(context, adapter.getRemoteDevice(address), handler, this).also { it.open() }
+	}
+
+	private fun disconnect() {
+		handler.removeCallbacks(answerTimeout)
+		isWaiting = false
+		unanswered = 0
+		sendPlan = null
+		radio = null
+		serial?.close()
+		serial = null
+	}
+
+	override fun onPairing() {
+		listener?.onStatus("Bitte die PIN vom Display des Heltec eingeben")
+	}
+
+	override fun onOpen() {
+		ask(MeshCoreFrame.appStart("Konvoi"))
+	}
+
+	override fun onClosed(reason: String) {
+		disconnect()
+		failures++
+		listener?.onStatus("$boardName: $reason. Neuer Versuch läuft, die MeshCore-App muss getrennt sein.")
+		handler.postDelayed(retry, (RETRY_MIN shl (failures - 1).coerceAtMost(4)).coerceAtMost(RETRY_MAX))
+	}
+
+	override fun onFrame(frame: ByteArray) {
+		when (val parsed = MeshCoreFrame.parse(frame)) {
+			is MeshCoreFrame.SelfInfo -> onReady(parsed)
+			is MeshCoreFrame.RawData -> onReceived(parsed)
+			is MeshCoreFrame.Ok -> onAnswer()
+			is MeshCoreFrame.Error -> onAnswer() // full queue, the next position follows anyway
+			else -> Unit // messages and adverts are up to the MeshCore app
+		}
+	}
+
+	private fun onReady(info: MeshCoreFrame.SelfInfo) {
+		onAnswer()
+		failures = 0
+		radio = info
+		sendPlan = SendPlan { sendInterval(info) }
+		showReady()
+	}
+
+	/** As the rider wants it, but never more often than law and mesh allow. */
+	private fun sendInterval(info: MeshCoreFrame.SelfInfo): Long =
+		maxOf(preferences.updateSeconds * 1000L, info.radio.sendInterval(ReportCodec.PACKET_SIZE + MeshCoreFrame.AIR_OVERHEAD))
+
+	private fun showReady() {
+		val info = radio ?: return
+		val text = String.format(
+			Locale.GERMANY, "Verbunden mit %s (%.3f MHz, SF%d). Sendet etwa alle %d s.",
+			info.name, info.radio.frequencyKhz / 1000.0, info.radio.spreadingFactor, sendInterval(info) / 1000
+		)
+		listener?.onStatus(text + signalText)
+	}
+
+	private fun onReceived(data: MeshCoreFrame.RawData) {
+		val now = System.currentTimeMillis()
+		val received = codec.decode(data.payload, now) ?: return
+		if (!filter.isNew(received.sender, received.stamp, now)) {
+			return
+		}
+		signalText = String.format(Locale.GERMANY, "\nLetzter Empfang: %d dBm, SNR %.1f dB", data.rssi, data.snr)
+		showReady()
+		listener?.onReport(received.report)
+	}
+
+	private fun ask(frame: ByteArray) {
+		isWaiting = true
+		handler.postDelayed(answerTimeout, ANSWER_TIMEOUT)
+		serial?.write(frame)
+	}
+
+	private fun onAnswer() {
+		handler.removeCallbacks(answerTimeout)
+		isWaiting = false
+		unanswered = 0
+	}
+
+	private fun onNoAnswer() {
+		isWaiting = false
+		unanswered++
+		if (unanswered >= MAX_UNANSWERED) {
+			onClosed("antwortet nicht")
+		} else if (sendPlan == null) {
+			ask(MeshCoreFrame.appStart("Konvoi"))
+		}
+	}
+
+	private companion object {
+		const val ANSWER_TIMEOUT = 5_000L
+		const val MAX_UNANSWERED = 3
+		const val RETRY_MIN = 2_000L
+		const val RETRY_MAX = 30_000L
+		const val MAX_OWN_AGE = 30_000L
+	}
+}

@@ -1,0 +1,51 @@
+package io.github.p_dog1873.konvoi
+
+import android.app.Activity
+import android.os.Bundle
+import android.view.ViewGroup.LayoutParams
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+
+/** Lies over the map after a tap on the message field and sends one message with one tap. */
+class MessageActivity : Activity() {
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		setContentView(R.layout.message)
+		val list = findViewById<LinearLayout>(R.id.messages)
+		if (!CompanionStatus.isRunning) {
+			list.addView(TextView(this).apply { setText(R.string.no_ride) })
+			return
+		}
+		title = getString(R.string.message_title, CompanionStatus.companionName)
+		val last = CompanionStatus.messages.received
+		if (last != null) {
+			val age = ageText(System.currentTimeMillis() - CompanionStatus.messages.receivedTime)
+			list.addView(TextView(this).apply {
+				text = getString(R.string.message_last, CompanionStatus.companionName, last.text, age)
+				textSize = 18f
+			})
+		}
+		val height = (BUTTON_HEIGHT * resources.displayMetrics.density).toInt()
+		for (message in QuickMessage.entries) {
+			list.addView(button(message.text) { CompanionService.sendMessage(this, message) }, LayoutParams.MATCH_PARENT, height)
+		}
+		list.addView(button(getString(R.string.message_reset)) { CompanionService.sendMessage(this, null) }, LayoutParams.MATCH_PARENT, height)
+		list.addView(button(getString(R.string.message_cancel)) {}, LayoutParams.MATCH_PARENT, height)
+	}
+
+	private fun button(label: String, onClick: () -> Unit) = Button(this).apply {
+		text = label
+		textSize = 20f
+		isAllCaps = false
+		setOnClickListener {
+			onClick()
+			finish()
+		}
+	}
+
+	private companion object {
+		const val BUTTON_HEIGHT = 68 // dp, for gloves
+	}
+}

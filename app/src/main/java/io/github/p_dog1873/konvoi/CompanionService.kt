@@ -1,0 +1,523 @@
+package io.github.p_dog1873.konvoi
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.location.LocationRequest
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import android.os.BatteryManager
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.os.Looper
+import android.os.PowerManager
+import android.os.SystemClock
+
+/** Keeps the own GPS, the link to the companion and the drawing in OsmAnd going during a ride. */
+class CompanionService : Service(), CompanionLink.Listener, LocationListener {
+
+	private val handler = Handler(Looper.getMainLooper())
+	private val track = CompanionTrack()
+	private val pace = UpdatePace()
+	private lateinit var preferences: Preferences
+	private lateinit var locationManager: LocationManager
+	private lateinit var powerManager: PowerManager
+
+	private var worker: HandlerThread? = null
+	private var workerHandler: Handler? = null
+	private var map: OsmAndMap? = null
+	private var link: CompanionLink? = null
+
+	private var companionName = "Mitfahrer"
+	private var hasCompanionName = false
+	private var own: Position? = null
+	private var ownBearing: Float? = null
+	private var surroundings = Surroundings()
+	private var updates = 0
+	private var isUpdating = false
+	private var sos = Sos()
+	private val messages = MessageBox()
+	private val distanceGuard = DistanceGuard()
+	private var newsTime: Long? = null
+	private var notificationText = ""
+
+	private val update = Runnable { update() }
+
+	override fun onBind(intent: Intent?): IBinder? = null
+
+	override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+		when (intent?.action) {
+			ACTION_STOP -> end()
+			ACTION_SOS_ON -> if (link == null) stopSelf() else changeSos(sos.called())
+			ACTION_SOS_OFF -> if (link == null) stopSelf() else changeSos(sos.ended())
+			ACTION_SOS_DISMISS -> if (link == null) stopSelf() else changeSos(sos.dismissed())
+			ACTION_MUTE -> if (link == null) stopSelf() else notifications().cancel(ALARM)
+			ACTION_MESSAGE -> if (link == null) stopSelf() else sendMessage(intent.getIntExtra(EXTRA_CODE, 0))
+			else -> if (link == null) begin()
+		}
+		return START_NOT_STICKY
+	}
+
+	/** A call for help must not go on at the companion after the ride, so its end goes out first. */
+	private fun end() {
+		if (link != null && sos.own) {
+			changeSos(sos.ended())
+			handler.postDelayed({ stopSelf() }, FAREWELL_DURATION)
+		} else {
+			stopSelf()
+		}
+	}
+
+	private fun begin() {
+		preferences = Preferences(this)
+		locationManager = getSystemService(LocationManager::class.java)
+		powerManager = getSystemService(PowerManager::class.java)
+
+		val link = createLink()
+		showInForeground(preferences.linkType.usesHeltec && hasBluetoothPermission(this))
+		if (link == null) {
+			stopSelf()
+			return
+		}
+		this.link = link
+		if (preferences.linkType != LinkType.SIMULATION) {
+			companionName = preferences.companionName
+		}
+		CompanionStatus.companionName = companionName
+		CompanionStatus.isRunning = true
+		CompanionStatus.companion = "Noch keine Position empfangen"
+		startLocation()
+		link.start(this)
+
+		val worker = HandlerThread("osmand").also { it.start() }
+		this.worker = worker
+		workerHandler = Handler(worker.looper)
+		val target = OsmAndMap.targetPackage(this, preferences.osmandPackage)
+		if (target == null) {
+			CompanionStatus.osmand = "OsmAnd ist nicht installiert"
+		} else {
+			CompanionStatus.osmand = "Verbinde mit OsmAnd …"
+			map = OsmAndMap(this, target).also { it.connect() }
+			requestUpdate()
+		}
+		CompanionStatus.notifyChanged()
+	}
+
+	private fun createLink(): CompanionLink? {
+		val type = preferences.linkType
+		if (type == LinkType.SIMULATION) {
+			return SimulatedLink(handler, preferences)
+		}
+		// the main screen asks for everything needed before it starts the service
+		val key = preferences.key ?: return null
+		val filter = StampFilter()
+		val links = LinkedHashMap<String, CompanionLink>()
+		if (type.usesInternet) {
+			links["Internet"] = InternetLink(this, handler, preferences, key, filter)
+		}
+		if (type.usesHeltec) {
+			val address = preferences.heltecAddress
+			if (address == null || !hasBluetoothPermission(this)) {
+				return null
+			}
+			links["Heltec"] = HeltecLink(this, handler, preferences, address, key, filter)
+		}
+		return links.values.singleOrNull() ?: CombinedLink(links)
+	}
+
+	override fun onDestroy() {
+		handler.removeCallbacks(update)
+		link?.stop()
+		link = null
+		if (::locationManager.isInitialized) {
+			locationManager.removeUpdates(this)
+		}
+		val map = map
+		workerHandler?.post {
+			map?.clear()
+			map?.close()
+		}
+		worker?.quitSafely()
+		for (id in listOf(ALARM, MESSAGE, DISTANCE)) {
+			notifications().cancel(id)
+		}
+		CompanionStatus.isRunning = false
+		CompanionStatus.sos = Sos()
+		CompanionStatus.place = null
+		CompanionStatus.messages = MessageState()
+		CompanionStatus.isLocked = false
+		CompanionStatus.osmand = ""
+		CompanionStatus.link = ""
+		CompanionStatus.companion = ""
+		CompanionStatus.notifyChanged()
+		super.onDestroy()
+	}
+
+	@SuppressLint("MissingPermission") // checked before the service starts
+	private fun startLocation() {
+		val hasFused = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+				&& locationManager.hasProvider(LocationManager.FUSED_PROVIDER)
+		val provider = if (hasFused) LocationManager.FUSED_PROVIDER else LocationManager.GPS_PROVIDER
+		val last = locationManager.getLastKnownLocation(provider)
+		if (last != null && System.currentTimeMillis() - last.time < MAX_FIRST_AGE) {
+			onLocationChanged(last)
+		}
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+			val request = LocationRequest.Builder(LOCATION_INTERVAL)
+				.setQuality(LocationRequest.QUALITY_HIGH_ACCURACY)
+				.build()
+			locationManager.requestLocationUpdates(provider, request, mainExecutor, this)
+		} else {
+			locationManager.requestLocationUpdates(provider, LOCATION_INTERVAL, 0f, this)
+		}
+	}
+
+	override fun onLocationChanged(location: Location) {
+		val isMoving = location.hasBearing() && location.speed > MIN_SPEED
+		val position = Position(
+			location.latitude, location.longitude, location.speed,
+			if (isMoving) location.bearing else null, location.time
+		)
+		own = position
+		position.bearing?.let { ownBearing = it }
+		offer()
+	}
+
+	private fun offer() {
+		val position = own ?: return
+		val report = Report(
+			position, surroundings.arrival, sos.own, sos.companion,
+			messages.outgoing(System.currentTimeMillis()), messages.seen, battery(), sos.number,
+			preferences.ownName, hasCompanionName
+		)
+		link?.offer(report, isUrgent())
+	}
+
+	private fun battery(): Int? =
+		getSystemService(BatteryManager::class.java).getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY).takeIf { it in 0..100 }
+
+	private fun isUrgent(): Boolean =
+		isCalling() || newsTime?.let { SystemClock.elapsedRealtime() - it < NEWS_DURATION } ?: false
+
+	/** Something is on its way that the companion has not confirmed yet. */
+	private fun isCalling(): Boolean = sos.own || messages.outgoing(System.currentTimeMillis()) != 0
+
+	/** Sends the news at once and keeps repeating them for a while. */
+	private fun spreadNews() {
+		newsTime = SystemClock.elapsedRealtime()
+		offer()
+		requestUpdate()
+	}
+
+	private fun sendMessage(code: Int) {
+		val message = QuickMessage.of(code)
+		if (message == null) {
+			messages.reset(System.currentTimeMillis())
+			notifications().cancel(MESSAGE)
+		} else {
+			messages.send(message, System.currentTimeMillis())
+		}
+		CompanionStatus.messages = messages.state
+		spreadNews()
+	}
+
+	private fun changeSos(new: Sos) {
+		if (new == sos) {
+			return
+		}
+		val old = sos
+		sos = new
+		CompanionStatus.sos = new
+		if (new.own != old.own || new.companion != old.companion) {
+			spreadNews()
+		}
+		if (new.isAlarm && (!old.isAlarm || new.companionNumber != old.companionNumber)) {
+			showAlarm()
+		} else if (!new.isAlarm) {
+			notifications().cancel(ALARM)
+		}
+		requestUpdate()
+		CompanionStatus.notifyChanged()
+	}
+
+	// called by Android up to version 10, where they have no default implementation
+	@Deprecated("Deprecated in Java")
+	override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+	override fun onProviderEnabled(provider: String) = Unit
+	override fun onProviderDisabled(provider: String) = Unit
+
+	override fun onReport(report: Report) {
+		track.add(report)
+		CompanionStatus.place = track.latest?.position
+		report.name?.let { learnName(it) }
+		val now = System.currentTimeMillis()
+		messages.onReport(report, now)?.let {
+			showHint(MESSAGE, "${companionName}: ${it.text}", MessageActivity::class.java)
+			spreadNews()
+		}
+		if (messages.state.received == null) {
+			notifications().cancel(MESSAGE)
+		}
+		CompanionStatus.messages = messages.state
+		checkDistance(now)
+		changeSos(sos.after(report))
+		if (report.hasSeenSos && !sos.own) {
+			newsTime = SystemClock.elapsedRealtime() // the companion missed the end of the own call
+		}
+	}
+
+	private fun learnName(name: String) {
+		hasCompanionName = true
+		companionName = name
+		CompanionStatus.companionName = name
+		if (preferences.linkType != LinkType.SIMULATION) {
+			preferences.companionName = name
+		}
+	}
+
+	private fun checkDistance(now: Long) {
+		val own = own ?: return
+		val companion = track.latest?.position ?: return
+		if (now - minOf(own.time, companion.time) > CompanionWidget.STALE_AGE) {
+			return // nobody knows where they are by now
+		}
+		val distance = own.distanceTo(companion)
+		if (distanceGuard.isLosing(distance, preferences.warnDistance)) {
+			showHint(DISTANCE, "${companionName} ist ${distanceText(distance)} entfernt", MainActivity::class.java)
+		}
+	}
+
+	override fun onStatus(text: String) {
+		if (text != CompanionStatus.link) {
+			CompanionStatus.link = text
+			CompanionStatus.notifyChanged()
+		}
+	}
+
+	private fun requestUpdate() {
+		if (!isUpdating) { // otherwise the next one follows by itself
+			handler.removeCallbacks(update)
+			handler.post(update)
+		}
+	}
+
+	private fun update() {
+		val map = map ?: return
+		isUpdating = true
+		if (isUrgent()) {
+			offer() // without GPS nothing else would repeat the call
+		}
+		val now = System.currentTimeMillis()
+		val scene = Scene(companionName, track.latest, track.trail(now), own, ownBearing, now, sos, messages.state, updates % 2 == 0)
+		// a hidden map is checked every time, so the normal pace is back soon after it is shown again
+		val every = if (preferences.updateSeconds > LONG_PAUSE) 1 else SURROUNDINGS_EVERY
+		val readsSurroundings = updates++ % every == 0 || surroundings.mapVisible == false
+		workerHandler?.post {
+			val start = SystemClock.elapsedRealtime()
+			val state = map.draw(scene)
+			val duration = SystemClock.elapsedRealtime() - start
+			val newSurroundings = if (readsSurroundings) map.readSurroundings() else null
+			handler.post { onUpdated(scene, state, duration, newSurroundings) }
+		}
+	}
+
+	private fun onUpdated(scene: Scene, state: OsmAndMap.State, duration: Long, newSurroundings: Surroundings?) {
+		isUpdating = false
+		if (link == null) {
+			return // stopped in the meantime
+		}
+		newSurroundings?.let {
+			surroundings = it
+			CompanionStatus.profile = it.profile
+		}
+		pace.onUpdated(duration)
+		val heat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) powerManager.currentThermalStatus else 0
+		val isBlinking = sos.isAlarm && powerManager.isInteractive && surroundings.mapVisible != false
+		val normal = pace.interval(
+			preferences.updateSeconds * 1000L, powerManager.isInteractive, surroundings.mapVisible,
+			powerManager.isPowerSaveMode, heat
+		)
+		val interval = when {
+			isBlinking -> BLINK_INTERVAL
+			isCalling() -> normal.coerceAtMost(CALL_INTERVAL)
+			else -> normal
+		}
+		handler.postDelayed(update, interval)
+
+		CompanionStatus.osmand = when (state) {
+			OsmAndMap.State.CONNECTING -> "Verbinde mit OsmAnd …"
+			OsmAndMap.State.LOCKED -> "In OsmAnd noch freischalten: Menü → Erweiterungen → Konvoi"
+			OsmAndMap.State.READY -> "Anzeige läuft, neu alle ${interval / 1000} s (dauert $duration ms)"
+		}
+		CompanionStatus.isLocked = state == OsmAndMap.State.LOCKED
+		CompanionStatus.companion = describe(scene)
+		CompanionStatus.notifyChanged()
+		updateNotification()
+	}
+
+	private fun describe(scene: Scene): String {
+		val report = scene.companion ?: return "Noch keine Position empfangen"
+		val call = if (scene.sos.isAlarm) "SOS! ${scene.name} braucht Hilfe" else null
+		val distance = scene.own?.distanceTo(report.position)?.let { distanceText(it) }
+		val summary = listOfNotNull(scene.name, distance, ageText(scene.now - report.position.time)).joinToString(" · ")
+		return listOfNotNull(call, summary, arrivalText(scene.name, surroundings.arrival, report.arrival)).joinToString("\n")
+	}
+
+	private fun showInForeground(usesBluetooth: Boolean) {
+		val channel = NotificationChannel(CHANNEL, "Laufende Fahrt", NotificationManager.IMPORTANCE_LOW)
+		notifications().createNotificationChannel(channel)
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+			val bluetooth = if (usesBluetooth) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else 0
+			startForeground(NOTIFICATION, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION or bluetooth)
+		} else {
+			startForeground(NOTIFICATION, notification())
+		}
+	}
+
+	private fun notifications() = getSystemService(NotificationManager::class.java)
+
+	/** Sounds once, for messages and the distance. */
+	private fun showHint(id: Int, text: String, target: Class<*>) {
+		val channel = NotificationChannel(HINT_CHANNEL, "Nachrichten und Abstand", NotificationManager.IMPORTANCE_HIGH)
+		channel.enableVibration(true)
+		notifications().createNotificationChannel(channel)
+		val open = PendingIntent.getActivity(
+			this, HINT_REQUEST + id, Intent(this, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE
+		)
+		val hint = Notification.Builder(this, HINT_CHANNEL)
+			.setSmallIcon(R.drawable.ic_companion)
+			.setColor(PinImages.COLOR)
+			.setContentTitle(text)
+			.setContentIntent(open)
+			.setAutoCancel(true)
+			.setTimeoutAfter(HINT_DURATION)
+			.build()
+		notifications().notify(id, hint)
+	}
+
+	/** Sounds and vibrates until it is muted, because a phone on the handlebar is easily overlooked. */
+	private fun showAlarm() {
+		val channel = NotificationChannel(ALARM_CHANNEL, "SOS vom Mitfahrer", NotificationManager.IMPORTANCE_HIGH).apply {
+			setSound(
+				RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM),
+				AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).build()
+			)
+			enableVibration(true)
+			vibrationPattern = longArrayOf(0, 800, 400, 800, 400, 800)
+		}
+		notifications().createNotificationChannel(channel)
+		val open = PendingIntent.getActivity(
+			this, 2, Intent(this, SosActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE
+		)
+		val mute = PendingIntent.getService(
+			this, 3, Intent(this, CompanionService::class.java).setAction(ACTION_MUTE), PendingIntent.FLAG_IMMUTABLE
+		)
+		val alarm = Notification.Builder(this, ALARM_CHANNEL)
+			.setSmallIcon(R.drawable.ic_companion)
+			.setColor(PinImages.SOS_COLOR)
+			.setCategory(Notification.CATEGORY_ALARM)
+			.setContentTitle("SOS! ${companionName} braucht Hilfe")
+			.setContentText("Antippen für Einzelheiten")
+			.setContentIntent(open)
+			.addAction(Notification.Action.Builder(null as Icon?, getString(R.string.sos_mute), mute).build())
+			.build()
+		alarm.flags = alarm.flags or Notification.FLAG_INSISTENT
+		notifications().notify(ALARM, alarm)
+	}
+
+	private fun updateNotification() {
+		if (CompanionStatus.companion != notificationText) {
+			notificationText = CompanionStatus.companion
+			notifications().notify(NOTIFICATION, notification())
+		}
+	}
+
+	private fun notification(): Notification {
+		val open = PendingIntent.getActivity(
+			this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
+		)
+		val stop = PendingIntent.getService(
+			this, 1, Intent(this, CompanionService::class.java).setAction(ACTION_STOP), PendingIntent.FLAG_IMMUTABLE
+		)
+		return Notification.Builder(this, CHANNEL)
+			.setSmallIcon(R.drawable.ic_companion)
+			.setColor(PinImages.COLOR)
+			.setContentTitle(getString(R.string.app_name))
+			.setContentText(notificationText.ifEmpty { "Noch keine Position empfangen" })
+			.setContentIntent(open)
+			.setOngoing(true)
+			.setOnlyAlertOnce(true)
+			.addAction(Notification.Action.Builder(null as Icon?, getString(R.string.stop), stop).build())
+			.build()
+	}
+
+	companion object {
+		private const val ACTION_STOP = "io.github.p_dog1873.konvoi.STOP"
+		private const val ACTION_SOS_ON = "io.github.p_dog1873.konvoi.SOS_ON"
+		private const val ACTION_SOS_OFF = "io.github.p_dog1873.konvoi.SOS_OFF"
+		private const val ACTION_SOS_DISMISS = "io.github.p_dog1873.konvoi.SOS_DISMISS"
+		private const val ACTION_MUTE = "io.github.p_dog1873.konvoi.MUTE"
+		private const val ACTION_MESSAGE = "io.github.p_dog1873.konvoi.MESSAGE"
+		private const val EXTRA_CODE = "code"
+		private const val CHANNEL = "ride"
+		private const val HINT_CHANNEL = "hints"
+		private const val ALARM_CHANNEL = "sos"
+		private const val NOTIFICATION = 1
+		private const val ALARM = 2
+		private const val MESSAGE = 3
+		private const val DISTANCE = 4
+		private const val HINT_REQUEST = 10
+		private const val HINT_DURATION = 10 * 60_000L
+		private const val BLINK_INTERVAL = 1_000L
+		private const val CALL_INTERVAL = 3_000L
+		private const val FAREWELL_DURATION = 1_500L
+
+		/** How long news is offered to the link, enough for all repeats over LoRa. */
+		private const val NEWS_DURATION = 150_000L
+		private const val LOCATION_INTERVAL = 3_000L
+		private const val MAX_FIRST_AGE = 60_000L
+		private const val MIN_SPEED = 1.5f // m/s, below that the bearing is noise
+		private const val SURROUNDINGS_EVERY = 4
+		private const val LONG_PAUSE = 5 // seconds
+
+		fun start(context: Context) {
+			context.startForegroundService(Intent(context, CompanionService::class.java))
+		}
+
+		fun stop(context: Context) {
+			send(context, ACTION_STOP)
+		}
+
+		/** Starts or ends the own call for help during a ride. */
+		fun setSos(context: Context, isOn: Boolean) = send(context, if (isOn) ACTION_SOS_ON else ACTION_SOS_OFF)
+
+		/** Ends the alarm about the call of the companion on this phone. */
+		fun dismissAlarm(context: Context) = send(context, ACTION_SOS_DISMISS)
+
+		fun muteAlarm(context: Context) = send(context, ACTION_MUTE)
+
+		/** Without a [message] the fields for messages are emptied on both phones. */
+		fun sendMessage(context: Context, message: QuickMessage?) = send(context, ACTION_MESSAGE, message?.code ?: 0)
+
+		private fun send(context: Context, action: String, code: Int = 0) {
+			context.startService(Intent(context, CompanionService::class.java).setAction(action).putExtra(EXTRA_CODE, code))
+		}
+
+		fun hasBluetoothPermission(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S
+				|| context.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
+	}
+}

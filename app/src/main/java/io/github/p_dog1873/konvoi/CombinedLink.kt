@@ -1,0 +1,27 @@
+package io.github.p_dog1873.konvoi
+
+/**
+ * Uses several ways at once, so the riders still see each other when one of them fails. The links
+ * have to share one [StampFilter], otherwise a slow way could bring back outdated news.
+ */
+class CombinedLink(private val links: Map<String, CompanionLink>) : CompanionLink {
+
+	private val states = LinkedHashMap<String, String>()
+
+	override fun start(listener: CompanionLink.Listener) {
+		for ((name, link) in links) {
+			link.start(object : CompanionLink.Listener {
+				override fun onReport(report: Report) = listener.onReport(report)
+
+				override fun onStatus(text: String) {
+					states[name] = text
+					listener.onStatus(links.keys.mapNotNull { key -> states[key]?.let { "$key: $it" } }.joinToString("\n"))
+				}
+			})
+		}
+	}
+
+	override fun stop() = links.values.forEach { it.stop() }
+
+	override fun offer(own: Report, isUrgent: Boolean) = links.values.forEach { it.offer(own, isUrgent) }
+}

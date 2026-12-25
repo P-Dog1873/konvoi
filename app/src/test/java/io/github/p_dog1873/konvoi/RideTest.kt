@@ -1,0 +1,152 @@
+package io.github.p_dog1873.konvoi
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class RideTest {
+
+	private val start = Position(48.0, 11.0, 20f, 90f, 0)
+
+	@Test
+	fun `distance and bearing fit together`() {
+		for (bearing in listOf(0.0, 45.0, 135.0, 271.0)) {
+			val other = start.movedBy(1_500.0, bearing)
+			assertEquals(1_500.0, start.distanceTo(other), 1.0)
+			assertEquals(bearing.toFloat(), start.bearingTo(other), 0.1f)
+		}
+	}
+
+	@Test
+	fun `trail keeps the last minutes`() {
+		val track = CompanionTrack()
+		for (step in 0..200) {
+			track.add(Report(start.movedBy(step * 100.0, 90.0).copy(time = step * 5_000L)))
+		}
+		val now = 200 * 5_000L
+		val trail = track.trail(now).values.toList()
+		assertEquals(40, trail.size)
+		assertTrue(trail.zipWithNext().all { (a, b) -> a.time < b.time })
+		assertEquals(199 * 5_000L, trail.last().time)
+		assertTrue(track.trail(now + 10 * 60_000L).isEmpty())
+	}
+
+	@Test
+	fun `late reports and standing leave no trail`() {
+		val track = CompanionTrack()
+		track.add(Report(start.copy(time = 10_000)))
+		track.add(Report(start.movedBy(500.0, 0.0).copy(time = 5_000)))
+		assertEquals(10_000, track.latest!!.position.time)
+		repeat(20) { track.add(Report(start.copy(time = 11_000L + it))) }
+		assertEquals(1, track.trail(12_000).size)
+	}
+
+	@Test
+	fun `common destination is recognized`() {
+		val home = DestinationMark.of(52.30012, 13.57001)
+		assertTrue(home.isSamePlace(DestinationMark.of(52.3013, 13.5689)))
+		assertFalse(home.isSamePlace(DestinationMark.of(52.31, 13.57)))
+		assertTrue(DestinationMark(255, 0).isSamePlace(DestinationMark(0, 255)))
+	}
+
+	@Test
+	fun `tells who is first`() {
+		val place = DestinationMark.of(52.3, 13.57)
+		assertEquals("Alex ist ca. 3 min vor dir am Ziel", arrivalText("Alex", Arrival(600, place), Arrival(420, place)))
+		assertEquals("Du bist ca. 2 min vor Alex am Ziel", arrivalText("Alex", Arrival(600, place), Arrival(710, place)))
+		assertEquals("Gleichzeitig am Ziel", arrivalText("Alex", Arrival(600, place), Arrival(620, place)))
+		assertNull(arrivalText("Alex", Arrival(600, place), Arrival(420, DestinationMark.of(48.0, 11.0))))
+		assertNull(arrivalText("Alex", null, Arrival(420, place)))
+	}
+
+	@Test
+	fun `arrows follow the rotation of the map`() {
+		val east = start.movedBy(1_000.0, 90.0)
+		val northUp = MapDirections(0, 200f)
+		assertEquals(271f, northUp.ridingDirection(271f)!!, 0.01f)
+		assertEquals(90f, northUp.directionTo(start, east)!!, 0.1f)
+		// riding west with the map turned that way, east is behind
+		val turned = MapDirections(1, 270f)
+		assertEquals(1f, turned.ridingDirection(271f)!!, 0.01f)
+		assertEquals(180f, turned.directionTo(start, east)!!, 0.1f)
+		// never moved yet or turned by hand
+		assertNull(MapDirections(1, null).ridingDirection(271f))
+		assertNull(MapDirections(1, null).directionTo(start, east))
+		assertNull(MapDirections(3, 270f).ridingDirection(271f))
+		assertEquals(180f, MapDirections(null, 270f).directionTo(start, east)!!, 0.1f)
+		assertNull(northUp.ridingDirection(null))
+	}
+
+	@Test
+	fun `texts are short`() {
+		assertEquals("350 m", distanceText(347.0))
+		assertEquals("1,2 km", distanceText(1_234.0))
+		assertEquals("12 km", distanceText(12_345.0))
+		assertEquals("jetzt", ageText(9_000))
+		assertEquals("vor 40 s", ageText(47_000))
+		assertEquals("vor 2 min", ageText(150_000))
+	}
+
+	@Test
+	fun `fields for the map show what is known`() {
+		val now = 1_000_000L
+		val place = DestinationMark.of(47.5, 11.1)
+		val companion = start.movedBy(1_234.0, 90.0).copy(speed = 23.6f, time = now - 5_000)
+		val scene = Scene("Alex", Report(companion, Arrival(420, place)), emptyMap(), start, null, now)
+		val own = Arrival(600, place)
+		fun texts(scene: Scene, own: Arrival?) = CompanionWidget.entries.map { it.content(scene, own).run { "$value/$note" } }
+
+		assertEquals(listOf("1,2 km/jetzt", "85/km/h", "3 min/vor dir", "jetzt/Alex", "SOS/antippen", "–/antippen", "–/Alex"), texts(scene, own))
+		assertEquals("4 min/hinter dir", texts(scene, Arrival(180, place))[2])
+		assertEquals("–/kein gleiches Ziel", texts(scene, null)[2])
+
+		// speed and arrival of an old report would be misleading
+		val later = Scene("Alex", scene.companion, emptyMap(), start, null, now + 120_000)
+		assertEquals(listOf("1,2 km/vor 2 min", "–/vor 2 min", "–/vor 2 min", "vor 2 min/Alex", "SOS/antippen", "–/antippen", "–/Alex"), texts(later, own))
+
+		val waiting = Scene("Alex", null, emptyMap(), start, null, now)
+		assertEquals(List(4) { "–/wartet" } + "SOS/antippen" + "–/antippen" + "–/wartet", texts(waiting, own))
+
+		fun sosText(sos: Sos) = CompanionWidget.SOS.content(Scene("Alex", null, emptyMap(), start, null, now, sos), own).note
+		assertEquals("wird gesendet", sosText(Sos(own = true)))
+		assertEquals("angekommen", sosText(Sos(own = true, isReceived = true)))
+		assertEquals("Alex", sosText(Sos(own = true, isReceived = true, companion = true)))
+	}
+
+	@Test
+	fun `warns once when the riders lose each other`() {
+		val guard = DistanceGuard()
+		fun warnings(limit: Int, vararg distances: Int) = distances.map { guard.isLosing(it.toDouble(), limit) }
+		// far apart from the start is no news
+		assertEquals(listOf(false, false), warnings(2_000, 300_000, 5_000))
+		assertEquals(listOf(false, false, true, false), warnings(2_000, 100, 1_900, 2_100, 5_000))
+		// waving around the limit does not annoy
+		assertEquals(listOf(false, false, false, true), warnings(2_000, 1_900, 2_100, 1_500, 2_100))
+		assertEquals(listOf(false, false), warnings(0, 100, 50_000))
+	}
+
+	@Test
+	fun `OsmAnd can tell the fields apart`() {
+		val ids = CompanionWidget.entries.map { it.id }
+		assertEquals(ids, ids.filter { id -> ids.count { id.startsWith(it) } == 1 })
+	}
+
+	@Test
+	fun `map updates slow down when needed`() {
+		val pace = UpdatePace()
+		assertEquals(3_000, pace.interval(3_000, true, null, false, 0))
+		assertEquals(6_000, pace.interval(3_000, true, true, true, 0))
+		assertEquals(10_000, pace.interval(3_000, true, true, false, 2))
+		assertEquals(6_000, pace.interval(3_000, true, false, false, 0))
+		assertEquals(15_000, pace.interval(3_000, false, true, false, 0))
+		repeat(10) { pace.onUpdated(400) }
+		assertEquals(6_000, pace.interval(3_000, true, true, false, 0))
+		repeat(20) { pace.onUpdated(10) }
+		assertEquals(3_000, pace.interval(3_000, true, true, false, 0))
+		// a longer pause set by the rider is never shortened
+		assertEquals(30_000, pace.interval(30_000, true, true, false, 0))
+		assertEquals(30_000, pace.interval(30_000, false, true, false, 2))
+	}
+}

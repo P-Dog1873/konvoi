@@ -1,0 +1,253 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+	android:id="@+id/scroll"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:fillViewport="true">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical"
+		android:paddingHorizontal="20dp"
+		android:paddingBottom="32dp">
+
+		<!-- during a ride -->
+		<LinearLayout
+			android:id="@+id/ride"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical">
+
+			<TextView style="@style/Section" android:text="@string/section_status" />
+
+			<TextView
+				android:id="@+id/status_companion"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="4dp"
+				android:textAppearance="?android:textAppearanceLarge" />
+
+			<TextView
+				android:id="@+id/status_link"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="8dp"
+				android:textColor="?android:textColorPrimary" />
+
+			<TextView
+				android:id="@+id/status_osmand"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="8dp"
+				android:textColor="?android:textColorPrimary" />
+
+			<Button
+				android:id="@+id/unlock"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="8dp"
+				android:text="@string/unlock"
+				android:visibility="gone" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="16dp"
+				android:text="@string/widget_note" />
+		</LinearLayout>
+
+		<!-- before a ride -->
+		<LinearLayout
+			android:id="@+id/setup"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical">
+
+			<TextView style="@style/Section" android:labelFor="@id/name" android:text="@string/section_name" />
+
+			<EditText
+				android:id="@+id/name"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:hint="@string/name_hint"
+				android:imeOptions="actionDone"
+				android:importantForAutofill="no"
+				android:inputType="textPersonName|textCapWords"
+				android:maxLength="12" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/name_note" />
+
+			<TextView style="@style/Section" android:text="@string/section_link" />
+
+			<RadioGroup
+				android:id="@+id/link"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content">
+
+				<RadioButton
+					android:id="@+id/link_internet"
+					android:layout_width="match_parent"
+					android:layout_height="48dp"
+					android:text="@string/link_internet" />
+
+				<RadioButton
+					android:id="@+id/link_both"
+					android:layout_width="match_parent"
+					android:layout_height="48dp"
+					android:text="@string/link_both" />
+
+				<RadioButton
+					android:id="@+id/link_heltec"
+					android:layout_width="match_parent"
+					android:layout_height="48dp"
+					android:text="@string/link_heltec" />
+
+				<RadioButton
+					android:id="@+id/link_simulation"
+					android:layout_width="match_parent"
+					android:layout_height="48dp"
+					android:text="@string/link_simulation" />
+			</RadioGroup>
+
+			<LinearLayout
+				android:id="@+id/heltec_settings"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical">
+
+				<TextView
+					android:id="@+id/heltec_state"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:textColor="?android:textColorPrimary" />
+
+				<Button
+					android:id="@+id/heltec_search"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="@string/heltec_search" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/password_settings"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical">
+
+				<TextView style="@style/Section" android:labelFor="@id/password" android:text="@string/section_password" />
+
+				<TextView
+					android:id="@+id/password_state"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="4dp"
+					android:textColor="?android:textColorPrimary" />
+
+				<EditText
+					android:id="@+id/password"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:hint="@string/password_hint"
+					android:imeOptions="actionDone"
+					android:importantForAutofill="no"
+					android:inputType="textVisiblePassword" />
+
+				<Button
+					android:id="@+id/password_save"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/osmand_settings"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical">
+
+				<TextView style="@style/Section" android:text="@string/section_osmand" />
+
+				<RadioGroup
+					android:id="@+id/osmand"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content" />
+			</LinearLayout>
+		</LinearLayout>
+
+		<Button
+			android:id="@+id/more"
+			style="?android:attr/borderlessButtonStyle"
+			android:layout_width="wrap_content"
+			android:layout_height="48dp"
+			android:layout_marginTop="16dp"
+			android:text="@string/more" />
+
+		<LinearLayout
+			android:id="@+id/more_settings"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical"
+			android:visibility="gone">
+
+			<TextView style="@style/Section" android:labelFor="@id/interval" android:text="@string/section_interval" />
+
+			<TextView
+				android:id="@+id/interval_value"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="4dp"
+				android:accessibilityLiveRegion="polite"
+				android:textColor="?android:textColorPrimary" />
+
+			<SeekBar
+				android:id="@+id/interval"
+				style="@android:style/Widget.Material.SeekBar.Discrete"
+				android:layout_width="match_parent"
+				android:layout_height="48dp" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/interval_note" />
+
+			<TextView style="@style/Section" android:labelFor="@id/warning" android:text="@string/section_warning" />
+
+			<TextView
+				android:id="@+id/warning_value"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="4dp"
+				android:accessibilityLiveRegion="polite"
+				android:textColor="?android:textColorPrimary" />
+
+			<SeekBar
+				android:id="@+id/warning"
+				style="@android:style/Widget.Material.SeekBar.Discrete"
+				android:layout_width="match_parent"
+				android:layout_height="48dp" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/warning_note" />
+		</LinearLayout>
+
+		<TextView
+			android:id="@+id/missing"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="16dp"
+			android:textColor="?android:textColorPrimary" />
+
+		<Button
+			android:id="@+id/start_stop"
+			android:layout_width="match_parent"
+			android:layout_height="64dp"
+			android:layout_marginTop="8dp"
+			android:backgroundTint="@color/launcher_background"
+			android:textColor="@android:color/white" />
+	</LinearLayout>
+</ScrollView>

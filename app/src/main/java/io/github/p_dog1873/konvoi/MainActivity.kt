@@ -1,0 +1,372 @@
+package io.github.p_dog1873.konvoi
+
+import android.Manifest
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.View
+import android.view.inputmethod.InputMethodManager
+import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.RadioButton
+import android.widget.RadioGroup
+import android.widget.ScrollView
+import android.widget.SeekBar
+import android.widget.TextView
+import android.widget.Toast
+import kotlin.concurrent.thread
+
+class MainActivity : Activity() {
+
+	private val handler = Handler(Looper.getMainLooper())
+	private lateinit var preferences: Preferences
+	private lateinit var search: HeltecSearch
+	private val statusListener = { showStatus() }
+	private var searchDialog: AlertDialog? = null
+	private var isChangingPassword = false
+	private var wasRunning = false
+
+	override fun onCreate(savedInstanceState: Bundle?) {
+		super.onCreate(savedInstanceState)
+		setContentView(R.layout.main)
+		actionBar?.setSubtitle(R.string.app_subtitle)
+		preferences = Preferences(this)
+		search = HeltecSearch(this, handler)
+
+		val name = findViewById<EditText>(R.id.name)
+		name.setText(preferences.ownName)
+		name.addTextChangedListener(object : TextWatcher {
+			override fun afterTextChanged(text: Editable) {
+				preferences.ownName = text.toString()
+				showMissing()
+			}
+
+			override fun beforeTextChanged(text: CharSequence, start: Int, count: Int, after: Int) = Unit
+			override fun onTextChanged(text: CharSequence, start: Int, before: Int, count: Int) = Unit
+		})
+		findViewById<Button>(R.id.start_stop).setOnClickListener {
+			if (CompanionStatus.isRunning) CompanionService.stop(this) else start()
+		}
+		findViewById<Button>(R.id.unlock).setOnClickListener { unlock() }
+		findViewById<Button>(R.id.heltec_search).setOnClickListener { searchHeltec() }
+		findViewById<Button>(R.id.password_save).setOnClickListener {
+			if (preferences.key == null || isChangingPassword) {
+				savePassword {}
+			} else {
+				isChangingPassword = true
+				showSettings()
+			}
+		}
+		findViewById<Button>(R.id.more).setOnClickListener {
+			val more = findViewById<View>(R.id.more_settings)
+			showIf(more, more.visibility != View.VISIBLE)
+		}
+
+		val link = findViewById<RadioGroup>(R.id.link)
+		link.check(
+			when (preferences.linkType) {
+				LinkType.SIMULATION -> R.id.link_simulation
+				LinkType.INTERNET -> R.id.link_internet
+				LinkType.HELTEC -> R.id.link_heltec
+				LinkType.BOTH -> R.id.link_both
+			}
+		)
+		link.setOnCheckedChangeListener { _, id ->
+			preferences.linkType = when (id) {
+				R.id.link_internet -> LinkType.INTERNET
+				R.id.link_heltec -> LinkType.HELTEC
+				R.id.link_both -> LinkType.BOTH
+				else -> LinkType.SIMULATION
+			}
+			showSettings()
+		}
+		createIntervalChoice()
+		createWarningChoice()
+		createOsmandChoice()
+		showSettings()
+	}
+
+	override fun onStart() {
+		super.onStart()
+		CompanionStatus.listeners.add(statusListener)
+		showStatus()
+	}
+
+	override fun onStop() {
+		CompanionStatus.listeners.remove(statusListener)
+		searchDialog?.dismiss()
+		showSettings()
+		super.onStop()
+	}
+
+	private fun createIntervalChoice() = createSlider(
+		R.id.interval, R.id.interval_value, UpdatePace.CHOICES, preferences.updateSeconds, { preferences.updateSeconds = it }
+	) { getString(if (it == UpdatePace.DEFAULT) R.string.interval_default else R.string.interval_value, it) }
+
+	private fun createWarningChoice() = createSlider(
+		R.id.warning, R.id.warning_value, DistanceGuard.CHOICES, preferences.warnDistance, { preferences.warnDistance = it }
+	) { if (it == 0) getString(R.string.warning_off) else getString(R.string.warning_value, distanceText(it.toDouble())) }
+
+	private fun createSlider(
+		id: Int, valueId: Int, choices: List<Int>, selected: Int, onSelected: (Int) -> Unit, describe: (Int) -> String
+	) {
+		val slider = findViewById<SeekBar>(id)
+		val value = findViewById<TextView>(valueId)
+		slider.isSaveEnabled = false // the preference knows better
+		slider.max = choices.lastIndex
+		slider.progress = choices.indexOf(selected)
+		value.text = describe(selected)
+		slider.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+			override fun onProgressChanged(slider: SeekBar, progress: Int, fromUser: Boolean) {
+				onSelected(choices[progress])
+				value.text = describe(choices[progress])
+			}
+
+			override fun onStartTrackingTouch(slider: SeekBar) = Unit
+			override fun onStopTrackingTouch(slider: SeekBar) = Unit
+		})
+	}
+
+	private fun createOsmandChoice() {
+		val group = findViewById<RadioGroup>(R.id.osmand)
+		val installed = OsmAndMap.installedPackages(this)
+		showIf(findViewById(R.id.osmand_settings), installed.size != 1) // nothing to choose
+		if (installed.isEmpty()) {
+			group.addView(TextView(this).apply { setText(R.string.osmand_missing) })
+			return
+		}
+		val selected = OsmAndMap.targetPackage(this, preferences.osmandPackage)
+		for (name in installed) {
+			val label = packageManager.getApplicationLabel(packageManager.getApplicationInfo(name, 0))
+			val button = RadioButton(this).apply {
+				id = View.generateViewId()
+				text = label
+				minHeight = (48 * resources.displayMetrics.density).toInt()
+				setOnClickListener { preferences.osmandPackage = name }
+			}
+			group.addView(button)
+			if (name == selected) {
+				group.check(button.id)
+			}
+		}
+	}
+
+	private fun showStatus() {
+		val status = CompanionStatus
+		findViewById<Button>(R.id.start_stop).setText(if (status.isRunning) R.string.stop else R.string.start)
+		showIf(findViewById(R.id.ride), status.isRunning)
+		showIf(findViewById(R.id.setup), !status.isRunning)
+		if (status.isRunning != wasRunning) {
+			wasRunning = status.isRunning
+			findViewById<ScrollView>(R.id.scroll).scrollTo(0, 0)
+		}
+		showMissing()
+		findViewById<TextView>(R.id.status_companion).text = status.companion
+		showText(R.id.status_link, status.link)
+		showText(R.id.status_osmand, status.osmand)
+		showIf(findViewById(R.id.unlock), status.isLocked)
+	}
+
+	private fun unlock() {
+		val target = OsmAndMap.targetPackage(this, preferences.osmandPackage) ?: return
+		val request = OsmAndMap.permissionRequest(this, target)
+		if (request != null) {
+			startActivityForResult(request, REQUEST_UNLOCK) // OsmAnd wants to know who is asking
+		} else {
+			packageManager.getLaunchIntentForPackage(target)?.let { startActivity(it) }
+		}
+	}
+
+	/** Tells above the start button what is left to do. */
+	private fun showMissing() {
+		val type = preferences.linkType
+		val missing = listOfNotNull(
+			if (preferences.ownName.isEmpty()) getString(R.string.missing_name) else null,
+			if (type.usesHeltec && preferences.heltecAddress == null) getString(R.string.missing_heltec) else null,
+			if (type != LinkType.SIMULATION && preferences.key == null) getString(R.string.missing_password) else null
+		)
+		val view = findViewById<TextView>(R.id.missing)
+		view.text = getString(R.string.missing, missing.joinToString(", "))
+		showIf(view, missing.isNotEmpty() && !CompanionStatus.isRunning)
+	}
+
+	private fun showIf(view: View, isShown: Boolean) {
+		view.visibility = if (isShown) View.VISIBLE else View.GONE
+	}
+
+	private fun showText(id: Int, text: String) {
+		val view = findViewById<TextView>(id)
+		view.text = text
+		view.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
+	}
+
+	private fun showSettings() {
+		val type = preferences.linkType
+		showIf(findViewById(R.id.heltec_settings), type.usesHeltec)
+		showIf(findViewById(R.id.password_settings), type != LinkType.SIMULATION)
+		val heltec = preferences.heltecName
+		findViewById<TextView>(R.id.heltec_state).text =
+			if (heltec == null) getString(R.string.heltec_none) else getString(R.string.heltec_selected, heltec)
+		val key = preferences.key
+		findViewById<TextView>(R.id.password_state).text =
+			if (key == null || isChangingPassword) getString(R.string.password_note)
+			else getString(R.string.password_set, ReportCodec.checkNumber(key))
+		showIf(findViewById(R.id.password), key == null || isChangingPassword)
+		findViewById<Button>(R.id.password_save).setText(
+			if (key == null || isChangingPassword) R.string.password_save else R.string.password_change
+		)
+		showMissing()
+	}
+
+	private fun start() {
+		if (preferences.linkType != LinkType.SIMULATION && findViewById<EditText>(R.id.password).text.isNotEmpty()) {
+			savePassword { start() } // typed, but not saved yet
+			return
+		}
+		val usesHeltec = preferences.linkType.usesHeltec
+		if (preferences.ownName.isEmpty()) {
+			toast(R.string.need_name)
+		} else if (usesHeltec && preferences.heltecAddress == null) {
+			toast(R.string.need_heltec)
+		} else if (preferences.linkType != LinkType.SIMULATION && preferences.key == null) {
+			toast(R.string.need_password)
+		} else {
+			val wanted = buildList {
+				add(Manifest.permission.ACCESS_COARSE_LOCATION)
+				add(Manifest.permission.ACCESS_FINE_LOCATION)
+				if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+					add(Manifest.permission.POST_NOTIFICATIONS)
+				}
+				if (usesHeltec) {
+					addAll(bluetoothPermissions())
+				}
+			}
+			requestOrRun(wanted, REQUEST_START)
+		}
+	}
+
+	private fun searchHeltec() {
+		val wanted = bluetoothPermissions().ifEmpty {
+			// up to Android 11 finding Bluetooth devices counts as location access
+			listOf(Manifest.permission.ACCESS_COARSE_LOCATION, Manifest.permission.ACCESS_FINE_LOCATION)
+		}
+		requestOrRun(wanted, REQUEST_SEARCH)
+	}
+
+	private fun bluetoothPermissions(): List<String> = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+		listOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
+	} else {
+		emptyList()
+	}
+
+	private fun requestOrRun(wanted: List<String>, request: Int) {
+		val missing = wanted.filterNot { isGranted(it) }
+		if (missing.isEmpty()) {
+			onAnswered(request)
+		} else {
+			requestPermissions(missing.toTypedArray(), request)
+		}
+	}
+
+	override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+		super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+		if (permissions.isNotEmpty()) { // empty if the question was interrupted
+			onAnswered(requestCode)
+		}
+	}
+
+	private fun onAnswered(request: Int) {
+		val hasLocation = isGranted(Manifest.permission.ACCESS_FINE_LOCATION)
+		val hasBluetooth = bluetoothPermissions().all { isGranted(it) }
+		if (request == REQUEST_SEARCH) {
+			if (!hasBluetooth) toast(R.string.need_bluetooth) else startSearch()
+		} else if (!hasLocation) {
+			toast(R.string.need_location)
+		} else if (preferences.linkType.usesHeltec && !hasBluetooth) {
+			toast(R.string.need_bluetooth)
+		} else {
+			CompanionService.start(this)
+		}
+	}
+
+	private fun isGranted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
+
+	/** Boards show up in the list as soon as they are found. */
+	private fun startSearch() {
+		val boards = ArrayList<HeltecSearch.Board>()
+		val names = ArrayAdapter<String>(this, android.R.layout.simple_list_item_1)
+		val dialog = AlertDialog.Builder(this)
+			.setTitle(R.string.heltec_searching)
+			.setAdapter(names) { _, index ->
+				preferences.setHeltec(boards[index].address, boards[index].name)
+				showSettings()
+			}
+			.setNegativeButton(android.R.string.cancel, null)
+			.setOnDismissListener {
+				search.cancel()
+				searchDialog = null
+			}
+			.create()
+		val started = search.start(object : HeltecSearch.Listener {
+			override fun onFound(board: HeltecSearch.Board) {
+				boards.add(board)
+				names.add(if (board.isTaken) getString(R.string.heltec_taken, board.name) else board.name)
+			}
+
+			override fun onDone() {
+				if (boards.isEmpty()) {
+					dialog.dismiss()
+					findViewById<TextView>(R.id.heltec_state).setText(R.string.heltec_not_found)
+				} else {
+					dialog.setTitle(R.string.heltec_pick)
+				}
+			}
+		})
+		if (started) {
+			searchDialog = dialog
+			dialog.show()
+		} else {
+			toast(R.string.bluetooth_off)
+		}
+	}
+
+	private fun savePassword(onSaved: () -> Unit) {
+		val field = findViewById<EditText>(R.id.password)
+		val password = field.text.toString()
+		if (password.length < MIN_PASSWORD) {
+			toast(R.string.password_short)
+			return
+		}
+		val button = findViewById<Button>(R.id.password_save)
+		button.isEnabled = false
+		getSystemService(InputMethodManager::class.java).hideSoftInputFromWindow(field.windowToken, 0)
+		findViewById<TextView>(R.id.password_state).setText(R.string.password_working)
+		thread {
+			val key = ReportCodec.keyFromPassword(password)
+			handler.post {
+				preferences.key = key
+				field.text.clear()
+				button.isEnabled = true
+				isChangingPassword = false
+				showSettings()
+				onSaved()
+			}
+		}
+	}
+
+	private fun toast(text: Int) = Toast.makeText(this, text, Toast.LENGTH_LONG).show()
+
+	private companion object {
+		const val REQUEST_START = 1
+		const val REQUEST_SEARCH = 2
+		const val REQUEST_UNLOCK = 3
+		const val MIN_PASSWORD = 10
+	}
+}

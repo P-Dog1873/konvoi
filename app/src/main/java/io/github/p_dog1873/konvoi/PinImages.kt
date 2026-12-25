@@ -1,0 +1,254 @@
+package io.github.p_dog1873.konvoi
+
+import android.content.ContentProvider
+import android.content.ContentValues
+import android.content.Context
+import android.database.Cursor
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.ParcelFileDescriptor
+import java.io.File
+import java.io.FileNotFoundException
+import kotlin.math.roundToInt
+
+/**
+ * Draws the images OsmAnd shows for the companion. OsmAnd caches them by address, so every
+ * direction has its own one.
+ */
+class PinImages : ContentProvider() {
+
+	override fun onCreate(): Boolean = true
+
+	override fun getType(uri: Uri): String = "image/png"
+
+	override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
+		val segments = uri.pathSegments
+		val step = segments.getOrNull(1)?.toIntOrNull()?.takeIf { it in NO_DIRECTION until STEPS }
+		if (mode != "r" || segments.size != 2 || step == null) {
+			throw FileNotFoundException(uri.toString())
+		}
+		val file = File(requireNotNull(context).cacheDir, "${segments[0]}_$step.png")
+		synchronized(this) {
+			if (!file.exists()) {
+				val bitmap = when (segments[0]) {
+					PIN -> drawPin(step)
+					POINTER -> drawPointer(step)
+					SPEED -> drawSpeed()
+					FLAG -> drawFlag()
+					CLOCK -> drawClock()
+					MESSAGE -> drawMessage()
+					BATTERY -> drawBattery()
+					SOS_READY -> drawSos(GREY, null)
+					SOS_BRIGHT -> drawSos(Color.WHITE, SOS_COLOR)
+					SOS_DARK -> drawSos(SOS_COLOR, null)
+					SOS_PIN_BRIGHT -> drawSosPin(Color.WHITE, SOS_COLOR)
+					SOS_PIN_DARK -> drawSosPin(SOS_COLOR, Color.WHITE)
+					else -> throw FileNotFoundException(uri.toString())
+				}
+				val draft = File(file.path + ".tmp")
+				draft.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+				draft.renameTo(file)
+			}
+		}
+		return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
+	}
+
+	private fun drawPin(step: Int): Bitmap {
+		val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+		val canvas = Canvas(bitmap)
+		canvas.drawColor(COLOR)
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+		if (step == NO_DIRECTION) {
+			canvas.drawCircle(SIZE / 2f, SIZE / 2f, SIZE * 0.2f, paint)
+		} else {
+			drawArrow(canvas, step, 0.62f, paint)
+		}
+		return bitmap
+	}
+
+	private fun drawPointer(step: Int): Bitmap {
+		val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+		val canvas = Canvas(bitmap)
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR }
+		if (step == NO_DIRECTION) {
+			canvas.drawCircle(SIZE / 2f, SIZE / 2f, SIZE * 0.25f, paint)
+		} else {
+			drawArrow(canvas, step, 0.95f, paint)
+		}
+		return bitmap
+	}
+
+	private fun drawSpeed(): Bitmap = drawSymbol { canvas, line ->
+		val inset = SIZE * 0.12f
+		canvas.drawArc(inset, inset * 1.6f, SIZE - inset, SIZE - inset + inset * 0.6f, 150f, 240f, false, line)
+		canvas.drawLine(SIZE * 0.5f, SIZE * 0.55f, SIZE * 0.68f, SIZE * 0.36f, line)
+	}
+
+	private fun drawFlag(): Bitmap = drawSymbol { canvas, line ->
+		canvas.drawLine(SIZE * 0.24f, SIZE * 0.12f, SIZE * 0.24f, SIZE * 0.88f, line)
+		val cloth = Path().apply {
+			moveTo(SIZE * 0.24f, SIZE * 0.16f)
+			lineTo(SIZE * 0.84f, SIZE * 0.35f)
+			lineTo(SIZE * 0.24f, SIZE * 0.54f)
+			close()
+		}
+		canvas.drawPath(cloth, Paint(line).apply { style = Paint.Style.FILL_AND_STROKE })
+	}
+
+	private fun drawClock(): Bitmap = drawSymbol { canvas, line ->
+		canvas.drawCircle(SIZE / 2f, SIZE / 2f, SIZE * 0.38f, line)
+		canvas.drawLine(SIZE * 0.5f, SIZE * 0.5f, SIZE * 0.5f, SIZE * 0.28f, line)
+		canvas.drawLine(SIZE * 0.5f, SIZE * 0.5f, SIZE * 0.65f, SIZE * 0.6f, line)
+	}
+
+	private fun drawMessage(): Bitmap = drawSymbol { canvas, line ->
+		val bubble = Path().apply {
+			moveTo(SIZE * 0.14f, SIZE * 0.2f)
+			lineTo(SIZE * 0.86f, SIZE * 0.2f)
+			lineTo(SIZE * 0.86f, SIZE * 0.66f)
+			lineTo(SIZE * 0.44f, SIZE * 0.66f)
+			lineTo(SIZE * 0.24f, SIZE * 0.86f)
+			lineTo(SIZE * 0.24f, SIZE * 0.66f)
+			lineTo(SIZE * 0.14f, SIZE * 0.66f)
+			close()
+		}
+		canvas.drawPath(bubble, line)
+	}
+
+	private fun drawBattery(): Bitmap = drawSymbol { canvas, line ->
+		canvas.drawRect(SIZE * 0.28f, SIZE * 0.24f, SIZE * 0.72f, SIZE * 0.88f, line)
+		canvas.drawLine(SIZE * 0.43f, SIZE * 0.12f, SIZE * 0.57f, SIZE * 0.12f, line)
+		canvas.drawLine(SIZE * 0.42f, SIZE * 0.68f, SIZE * 0.58f, SIZE * 0.68f, line)
+	}
+
+	/** Badge for the widget, only an outline without [background]. */
+	private fun drawSos(foreground: Int, background: Int?): Bitmap = drawSymbol { canvas, line ->
+		val inset = SIZE * 0.06f
+		line.strokeWidth = SIZE * 0.06f
+		line.color = background ?: foreground
+		if (background != null) {
+			line.style = Paint.Style.FILL_AND_STROKE
+		}
+		canvas.drawRoundRect(inset, SIZE * 0.2f, SIZE - inset, SIZE * 0.8f, SIZE * 0.12f, SIZE * 0.12f, line)
+		drawSosText(canvas, foreground, 0.4f)
+	}
+
+	private fun drawSosPin(foreground: Int, background: Int): Bitmap {
+		val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+		val canvas = Canvas(bitmap)
+		canvas.drawColor(background)
+		drawSosText(canvas, foreground, 0.42f)
+		return bitmap
+	}
+
+	private fun drawSosText(canvas: Canvas, color: Int, scale: Float) {
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+			this.color = color
+			textSize = SIZE * scale
+			textAlign = Paint.Align.CENTER
+			typeface = Typeface.DEFAULT_BOLD
+		}
+		canvas.drawText("SOS", SIZE / 2f, SIZE / 2f - (paint.ascent() + paint.descent()) / 2, paint)
+	}
+
+	private fun drawSymbol(draw: (Canvas, Paint) -> Unit): Bitmap {
+		val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
+		val line = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+			color = COLOR
+			style = Paint.Style.STROKE
+			strokeWidth = SIZE * 0.1f
+			strokeCap = Paint.Cap.ROUND
+			strokeJoin = Paint.Join.ROUND
+		}
+		draw(Canvas(bitmap), line)
+		return bitmap
+	}
+
+	private fun drawArrow(canvas: Canvas, step: Int, scale: Float, paint: Paint) {
+		val length = SIZE * scale
+		val center = SIZE / 2f
+		val arrow = Path().apply {
+			moveTo(center, center - length * 0.5f)
+			lineTo(center + length * 0.3f, center + length * 0.42f)
+			lineTo(center, center + length * 0.24f)
+			lineTo(center - length * 0.3f, center + length * 0.42f)
+			close()
+		}
+		canvas.rotate(step * 360f / STEPS, center, center)
+		canvas.drawPath(arrow, paint)
+	}
+
+	override fun query(
+		uri: Uri, projection: Array<out String>?, selection: String?,
+		selectionArgs: Array<out String>?, sortOrder: String?
+	): Cursor? = null
+
+	override fun insert(uri: Uri, values: ContentValues?): Uri? = null
+
+	override fun delete(uri: Uri, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+	override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
+
+	companion object {
+		const val COLOR = 0xFFC2185B.toInt()
+		const val SOS_COLOR = 0xFFE00000.toInt()
+		private const val GREY = 0xFF8A8A8A.toInt()
+
+		// a new number whenever the drawing changes, because the images are cached by name
+		private const val PIN = "pin2"
+		private const val POINTER = "pointer2"
+		private const val SPEED = "speed1"
+		private const val FLAG = "flag1"
+		private const val CLOCK = "clock1"
+		private const val MESSAGE = "message1"
+		private const val BATTERY = "battery1"
+		private const val SOS_READY = "sos_ready1"
+		private const val SOS_BRIGHT = "sos_bright1"
+		private const val SOS_DARK = "sos_dark1"
+		private const val SOS_PIN_BRIGHT = "sos_pin_bright1"
+		private const val SOS_PIN_DARK = "sos_pin_dark1"
+		private const val SIZE = 192
+		private const val STEPS = 16
+		private const val NO_DIRECTION = -1
+
+		/** Pin on the map, with an arrow for [direction] in degrees clockwise from the top of the screen. */
+		fun pin(context: Context, direction: Float?): String = address(context, PIN, direction)
+
+		/** Arrow without background for the widget. */
+		fun pointer(context: Context, direction: Float?): String = address(context, POINTER, direction)
+
+		fun speed(context: Context): String = address(context, SPEED, null)
+
+		fun flag(context: Context): String = address(context, FLAG, null)
+
+		fun clock(context: Context): String = address(context, CLOCK, null)
+
+		fun message(context: Context): String = address(context, MESSAGE, null)
+
+		fun battery(context: Context): String = address(context, BATTERY, null)
+
+		/** Steady for the own call for help, blinking for the one of the companion. */
+		fun sos(context: Context, sos: Sos, isBright: Boolean): String {
+			val kind = when {
+				sos.isAlarm -> if (isBright) SOS_BRIGHT else SOS_DARK
+				sos.own -> SOS_BRIGHT
+				else -> SOS_READY
+			}
+			return address(context, kind, null)
+		}
+
+		fun sosPin(context: Context, isBright: Boolean): String =
+			address(context, if (isBright) SOS_PIN_BRIGHT else SOS_PIN_DARK, null)
+
+		private fun address(context: Context, kind: String, direction: Float?): String {
+			val step = if (direction == null) NO_DIRECTION
+			else (normalizeDegrees(direction) * STEPS / 360f).roundToInt() % STEPS
+			return "content://${context.packageName}.images/$kind/$step"
+		}
+	}
+}

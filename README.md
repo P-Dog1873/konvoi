@@ -4,7 +4,7 @@
 
 Konvoi ist eine kleine Android-App, die sich als Erweiterung an OsmAnd hängt. Damit seht ihr euch unterwegs gegenseitig live auf der Karte, übers Internet oder ohne Netz per LoRa-Funk.
 
-> **Testversion.** Der Quellcode wird gerade vorbereitet und folgt in Kürze.
+> **Testversion.**
 
 ## Was es kann
 
