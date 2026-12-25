@@ -53,7 +53,15 @@ The app is then in `app/build/outputs/apk/debug`.
 
 ## Contributing
 
-Ideas, bug reports, translations and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) lists good first tasks. I would rather build one good Konvoi together than ten half-finished copies, so please open an issue before you start something big.
+**Pull requests are very welcome!** Did you build a feature, fix a bug or translate something? Send it back, so everyone on the road gets it:
+
+1. Fork this repository and make your change in a branch of its own.
+2. Open a pull request and say in a few words what it does and how you tried it.
+3. I have a look, and if it fits, it becomes part of Konvoi with your name on the commit.
+
+For something big please open an issue first, so nobody works for nothing. Ideas, bug reports and test rides help just as much as code. [CONTRIBUTING.md](CONTRIBUTING.md) lists good first tasks.
+
+I would rather build one good Konvoi together than ten half-finished copies.
 
 ## License
 

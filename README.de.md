@@ -53,7 +53,15 @@ Die App liegt danach in `app/build/outputs/apk/debug`.
 
 ## Mitmachen
 
-Ideen, Fehlerberichte, Übersetzungen und Code sind willkommen. In [CONTRIBUTING.md](CONTRIBUTING.md) stehen gute erste Aufgaben (auf Englisch, schreiben kannst du gern auf Deutsch). Lieber bauen wir zusammen ein gutes Konvoi als zehn halbfertige Kopien. Mach deshalb bitte ein Issue auf, bevor du etwas Größeres anfängst.
+**Pull Requests sind sehr willkommen!** Du hast eine Funktion gebaut, einen Fehler behoben oder etwas übersetzt? Schick es zurück, dann haben alle etwas davon:
+
+1. Repo forken und die Änderung in einem eigenen Branch machen.
+2. Pull Request öffnen und kurz schreiben, was er macht und wie du es ausprobiert hast.
+3. Ich schaue es mir an. Passt es, wird es Teil von Konvoi, mit deinem Namen am Commit.
+
+Bei etwas Größerem mach bitte vorher ein Issue auf, damit niemand umsonst arbeitet. Ideen, Fehlerberichte und Testfahrten helfen genauso wie Code. In [CONTRIBUTING.md](CONTRIBUTING.md) stehen gute erste Aufgaben (auf Englisch, schreiben kannst du gern auf Deutsch).
+
+Lieber bauen wir zusammen ein gutes Konvoi als zehn halbfertige Kopien.
 
 ## Lizenz
 
