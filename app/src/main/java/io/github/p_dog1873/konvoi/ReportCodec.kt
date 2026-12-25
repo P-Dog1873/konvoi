@@ -18,7 +18,8 @@ import kotlin.math.roundToInt
  * Packs reports into [PACKET_SIZE] bytes and encrypts them with AES-GCM.
  *
  * Layout: magic (1), sender (4), stamp (4), encrypted report (19), authentication tag (12).
- * Some packets carry the name of the rider behind the report, until the companion knows it.
+ * Some packets carry the name of the rider behind the report, until the companion knows it. If the
+ * rider changed the look, its code follows as a control character, which version 0.7 leaves out.
  * Up to version 0.4 the report had 16 bytes, without messages and battery. A companion with such a
  * version is understood and gets its answers the same way.
  * Sender and stamp form the nonce, so a sender must never use the same stamp twice.
@@ -73,15 +74,17 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 		val number = packets++
 		val step = if (companionKnowsName && number >= FIRST_PACKETS) NAME_REPEAT else 2
 		val isDue = number % step == 0
-		return if (isDue) nameBytes(report.name ?: "") else ByteArray(0)
+		return if (isDue) nameBytes(report) else ByteArray(0)
 	}
 
-	private fun nameBytes(name: String): ByteArray {
-		var short = name.trim()
-		while (short.toByteArray().size > MAX_NAME_SIZE) {
+	private fun nameBytes(report: Report): ByteArray {
+		val look = report.look?.takeIf { it != Look() }
+		val lookBytes = if (look == null) ByteArray(0) else byteArrayOf(look.code.toByte())
+		var short = (report.name ?: "").trim()
+		while (short.toByteArray().size + lookBytes.size > MAX_NAME_SIZE) {
 			short = short.dropLast(if (short.last().isLowSurrogate()) 2 else 1) // an emoji has two
 		}
-		return short.toByteArray()
+		return short.toByteArray() + lookBytes
 	}
 
 	/** Returns null for foreign, damaged and own packets. */
@@ -124,6 +127,7 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 		val message = if (isCompanionOld) 0 else plain.unsignedByte()
 		val seenMessage = if (isCompanionOld) 0 else plain.unsignedByte()
 		val battery = if (isCompanionOld) NO_BATTERY else plain.unsignedByte()
+		val nameBytes = ByteArray(plain.remaining()).also { plain.get(it) }
 		val report = Report(
 			position, arrival,
 			sos = flags and FLAG_SOS != 0,
@@ -132,10 +136,11 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 			seenMessage = seenMessage,
 			battery = battery.takeIf { it <= 100 },
 			sosNumber = flags shr SOS_NUMBER_SHIFT and (Sos.NUMBERS - 1),
-			name = ByteArray(plain.remaining()).also { plain.get(it) }.decodeToString()
+			name = nameBytes.decodeToString()
 				.filterNot { it.isISOControl() }.trim().ifEmpty { null },
 			knowsName = flags and FLAG_KNOWS_NAME != 0,
-			isLeaving = battery == LEAVING
+			isLeaving = battery == LEAVING,
+			look = if (nameBytes.isEmpty()) null else Look.of(nameBytes.last().toInt()) ?: Look()
 		)
 		companionKnowsName = report.knowsName
 		return Received(sender, stamp, report)

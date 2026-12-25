@@ -10,8 +10,8 @@ import kotlin.math.sin
 
 /**
  * Invents a companion who rides circles around the own position, with a dead zone from time to
- * time. They answer a call for help, and once it is over they call for help themselves for a while.
- * Messages are answered as well. The reports take the same way through encryption and packing as real ones.
+ * time. They look the way the rider chose for the own pin. They answer a call for help, and once it is
+ * over they call for help themselves for a while. Messages are answered as well. The reports take the same way through encryption and packing as real ones.
  */
 class SimulatedLink(
 	private val context: Context,
@@ -93,7 +93,8 @@ class SimulatedLink(
 		}
 		val battery = (80 - seconds / 60).toInt().coerceAtLeast(5)
 		val name = context.getString(R.string.simulation_name)
-		val packet = sender.encode(Report(position, arrival, sos, own.sos, answer, own.message, battery, name = name), stamp++, now)
+		val report = Report(position, arrival, sos, own.sos, answer, own.message, battery, name = name, look = preferences.ownLook)
+		val packet = sender.encode(report, stamp++, now)
 		receiver.decode(packet, now)?.let { listener?.onReport(it.report) }
 	}
 

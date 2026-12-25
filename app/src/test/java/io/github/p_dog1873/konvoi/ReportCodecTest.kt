@@ -90,6 +90,49 @@ class ReportCodecTest {
 	}
 
 	@Test
+	fun `every look survives the way together with the name`() {
+		var stamp = 1
+		for (color in PinColor.entries) for (symbol in PinSymbol.entries) {
+			val look = Look(color, symbol)
+			assertEquals(look, Look.of(look.code))
+			val codec = ReportCodec(key, 1) // the first packet has the name
+			val received = father.decode(codec.encode(Report(position, name = "Alex", look = look), stamp++, now), now)!!.report
+			assertEquals(look, received.look)
+			assertEquals("Alex", received.name)
+		}
+		assertEquals(16, PinColor.entries.size * PinSymbol.entries.size)
+		for (code in listOf(-1, 0, 17, 31)) {
+			assertNull(Look.of(code))
+		}
+	}
+
+	@Test
+	fun `look fits next to a long name and is optional`() {
+		val look = Look(PinColor.BLACK, PinSymbol.LETTER)
+		val name = "\u00e4".repeat(12) // 24 bytes
+		val packet = ReportCodec(key, 1).encode(Report(position, name = name, look = look), 1, now)
+		assertEquals(true, packet.size <= ReportCodec.PACKET_SIZE + 16) // more is refused by version 0.7
+		val received = father.decode(packet, now)!!.report
+		assertEquals(look, received.look)
+		assertEquals("\u00e4".repeat(7), received.name)
+
+		// the standard look needs no room, so packets are the same as those of version 0.7
+		val standard = ReportCodec(key, 1).encode(Report(position, name = "Alex", look = Look()), 1, now)
+		val without = ReportCodec(key, 1).encode(Report(position, name = "Alex"), 1, now)
+		assertEquals(without.toList(), standard.toList())
+		assertEquals(Look(), father.decode(without, now)!!.report.look)
+		assertNull(father.decode(rider.encode(Report(position), 1, now), now)!!.report.look) // nothing new
+	}
+
+	@Test
+	fun `version 0_7 leaves out the look`() {
+		for (color in PinColor.entries) for (symbol in PinSymbol.entries) {
+			val sent = "Alex".toByteArray() + Look(color, symbol).code.toByte()
+			assertEquals("Alex", sent.decodeToString().filterNot { it.isISOControl() }.trim()) // the way it reads names
+		}
+	}
+
+	@Test
 	fun `bearing close to north wraps around`() {
 		val report = Report(position.copy(bearing = 359.9f))
 		val bearing = father.decode(rider.encode(report, 1, now), now)!!.report.position.bearing!!

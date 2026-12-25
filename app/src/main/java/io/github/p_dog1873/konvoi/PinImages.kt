@@ -35,11 +35,13 @@ class PinImages : ContentProvider() {
 		if (mode != "r" || segments.size != 2 || step == null) {
 			throw FileNotFoundException(uri.toString())
 		}
+		if ('/' in segments[0]) {
+			throw FileNotFoundException(uri.toString())
+		}
 		val file = File(requireNotNull(context).cacheDir, "${segments[0]}_$step.png")
 		synchronized(this) {
 			if (!file.exists()) {
 				val bitmap = when (segments[0]) {
-					PIN -> drawPin(step)
 					POINTER -> drawPointer(step)
 					SPEED -> drawSpeed()
 					FLAG -> drawFlag()
@@ -52,7 +54,7 @@ class PinImages : ContentProvider() {
 					SOS_DARK -> drawSos(SOS_COLOR, null)
 					SOS_PIN_BRIGHT -> drawSosPin(Color.WHITE, SOS_COLOR)
 					SOS_PIN_DARK -> drawSosPin(SOS_COLOR, Color.WHITE)
-					else -> throw FileNotFoundException(uri.toString())
+					else -> drawPin(segments[0], step) ?: throw FileNotFoundException(uri.toString())
 				}
 				val draft = File(file.path + ".tmp")
 				draft.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -62,17 +64,15 @@ class PinImages : ContentProvider() {
 		return ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
 	}
 
-	private fun drawPin(step: Int): Bitmap {
-		val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
-		val canvas = Canvas(bitmap)
-		canvas.drawColor(COLOR)
-		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-		if (step == NO_DIRECTION) {
-			canvas.drawCircle(SIZE / 2f, SIZE / 2f, SIZE * 0.2f, paint)
-		} else {
-			drawArrow(canvas, step, 0.62f, paint)
+	/** Returns null if [kind] does not come from [pin]. */
+	private fun drawPin(kind: String, step: Int): Bitmap? {
+		val parts = kind.split('-')
+		val look = parts.getOrNull(1)?.toIntOrNull()?.let { Look.of(it) }
+		val letter = parts.getOrNull(2)?.toIntOrNull()?.takeIf { Character.isValidCodePoint(it) }
+		if (parts.size != 3 || parts[0] != PIN || look == null || letter == null) {
+			return null
 		}
-		return bitmap
+		return PinPainter.draw(look, letter, if (step == NO_DIRECTION) null else degrees(step), SIZE)
 	}
 
 	private fun drawPointer(step: Int): Bitmap {
@@ -82,7 +82,9 @@ class PinImages : ContentProvider() {
 		if (step == NO_DIRECTION) {
 			canvas.drawCircle(SIZE / 2f, SIZE / 2f, SIZE * 0.25f, paint)
 		} else {
-			drawArrow(canvas, step, 0.95f, paint)
+			canvas.translate(SIZE / 2f, SIZE / 2f)
+			canvas.rotate(degrees(step))
+			canvas.drawPath(PinPainter.arrow(SIZE * 0.95f), paint)
 		}
 		return bitmap
 	}
@@ -190,19 +192,7 @@ class PinImages : ContentProvider() {
 		return bitmap
 	}
 
-	private fun drawArrow(canvas: Canvas, step: Int, scale: Float, paint: Paint) {
-		val length = SIZE * scale
-		val center = SIZE / 2f
-		val arrow = Path().apply {
-			moveTo(center, center - length * 0.5f)
-			lineTo(center + length * 0.3f, center + length * 0.42f)
-			lineTo(center, center + length * 0.24f)
-			lineTo(center - length * 0.3f, center + length * 0.42f)
-			close()
-		}
-		canvas.rotate(step * 360f / STEPS, center, center)
-		canvas.drawPath(arrow, paint)
-	}
+	private fun degrees(step: Int): Float = step * 360f / STEPS
 
 	override fun query(
 		uri: Uri, projection: Array<out String>?, selection: String?,
@@ -216,12 +206,13 @@ class PinImages : ContentProvider() {
 	override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<out String>?): Int = 0
 
 	companion object {
+		/** Of the app itself, for the widgets and notifications. */
 		const val COLOR = 0xFFC2185B.toInt()
 		const val SOS_COLOR = 0xFFE00000.toInt()
 		private const val GREY = 0xFF8A8A8A.toInt()
 
 		// a new number whenever the drawing changes, because the images are cached by name
-		private const val PIN = "pin2"
+		private const val PIN = "pin3"
 		private const val POINTER = "pointer2"
 		private const val SPEED = "speed1"
 		private const val FLAG = "flag1"
@@ -238,8 +229,9 @@ class PinImages : ContentProvider() {
 		private const val STEPS = 16
 		private const val NO_DIRECTION = -1
 
-		/** Pin on the map, with an arrow for [direction] in degrees clockwise from the top of the screen. */
-		fun pin(context: Context, direction: Float?): String = address(context, PIN, direction)
+		/** Pin on the map for a rider with [name], heading in [direction] in degrees clockwise from the top of the screen. */
+		fun pin(context: Context, look: Look, name: String, direction: Float?): String =
+			address(context, "$PIN-${look.code}-${PinPainter.letter(look, name)}", direction)
 
 		/** Arrow without background for the widget. */
 		fun pointer(context: Context, direction: Float?): String = address(context, POINTER, direction)

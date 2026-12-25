@@ -64,6 +64,15 @@
 	<string name="need_heltec">Please search and select the Heltec first</string>
 	<string name="need_password">Please save the shared password first</string>
 	<string name="name_note">This is your name on the map of your companion. You get theirs automatically.</string>
+	<string name="look_note">This is how you look on the map of the other rider:</string>
+	<string name="symbol_arrow">Arrow</string>
+	<string name="symbol_double_arrow">Double arrow</string>
+	<string name="symbol_helmet">Helmet</string>
+	<string name="symbol_letter">First letter of your name</string>
+	<string name="color_magenta">Magenta</string>
+	<string name="color_violet">Violet</string>
+	<string name="color_teal">Teal</string>
+	<string name="color_black">Black and yellow</string>
 	<string name="password_change">Change password</string>
 	<string name="more">More settings</string>
 	<string name="need_name">Please enter your name first</string>

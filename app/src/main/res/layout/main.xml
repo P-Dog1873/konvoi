@@ -87,6 +87,18 @@
 				android:text="@string/name_note"
 				android:textColor="?android:textColorSecondary" />
 
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:layout_marginTop="16dp"
+				android:text="@string/look_note"
+				android:textColor="?android:textColorPrimary" />
+
+			<io.github.p_dog1873.konvoi.LookPicker
+				android:id="@+id/look"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content" />
+
 			<TextView style="@style/Section" android:text="@string/section_link" />
 
 			<RadioGroup

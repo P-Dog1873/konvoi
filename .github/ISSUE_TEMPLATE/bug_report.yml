@@ -42,7 +42,7 @@ body:
     id: versions
     attributes:
       label: Version of Konvoi and OsmAnd / Version von Konvoi und OsmAnd
-      placeholder: Konvoi 0.7, OsmAnd+ 5.4.11
+      placeholder: Konvoi 0.8, OsmAnd+ 5.4.11
     validations:
       required: true
   - type: input

@@ -63,6 +63,15 @@
 	<string name="need_heltec">Bitte zuerst den Heltec suchen und auswählen</string>
 	<string name="need_password">Bitte zuerst das gemeinsame Kennwort speichern</string>
 	<string name="name_note">So heißt du auf der Karte deines Mitfahrers. Den Namen des anderen bekommst du automatisch.</string>
+	<string name="look_note">So siehst du auf der Karte des anderen aus:</string>
+	<string name="symbol_arrow">Pfeil</string>
+	<string name="symbol_double_arrow">Doppelpfeil</string>
+	<string name="symbol_helmet">Helm</string>
+	<string name="symbol_letter">Erster Buchstabe deines Namens</string>
+	<string name="color_magenta">Magenta</string>
+	<string name="color_violet">Violett</string>
+	<string name="color_teal">Petrol</string>
+	<string name="color_black">Schwarz-Gelb</string>
 	<string name="password_change">Kennwort ändern</string>
 	<string name="more">Weitere Einstellungen</string>
 	<string name="need_name">Bitte zuerst deinen Namen eintragen</string>

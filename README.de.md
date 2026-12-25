@@ -15,6 +15,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 ## Was es kann
 
 - Position des anderen live auf der OsmAnd-Karte
+- Eigenes Symbol und eigene Farbe: So, wie du es einstellst, sieht dich der andere auf seiner Karte
 - Verbindung übers Internet, per Funk oder beides gleichzeitig
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
 - Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar
@@ -41,7 +42,7 @@ Die Bilder zeigen den Testfahrer aus der Simulation an einem erfundenen Ort. Kar
 
 Auf beiden Handys:
 
-1. Eigenen Namen eintragen, Verbindung wählen und dasselbe Kennwort eingeben. Die vier Ziffern, die danach erscheinen, müssen auf beiden Handys gleich sein.
+1. Eigenen Namen eintragen, Symbol und Farbe aussuchen, Verbindung wählen und dasselbe Kennwort eingeben. Die vier Ziffern, die danach erscheinen, müssen auf beiden Handys gleich sein.
 2. Ganz unten auf „Fahrt starten“ tippen.
 3. Nur beim ersten Mal: Konvoi in OsmAnd unter Menü → Erweiterungen einschalten. Der Eintrag ist nur da, solange eine Fahrt läuft.
 4. Wenn du magst, in OsmAnd unter „Anzeige konfigurieren“ die Konvoi-Widgets hinzufügen, ebenfalls während der Fahrt.

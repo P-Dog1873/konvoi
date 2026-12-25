@@ -51,6 +51,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	private var companionName = ""
 	private var hasCompanionName = false
+	private var companionLook = Look()
 	private var own: Position? = null
 	private var ownBearing: Float? = null
 	private var surroundings = Surroundings()
@@ -112,6 +113,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		this.link = link
 		val knownName = if (preferences.linkType == LinkType.SIMULATION) null else preferences.companionName
 		companionName = knownName ?: getString(R.string.companion)
+		companionLook = if (preferences.linkType == LinkType.SIMULATION) preferences.ownLook else preferences.companionLook
 		CompanionStatus.companionName = companionName
 		CompanionStatus.isRunning = true
 		CompanionStatus.companion = getString(R.string.no_position)
@@ -239,7 +241,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		val report = Report(
 			position, surroundings.arrival, sos.own, sos.companion,
 			messages.outgoing(System.currentTimeMillis()), messages.seen, battery(), sos.number,
-			preferences.ownName, hasCompanionName, isLeaving
+			preferences.ownName, hasCompanionName, isLeaving, preferences.ownLook
 		)
 		link?.offer(report)
 	}
@@ -302,6 +304,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		track.add(report)
 		CompanionStatus.place = track.latest?.position
 		report.name?.let { learnName(it) }
+		report.look?.let { learnLook(it) }
 		onContact(report)
 		val now = System.currentTimeMillis()
 		messages.onReport(report, now)?.let {
@@ -325,6 +328,13 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		CompanionStatus.companionName = name
 		if (preferences.linkType != LinkType.SIMULATION) {
 			preferences.companionName = name
+		}
+	}
+
+	private fun learnLook(look: Look) {
+		companionLook = look
+		if (preferences.linkType != LinkType.SIMULATION) {
+			preferences.companionLook = look
 		}
 	}
 
@@ -426,7 +436,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		val now = System.currentTimeMillis()
 		val scene = Scene(
 			companionName, track.latest, track.trail(now), own, ownBearing, now, sos, messages.state, updates % 2 == 0, staleAge(),
-			link?.let { contactGuard.lostMinutes(SystemClock.elapsedRealtime(), it.longestPause) }
+			link?.let { contactGuard.lostMinutes(SystemClock.elapsedRealtime(), it.longestPause) }, companionLook
 		)
 		// a hidden map is checked every time, so the normal pace is back soon after it is shown again
 		val every = if (preferences.updateSeconds > LONG_PAUSE) 1 else SURROUNDINGS_EVERY

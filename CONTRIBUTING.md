@@ -18,6 +18,7 @@ Thanks for having a look! This is a small hobby project, so answers may take a f
 ## Bigger plans
 
 - **More than two riders.** Packets already carry a sender, but map, widgets, messages and SOS know a single companion.
+- **An iPhone version.** It would be an app of its own rather than a port, because Konvoi draws in OsmAnd through an Android interface (AIDL). What can be shared is the packet format in `ReportCodec` and the MQTT and MeshCore links, so that Android and iPhone riders see each other. Please open an issue before you start.
 
 ## Where to find what
 
@@ -30,6 +31,7 @@ All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
 | `Report`, `ReportCodec` | what is sent and how it is packed and encrypted |
 | `SendPlan`, `LoraSettings` | when something may be sent |
 | `OsmAndMap`, `CompanionWidget`, `PinImages` | everything shown in OsmAnd |
+| `Look`, `PinPainter`, `LookPicker` | symbol and color of a rider |
 | `Texts`, `Units`, `res/values*/strings.xml` | words, languages and units |
 | `MainActivity`, `SosActivity`, `MessageActivity` | the screens |
 

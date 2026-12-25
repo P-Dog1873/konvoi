@@ -30,6 +30,16 @@ class Preferences(context: Context) {
 		get() = store.getString("received_name", null)
 		set(value) = store.edit().putString("received_name", value).apply()
 
+	/** How the companion sees this rider. */
+	var ownLook: Look
+		get() = Look.of(store.getInt("own_look", 0)) ?: Look()
+		set(value) = store.edit().putInt("own_look", value.code).apply()
+
+	/** Look the companion sent last. */
+	var companionLook: Look
+		get() = Look.of(store.getInt("received_look", 0)) ?: Look()
+		set(value) = store.edit().putInt("received_look", value.code).apply()
+
 	var linkType: LinkType
 		get() = store.getString("link", null).let { name -> LinkType.entries.find { it.name == name } ?: LinkType.INTERNET }
 		set(value) = store.edit().putString("link", value.name).apply()
@@ -95,7 +105,7 @@ class Preferences(context: Context) {
 			val text = value?.let { Base64.encodeToString(it, Base64.NO_WRAP) }
 			val editor = store.edit().putString("key", text)
 			if (text != store.getString("key", null)) {
-				editor.remove("received_name") // probably another companion
+				editor.remove("received_name").remove("received_look") // probably another companion
 			}
 			editor.apply()
 		}

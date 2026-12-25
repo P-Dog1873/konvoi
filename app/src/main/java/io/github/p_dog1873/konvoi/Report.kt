@@ -15,6 +15,7 @@ import kotlin.math.floor
  * @property battery charge of the phone in percent
  * @property sosNumber see [Sos.number]
  * @property name of the rider, null if this packet came without it
+ * @property look chosen by the rider, comes together with the name
  * @property knowsName the phone of the rider has got the name of the other one
  * @property isLeaving the rider ends the ride, nothing will follow
  */
@@ -29,7 +30,8 @@ data class Report(
 	val sosNumber: Int = 0,
 	val name: String? = null,
 	val knowsName: Boolean = false,
-	val isLeaving: Boolean = false
+	val isLeaving: Boolean = false,
+	val look: Look? = null
 )
 
 /** Remaining riding time to the destination of the active navigation. */

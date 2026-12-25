@@ -43,7 +43,8 @@ class Scene(
 	/** Older positions are shown as outdated. */
 	val staleAge: Long = CompanionWidget.STALE_AGE,
 	/** Minutes without contact, null as long as everything is fine. */
-	val lostMinutes: Int? = null
+	val lostMinutes: Int? = null,
+	val look: Look = Look()
 )
 
 /** What OsmAnd tells about itself. Values are null if OsmAnd does not share them. */
@@ -79,6 +80,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 
 	private var surroundings = Surroundings()
 	private val drawnTrail = HashMap<Int, Position>()
+	private var drawnTrailColor: PinColor? = null
 	private var drawnPin: AMapPoint? = null
 	private var drawnPinText = ""
 	private val drawnWidgets = HashMap<CompanionWidget, String>()
@@ -162,6 +164,13 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	}
 
 	private fun drawTrail(osmand: IOsmAndAidlInterface, scene: Scene): Boolean {
+		if (scene.look.color != drawnTrailColor) { // OsmAnd keeps the color of points it knows
+			if (drawnTrail.isNotEmpty()) {
+				osmand.removeMapLayer(RemoveMapLayerParams(TRAIL_LAYER))
+				drawnTrail.clear()
+			}
+			drawnTrailColor = scene.look.color
+		}
 		for (slot in drawnTrail.keys - scene.trail.keys) {
 			osmand.removeMapPoint(RemoveMapPointParams(TRAIL_LAYER, trailId(slot)))
 			drawnTrail.remove(slot)
@@ -172,7 +181,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		}
 		val points = changed.map { (slot, position) ->
 			AMapPoint(
-				trailId(slot), "", scene.name, texts.get(R.string.trail), TRAIL_LAYER, PinImages.COLOR,
+				trailId(slot), "", scene.name, texts.get(R.string.trail), TRAIL_LAYER, scene.look.color.background,
 				ALatLon(position.latitude, position.longitude), null, null
 			)
 		}
@@ -197,7 +206,8 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		val distance = scene.own?.distanceTo(position)
 
 		val direction = MapDirections(surroundings.rotation, scene.ownBearing).ridingDirection(position.bearing)
-		val image = if (scene.sos.isAlarm) PinImages.sosPin(context, scene.isBright) else PinImages.pin(context, direction)
+		val image = if (scene.sos.isAlarm) PinImages.sosPin(context, scene.isBright)
+		else PinImages.pin(context, scene.look, scene.name, direction)
 		val caption = listOfNotNull(
 			if (scene.sos.isAlarm) "SOS" else null, scene.name, messageText(scene), distance?.let { texts.distance(it) },
 			if (age >= scene.staleAge) texts.age(age) else null
@@ -223,7 +233,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 			texts.arrival(scene.name, surroundings.arrival, report.arrival)
 		)
 		val point = AMapPoint(
-			PIN, caption, scene.name, texts.get(R.string.companion), PIN_LAYER, PinImages.COLOR,
+			PIN, caption, scene.name, texts.get(R.string.companion), PIN_LAYER, scene.look.color.background,
 			pinLocation(previous?.location, position), details,
 			mapOf(
 				AMapPoint.POINT_IMAGE_URI_PARAM to image,

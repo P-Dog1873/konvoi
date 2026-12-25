@@ -50,6 +50,7 @@ class MainActivity : Activity() {
 		search = HeltecSearch(this, handler)
 
 		createField(R.id.name, preferences.ownName) { preferences.ownName = it }
+		findViewById<LookPicker>(R.id.look).onPicked = { preferences.ownLook = it }
 		createField(R.id.server_address, preferences.serverAddress) { preferences.serverAddress = it }
 		createField(R.id.server_user, preferences.serverUser) { preferences.serverUser = it }
 		createField(R.id.server_password, preferences.serverPassword) { preferences.serverPassword = it }
@@ -238,6 +239,7 @@ class MainActivity : Activity() {
 
 	private fun showSettings() {
 		val type = preferences.linkType
+		findViewById<LookPicker>(R.id.look).show(preferences.ownLook, preferences.ownName)
 		showIf(findViewById(R.id.heltec_settings), type.usesHeltec)
 		showIf(findViewById(R.id.password_settings), type != LinkType.SIMULATION)
 		findViewById<TextView>(R.id.osmand_title).text = getString(R.string.section_osmand, if (type == LinkType.SIMULATION) 3 else 4)

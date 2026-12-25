@@ -15,6 +15,7 @@ Konvoi is meant to keep that from happening again: you see where the other rider
 ## What it does
 
 - Shows the other rider live on the OsmAnd map
+- Lets you choose your own symbol and color, which is how the other rider sees you on their map
 - Connects over the internet, by radio, or both at once
 - Adds widgets to OsmAnd, for example the other rider's distance and direction, speed and battery level
 - Sends short messages: break, fuel, wait for me, let's go, all fine
@@ -41,7 +42,7 @@ The screenshots show the German version with the simulated rider at a made-up lo
 
 On both phones:
 
-1. Enter your name, choose the connection and type the same password. The four digits shown afterwards must match on both phones.
+1. Enter your name, pick a symbol and a color, choose the connection and type the same password. The four digits shown afterwards must match on both phones.
 2. Tap "Start ride" at the bottom.
 3. The first time only: turn on Konvoi in OsmAnd under Menu → Plugins. The entry is only there while a ride is running.
 4. If you like, add the Konvoi widgets in OsmAnd under "Configure screen", also while a ride is running.
