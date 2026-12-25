@@ -52,10 +52,14 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private var sos = Sos()
 	private val messages = MessageBox()
 	private val distanceGuard = DistanceGuard()
+	private val contactGuard = ContactGuard()
+	private var contactText: String? = null
+	private var isLeaving = false
 	private var newsTime: Long? = null
 	private var notificationText = ""
 
 	private val update = Runnable { update() }
+	private val contactCheck = Runnable { checkContact() }
 
 	override fun onBind(intent: Intent?): IBinder? = null
 
@@ -72,13 +76,16 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		return START_NOT_STICKY
 	}
 
-	/** A call for help must not go on at the companion after the ride, so its end goes out first. */
+	/** Says goodbye first, otherwise the companion gets a warning or a call for help goes on there. */
 	private fun end() {
-		if (link != null && sos.own) {
-			changeSos(sos.ended())
-			handler.postDelayed({ stopSelf() }, FAREWELL_DURATION)
-		} else {
+		if (link == null || own == null) {
 			stopSelf()
+		} else if (!isLeaving) {
+			isLeaving = true
+			changeSos(sos.ended())
+			offer()
+			handler.postDelayed({ offer() }, FAREWELL_REPEAT) // the first one may come too early for the link
+			handler.postDelayed({ stopSelf() }, FAREWELL_DURATION)
 		}
 	}
 
@@ -102,6 +109,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		CompanionStatus.companion = "Noch keine Position empfangen"
 		startLocation()
 		link.start(this)
+		handler.postDelayed(contactCheck, CONTACT_CHECK)
 
 		val worker = HandlerThread("osmand").also { it.start() }
 		this.worker = worker
@@ -141,6 +149,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	override fun onDestroy() {
 		handler.removeCallbacks(update)
+		handler.removeCallbacks(contactCheck)
 		link?.stop()
 		link = null
 		if (::locationManager.isInitialized) {
@@ -152,7 +161,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			map?.close()
 		}
 		worker?.quitSafely()
-		for (id in listOf(ALARM, MESSAGE, DISTANCE)) {
+		for (id in listOf(ALARM, MESSAGE, DISTANCE, CONTACT)) {
 			notifications().cancel(id)
 		}
 		CompanionStatus.isRunning = false
@@ -202,9 +211,9 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		val report = Report(
 			position, surroundings.arrival, sos.own, sos.companion,
 			messages.outgoing(System.currentTimeMillis()), messages.seen, battery(), sos.number,
-			preferences.ownName, hasCompanionName
+			preferences.ownName, hasCompanionName, isLeaving
 		)
-		link?.offer(report, isUrgent())
+		link?.offer(report)
 	}
 
 	private fun battery(): Int? =
@@ -264,6 +273,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		track.add(report)
 		CompanionStatus.place = track.latest?.position
 		report.name?.let { learnName(it) }
+		onContact(report)
 		val now = System.currentTimeMillis()
 		messages.onReport(report, now)?.let {
 			showHint(MESSAGE, "${companionName}: ${it.text}", MessageActivity::class.java)
@@ -287,6 +297,37 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		if (preferences.linkType != LinkType.SIMULATION) {
 			preferences.companionName = name
 		}
+	}
+
+	private fun onContact(report: Report) {
+		if (!report.isLeaving) {
+			contactGuard.onContact(SystemClock.elapsedRealtime())
+			if (contactText != null) {
+				contactText = null
+				notifications().cancel(CONTACT)
+			}
+		} else if (contactGuard.onFarewell()) {
+			showContact(getString(R.string.contact_ended, companionName), null, false)
+		}
+	}
+
+	private fun checkContact() {
+		val link = link ?: return
+		handler.postDelayed(contactCheck, CONTACT_CHECK)
+		offer() // without GPS nothing else would tell the companion that this phone is still there
+		val minutes = contactGuard.lostMinutes(SystemClock.elapsedRealtime(), link.longestPause) ?: return
+		val text = getString(R.string.contact_lost, companionName, minutes)
+		val wasRemoved = contactText != null && notifications().activeNotifications.none { it.id == CONTACT }
+		if (text != contactText && !wasRemoved) {
+			showContact(text, routeToCompanion(), preferences.hasContactSound)
+		}
+	}
+
+	private fun routeToCompanion(): PendingIntent? {
+		val place = track.latest?.position ?: return null
+		val target = OsmAndMap.targetPackage(this, preferences.osmandPackage) ?: return null
+		val route = OsmAndMap.routeTo(target, place, companionName, surroundings.profile).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+		return PendingIntent.getActivity(this, ROUTE_REQUEST, route, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 	}
 
 	private fun checkDistance(now: Long) {
@@ -409,6 +450,34 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		notifications().notify(id, hint)
 	}
 
+	/** Appears over the map. Later changes of the text stay silent. */
+	private fun showContact(text: String, route: PendingIntent?, hasSound: Boolean) {
+		contactText = text
+		// Android does not let an app change the sound of a channel later
+		val channel = if (hasSound) {
+			NotificationChannel(CONTACT_CHANNEL, "Kein Kontakt (mit Ton)", NotificationManager.IMPORTANCE_HIGH)
+				.apply { enableVibration(true) }
+		} else {
+			NotificationChannel(QUIET_CONTACT_CHANNEL, "Kein Kontakt (ohne Ton)", NotificationManager.IMPORTANCE_HIGH)
+				.apply { setSound(null, null) }
+		}
+		notifications().createNotificationChannel(channel)
+		val open = PendingIntent.getActivity(
+			this, HINT_REQUEST + CONTACT, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+			PendingIntent.FLAG_IMMUTABLE
+		)
+		val hint = Notification.Builder(this, channel.id)
+			.setSmallIcon(R.drawable.ic_companion)
+			.setColor(PinImages.COLOR)
+			.setContentTitle(text)
+			.setContentIntent(open)
+			.setOnlyAlertOnce(true)
+		if (route != null) {
+			hint.addAction(Notification.Action.Builder(null as Icon?, getString(R.string.sos_route, companionName), route).build())
+		}
+		notifications().notify(CONTACT, hint.build())
+	}
+
 	/** Sounds and vibrates until it is muted, because a phone on the handlebar is easily overlooked. */
 	private fun showAlarm() {
 		val channel = NotificationChannel(ALARM_CHANNEL, "SOS vom Mitfahrer", NotificationManager.IMPORTANCE_HIGH).apply {
@@ -476,15 +545,21 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val CHANNEL = "ride"
 		private const val HINT_CHANNEL = "hints"
 		private const val ALARM_CHANNEL = "sos"
+		private const val CONTACT_CHANNEL = "contact"
+		private const val QUIET_CONTACT_CHANNEL = "contact_quiet"
 		private const val NOTIFICATION = 1
 		private const val ALARM = 2
 		private const val MESSAGE = 3
 		private const val DISTANCE = 4
+		private const val CONTACT = 5
 		private const val HINT_REQUEST = 10
+		private const val ROUTE_REQUEST = 20
 		private const val HINT_DURATION = 10 * 60_000L
 		private const val BLINK_INTERVAL = 1_000L
 		private const val CALL_INTERVAL = 3_000L
+		private const val FAREWELL_REPEAT = 1_100L
 		private const val FAREWELL_DURATION = 1_500L
+		private const val CONTACT_CHECK = 15_000L
 
 		/** How long news is offered to the link, enough for all repeats over LoRa. */
 		private const val NEWS_DURATION = 150_000L

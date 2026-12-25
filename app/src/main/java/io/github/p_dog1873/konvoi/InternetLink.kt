@@ -62,10 +62,11 @@ class InternetLink(
 		connections.forEach { it.close() }
 	}
 
-	override fun offer(own: Report, isUrgent: Boolean) {
+	override val longestPause = LONGEST_PAUSE
+
+	override fun offer(own: Report) {
 		val now = System.currentTimeMillis()
-		val isOutdated = !isUrgent && now - own.position.time > MAX_OWN_AGE
-		if (connections.none { it.isConnected } || isOutdated || !sendPlan.isDue(own, now)) {
+		if (connections.none { it.isConnected } || !sendPlan.isDue(own, now)) {
 			return
 		}
 		sendPlan.onSent(own, now)
@@ -102,7 +103,6 @@ class InternetLink(
 	companion object {
 		private val SERVERS = listOf("broker.emqx.io", "broker.hivemq.com")
 		private const val PORT = 8883 // MQTT over TLS
-		private const val MAX_OWN_AGE = 30_000L
 
 		/** GPS positions may come a bit early and should not have to wait for the next one then. */
 		private const val GPS_TOLERANCE = 500L

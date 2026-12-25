@@ -23,5 +23,8 @@ class CombinedLink(private val links: Map<String, CompanionLink>) : CompanionLin
 
 	override fun stop() = links.values.forEach { it.stop() }
 
-	override fun offer(own: Report, isUrgent: Boolean) = links.values.forEach { it.offer(own, isUrgent) }
+	override fun offer(own: Report) = links.values.forEach { it.offer(own) }
+
+	override val longestPause: Long
+		get() = links.values.maxOf { it.longestPause }
 }

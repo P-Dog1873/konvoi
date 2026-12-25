@@ -233,6 +233,19 @@
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:text="@string/warning_note" />
+
+			<TextView style="@style/Section" android:text="@string/section_contact" />
+
+			<Switch
+				android:id="@+id/contact_sound"
+				android:layout_width="match_parent"
+				android:layout_height="48dp"
+				android:text="@string/contact_sound" />
+
+			<TextView
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:text="@string/contact_note" />
 		</LinearLayout>
 
 		<TextView

@@ -43,7 +43,10 @@ class SimulatedLink(private val handler: Handler, private val preferences: Prefe
 		listener = null
 	}
 
-	override fun offer(own: Report, isUrgent: Boolean) {
+	override val longestPause: Long
+		get() = preferences.updateSeconds * 1000L
+
+	override fun offer(own: Report) {
 		if (this.own?.sos == true && !own.sos) {
 			sosEnd = System.currentTimeMillis() + SOS_DURATION
 		}
@@ -87,8 +90,8 @@ class SimulatedLink(private val handler: Handler, private val preferences: Prefe
 
 	private companion object {
 		const val DEGREES_PER_SECOND = 1.5
-		const val DEAD_ZONE_CYCLE = 240.0
-		const val DEAD_ZONE = 75.0
+		const val DEAD_ZONE_CYCLE = 480.0
+		const val DEAD_ZONE = 225.0 // long enough for the warning
 		const val LEAD = 180
 		const val SOS_DURATION = 25_000L
 	}

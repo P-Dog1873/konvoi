@@ -70,4 +70,9 @@
 	<string name="message_last">%1$s: „%2$s“, %3$s</string>
 	<string name="message_reset">Zurücksetzen (nichts anzeigen)</string>
 	<string name="message_cancel">Abbrechen</string>
+	<string name="section_contact">Kein Kontakt</string>
+	<string name="contact_sound">Mit Ton</string>
+	<string name="contact_note">Kommt etwa 3 Minuten lang nichts mehr vom anderen an, erscheint ein Hinweis mit einem Knopf zur letzten bekannten Position. Beendet er seine Fahrt, erfährst du das ohne Ton.</string>
+	<string name="contact_lost">Kein Kontakt zu %1$s seit %2$d Minuten</string>
+	<string name="contact_ended">%1$s hat die Fahrt beendet</string>
 </resources>

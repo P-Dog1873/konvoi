@@ -94,7 +94,8 @@ class MessageTest {
 			var offers = 0
 			override fun start(listener: CompanionLink.Listener) { this.listener = listener }
 			override fun stop() { listener = null }
-			override fun offer(own: Report, isUrgent: Boolean) { offers++ }
+			override val longestPause = 40_000L
+			override fun offer(own: Report) { offers++ }
 		}
 		val internet = Way()
 		val heltec = Way()
@@ -110,7 +111,7 @@ class MessageTest {
 		assertEquals("Internet: weg\nHeltec: verbunden", status)
 		heltec.listener!!.onReport(Report(place))
 		assertEquals(1, reports)
-		link.offer(Report(place), false)
+		link.offer(Report(place))
 		assertEquals(listOf(1, 1), listOf(internet.offers, heltec.offers))
 	}
 }

@@ -7,12 +7,11 @@ interface CompanionLink {
 
 	fun stop()
 
-	/**
-	 * Hands over the newest own report. The link decides itself when it sends one.
-	 *
-	 * @param isUrgent the position does not matter, so it may be old
-	 */
-	fun offer(own: Report, isUrgent: Boolean)
+	/** Hands over the newest own report. The link decides itself when it sends one. */
+	fun offer(own: Report)
+
+	/** Longest regular pause between two reports in milliseconds. */
+	val longestPause: Long
 
 	interface Listener {
 

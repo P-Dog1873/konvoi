@@ -19,6 +19,7 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
 import android.widget.SeekBar
+import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import kotlin.concurrent.thread
@@ -89,6 +90,10 @@ class MainActivity : Activity() {
 		}
 		createIntervalChoice()
 		createWarningChoice()
+		val contactSound = findViewById<Switch>(R.id.contact_sound)
+		contactSound.isSaveEnabled = false // the preference knows better
+		contactSound.isChecked = preferences.hasContactSound
+		contactSound.setOnCheckedChangeListener { _, isOn -> preferences.hasContactSound = isOn }
 		createOsmandChoice()
 		showSettings()
 	}

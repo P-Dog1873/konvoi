@@ -40,6 +40,11 @@ class Preferences(context: Context) {
 		get() = store.getInt("warn_distance", DistanceGuard.DEFAULT).takeIf { it in DistanceGuard.CHOICES } ?: DistanceGuard.DEFAULT
 		set(value) = store.edit().putInt("warn_distance", value).apply()
 
+	/** Whether the warning about a lost contact makes a sound. */
+	var hasContactSound: Boolean
+		get() = store.getBoolean("contact_sound", false)
+		set(value) = store.edit().putBoolean("contact_sound", value).apply()
+
 	/** Package of the OsmAnd app to draw in, null for the first one installed. */
 	var osmandPackage: String?
 		get() = store.getString("osmand_package", null)

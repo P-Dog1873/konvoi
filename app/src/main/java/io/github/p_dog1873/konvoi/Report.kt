@@ -13,6 +13,7 @@ import kotlin.math.floor
  * @property sosNumber see [Sos.number]
  * @property name of the rider, null if this packet came without it
  * @property knowsName the phone of the rider has got the name of the other one
+ * @property isLeaving the rider ends the ride, nothing will follow
  */
 data class Report(
 	val position: Position,
@@ -24,7 +25,8 @@ data class Report(
 	val battery: Int? = null,
 	val sosNumber: Int = 0,
 	val name: String? = null,
-	val knowsName: Boolean = false
+	val knowsName: Boolean = false,
+	val isLeaving: Boolean = false
 )
 
 /** Remaining riding time to the destination of the active navigation. */

@@ -19,6 +19,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
 - Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar
 - Abstandswarnung
+- Hinweis, wenn der Kontakt abreißt, mit einem Knopf zur letzten bekannten Position
 - SOS mit Alarm beim anderen
 
 ## Was du brauchst

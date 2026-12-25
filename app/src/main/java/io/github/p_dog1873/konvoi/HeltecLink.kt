@@ -47,11 +47,13 @@ class HeltecLink(
 		disconnect()
 	}
 
-	override fun offer(own: Report, isUrgent: Boolean) {
+	override val longestPause: Long
+		get() = maxOf(LONGEST_PAUSE, (radio?.let { sendInterval(it) } ?: 0) * 5 / 4) // the pauses vary a little
+
+	override fun offer(own: Report) {
 		val plan = sendPlan ?: return
 		val now = System.currentTimeMillis()
-		val isOutdated = !isUrgent && now - own.position.time > MAX_OWN_AGE
-		if (isWaiting || isOutdated || !plan.isDue(own, now)) {
+		if (isWaiting || !plan.isDue(own, now)) {
 			return
 		}
 		plan.onSent(own, now)
@@ -111,7 +113,7 @@ class HeltecLink(
 		onAnswer()
 		failures = 0
 		radio = info
-		sendPlan = SendPlan { sendInterval(info) }
+		sendPlan = SendPlan(LONGEST_PAUSE) { sendInterval(info) }
 		showReady()
 	}
 
@@ -166,6 +168,8 @@ class HeltecLink(
 		const val MAX_UNANSWERED = 3
 		const val RETRY_MIN = 2_000L
 		const val RETRY_MAX = 30_000L
-		const val MAX_OWN_AGE = 30_000L
+
+		/** A standing rider sends rarely, but often enough to tell them from a lost one. */
+		const val LONGEST_PAUSE = 60_000L
 	}
 }

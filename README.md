@@ -19,6 +19,7 @@ Konvoi is there so that this does not happen again: you see where the other one 
 - OsmAnd widgets, for example distance and direction, speed and battery of the other phone
 - Short messages: break, fuel, wait for me, let's go, all fine
 - Distance warning
+- Hint when the contact breaks off, with a button to ride to the last known position
 - SOS with an alarm on the other phone
 
 ## What you need

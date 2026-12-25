@@ -56,7 +56,7 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 		if (!isCompanionOld) {
 			plain.put(report.message.toByte())
 			plain.put(report.seenMessage.toByte())
-			plain.put((report.battery ?: NO_BATTERY).toByte())
+			plain.put((if (report.isLeaving) LEAVING else report.battery ?: NO_BATTERY).toByte())
 			plain.put(name)
 		}
 
@@ -117,17 +117,21 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 		val arrival = if (secondsLeft == NO_ARRIVAL) null
 		else Arrival((secondsLeft.toInt() and 0xFFFF) * ARRIVAL_STEP, destination)
 		isCompanionOld = packet.size == OLD_PACKET_SIZE
+		val message = if (isCompanionOld) 0 else plain.unsignedByte()
+		val seenMessage = if (isCompanionOld) 0 else plain.unsignedByte()
+		val battery = if (isCompanionOld) NO_BATTERY else plain.unsignedByte()
 		val report = Report(
 			position, arrival,
 			sos = flags and FLAG_SOS != 0,
 			hasSeenSos = flags and FLAG_SEEN_SOS != 0,
-			message = if (isCompanionOld) 0 else plain.unsignedByte(),
-			seenMessage = if (isCompanionOld) 0 else plain.unsignedByte(),
-			battery = if (isCompanionOld) null else plain.unsignedByte().takeIf { it <= 100 },
+			message = message,
+			seenMessage = seenMessage,
+			battery = battery.takeIf { it <= 100 },
 			sosNumber = flags shr SOS_NUMBER_SHIFT and (Sos.NUMBERS - 1),
 			name = ByteArray(plain.remaining()).also { plain.get(it) }.decodeToString()
 				.filterNot { it.isISOControl() }.trim().ifEmpty { null },
-			knowsName = flags and FLAG_KNOWS_NAME != 0
+			knowsName = flags and FLAG_KNOWS_NAME != 0,
+			isLeaving = battery == LEAVING
 		)
 		companionKnowsName = report.knowsName
 		return Received(sender, stamp, report)
@@ -154,6 +158,7 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 		const val PACKET_SIZE = HEAD_SIZE + PLAIN_SIZE + TAG_SIZE
 		const val OLD_PACKET_SIZE = HEAD_SIZE + OLD_PLAIN_SIZE + TAG_SIZE
 		private const val NO_BATTERY = 255
+		private const val LEAVING = 254 // instead of the battery, older versions take it for an unknown one
 		private const val MAX_NAME_SIZE = 16
 		private const val FIRST_PACKETS = 6
 		private const val NAME_REPEAT = 20 // in case the rider changed the name
