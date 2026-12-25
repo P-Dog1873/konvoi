@@ -35,11 +35,16 @@ All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
 
 `osmand-api` is a copy from OsmAnd. Please do not change it.
 
+## Releases
+
+Every published app gets a tag with its version, for example `v0.7`, so everyone can find its exact source code.
+
 ## Pull requests
 
-- Run `./gradlew :app:testDebugUnitTest :app:lintDebug` first. New logic needs a test.
+- Run `./gradlew :app:testDebugUnitTest :app:lintDebug` first. GitHub runs both again for every pull request. New logic needs a test.
 - One topic per pull request.
 - Code and comments are in English and follow the style around them.
+- A new source file starts with the same two license lines as the others.
 - Riders with different versions must still understand each other. If you change the packet format, say so and add a test for the old one.
 - Never add keys, passwords or real positions.
 - AI tools are fine. Please say so and make sure you understand and have tested the change.

@@ -2,7 +2,7 @@
 
 **Live-Standort für OsmAnd** · [English](README.md)
 
-Konvoi ist eine kleine Android-App, die sich als Erweiterung an OsmAnd hängt. Damit seht ihr euch unterwegs gegenseitig live auf der Karte, übers Internet oder ohne Netz per LoRa-Funk.
+Konvoi ist eine kleine Android-App, die sich als Erweiterung an [OsmAnd](https://osmand.net) hängt. Damit seht ihr euch unterwegs gegenseitig live auf der Karte, übers Internet oder ohne Netz per LoRa-Funk mit [Heltec](https://heltec.org)-Boards und [MeshCore](https://github.com/meshcore-dev/MeshCore).
 
 > **Testversion.** Eine fertige App zum Herunterladen gibt es noch nicht, du musst sie selbst bauen. [Mitmachen ist erwünscht.](CONTRIBUTING.md)
 
@@ -18,10 +18,10 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 - Verbindung übers Internet, per Funk oder beides gleichzeitig
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
 - Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar
-- Auf Wunsch ein eigener MQTT-Server statt der öffentlichen (MQTT 3.1.1 über TLS mit gültigem Zertifikat)
-- Abstandswarnung
-- Hinweis, wenn der Kontakt abreißt, mit einem Knopf zur letzten bekannten Position
+- Warnung, wenn ihr zu weit auseinander seid
+- Hinweis, wenn der Kontakt abreißt: ein rotes Warndreieck im OsmAnd-Widget für die letzte Meldung und eine Benachrichtigung mit einem Knopf zur letzten bekannten Position
 - SOS mit Alarm beim anderen
+- Auf Wunsch ein eigener MQTT-Server statt der öffentlichen (MQTT 3.1.1 über TLS mit gültigem Zertifikat)
 
 | Karte mit Spur und Widgets | Kein Kontakt |
 |:---:|:---:|
@@ -29,7 +29,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 | **SOS** | **Einrichten** |
 | <img src="docs/sos.png" width="300" alt="SOS-Fenster mit großem roten Knopf zum Halten"> | <img src="docs/start.png" width="300" alt="Startseite von Konvoi mit Name, Verbindung und Kennwort"> |
 
-Die Bilder zeigen den Testfahrer aus der Simulation an einem erfundenen Ort. Kartendaten © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende.
+Die Bilder zeigen den Testfahrer aus der Simulation an einem erfundenen Ort. Kartendaten © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, Oberfläche und Icons von OsmAnd © OsmAnd BV ([CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)).
 
 ## Was du brauchst
 
@@ -53,7 +53,8 @@ Mit der Verbindung „Simulation“ kannst du alles alleine mit einem erfundenen
 - **Bisher nur für zwei Personen.**
 - **Der Funk läuft, ist aber noch nicht ausführlich getestet.** Mit einem Heltec V3 und einem V4 hat es bei uns soweit funktioniert, aber nur nah beieinander. Kilometerweit auseinander waren wir damit noch nicht, und wir haben uns darüber auch noch nicht zueinander navigieren lassen. Die Boards müssen sich direkt erreichen, und Berge, Wald und Häuser verkürzen die Reichweite stark. Welches Funkband erlaubt ist, hängt vom Land ab.
 - **SOS ersetzt keinen Notruf.** Es braucht eine laufende Fahrt und eine Verbindung zum anderen. Im Notfall immer die örtliche Notrufnummer wählen, in der EU die 112.
-- **Datenschutz:** Übers Internet laufen die Positionen verschlüsselt über öffentliche MQTT-Server oder über euren eigenen. Lesen kann sie nur, wer euer gemeinsames Kennwort hat. Nehmt deshalb ein langes, das ihr sonst nirgends benutzt.
+- **Datenschutz:** Übers Internet laufen eure Positionen verschlüsselt. Lesen kann sie nur, wer euer gemeinsames Kennwort hat. Nehmt deshalb ein langes, das ihr sonst nirgends benutzt. Wer den Server betreibt, sieht trotzdem eure IP-Adresse und wann ihr sendet.
+- **Die öffentlichen Server sind nur zum Testen gedacht.** Ab Werk nutzt Konvoi `broker.emqx.io` und `broker.hivemq.com`. Beide sind kostenlos, können jederzeit ausfallen, und die Betreiber raten von privaten oder sensiblen Daten ab. Für mehr als zum Ausprobieren tragt unter „Erweitert“ einen eigenen Server ein.
 
 ## Selbst bauen
 
@@ -83,6 +84,8 @@ Copyright (C) 2026 P-Dog1873 und Mitwirkende
 
 Konvoi ist freie Software unter der [GNU General Public License](LICENSE), Version 3 oder nach deiner Wahl jeder späteren Version. Es gibt keinerlei Garantie. Wer eine geänderte Version weitergibt, muss deren Quellcode unter derselben Lizenz offenlegen.
 
-Der Ordner `osmand-api` ist eine unveränderte Kopie der AIDL-Schnittstelle von [OsmAnd](https://github.com/osmandapp/OsmAnd) (Zweig r5.4), Copyright (C) OsmAnd BV.
+Der Ordner `osmand-api` ist eine unveränderte Kopie der AIDL-Schnittstelle von [OsmAnd](https://github.com/osmandapp/OsmAnd) (Zweig r5.4), Copyright (C) OsmAnd BV, unter der [GPL Version 3](https://github.com/osmandapp/OsmAnd/blob/r5.4/LICENSE).
 
-Konvoi ist kein offizielles OsmAnd-Projekt und steht in keiner Verbindung zu OsmAnd. Der Code wurde mit Claude Code geschrieben.
+Was auf den Bildern in `docs` von OsmAnd und der Karte zu sehen ist, gehört den jeweiligen Rechteinhabern und fällt nicht unter die Lizenz von Konvoi.
+
+Konvoi ist kein offizielles Projekt von OsmAnd, MeshCore oder Heltec und steht in keiner Verbindung zu ihnen. Der Code wurde mit Claude Code geschrieben.
