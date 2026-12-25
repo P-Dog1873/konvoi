@@ -1,0 +1,31 @@
+# Schlüssel und Zugangsdaten gehören nie ins Repo
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+keystore.properties
+signing.properties
+secrets.properties
+.env
+
+# Lokale Einstellungen
+local.properties
+.idea/
+*.iml
+.kotlin/
+.DS_Store
+Thumbs.db
+
+# Build
+.gradle/
+build/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Fertige Apps kommen als Release, nicht in den Code
+*.apk
+*.aab
+*.apks
+output-metadata.json
