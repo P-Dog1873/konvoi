@@ -21,7 +21,7 @@
 	<string name="bluetooth_off">Bitte Bluetooth einschalten</string>
 	<string name="section_password">3. Gemeinsames Kennwort</string>
 	<string name="password_note">Denkt euch zusammen ein Kennwort aus und gebt auf beiden Handys genau dasselbe ein. Nur wer es kennt, sieht eure Positionen. Du gibst es nur einmal ein.</string>
-	<string name="password_hint">z. B. mehrere Wörter, mindestens 10 Zeichen</string>
+	<string name="password_hint">mehrere Wörter, ab 10 Zeichen</string>
 	<string name="password_save">Kennwort speichern</string>
 	<string name="password_set">✓ Gespeichert, du musst es nicht noch mal eingeben.\n\nKontrollzahl: %1$s\nSteht beim anderen Handy dieselbe Zahl, habt ihr dasselbe Kennwort. Sonst hat sich einer vertippt.</string>
 	<string name="password_short">Bitte mindestens 10 Zeichen</string>
@@ -50,7 +50,7 @@
 	<string name="warning_off">Aus</string>
 	<string name="warning_value">Ab %1$s</string>
 	<string name="warning_note">Ein kurzer Ton, wenn ihr weiter auseinander seid (Luftlinie). Er kommt erst wieder, wenn ihr euch zwischendurch nähergekommen seid.</string>
-	<string name="section_osmand">4. Karte anzeigen in</string>
+	<string name="section_osmand">%1$d. Karte anzeigen in</string>
 	<string name="osmand_missing">OsmAnd ist nicht installiert</string>
 	<string name="unlock">In OsmAnd freischalten</string>
 	<string name="widget_note">Tipp: In OsmAnd unter Menü → Anzeige konfigurieren gibt es während der Fahrt die Gruppe „Konvoi“ mit Feldern für Entfernung und Richtung, Tempo, Vorsprung am Ziel, letzte Meldung, SOS, Nachricht und Akku.</string>
@@ -130,6 +130,7 @@
 	<string name="widget_message">Konvoi: Nachricht</string>
 	<string name="widget_battery">Konvoi: Akku</string>
 	<string name="field_waiting">wartet</string>
+	<string name="field_lost">kein Kontakt</string>
 	<string name="field_tap">antippen</string>
 	<string name="field_sending">wird gesendet</string>
 	<string name="field_delivered">angekommen</string>

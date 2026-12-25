@@ -117,6 +117,16 @@ class RideTest {
 	}
 
 	@Test
+	fun `field for the last report tells when the contact is lost`() {
+		val now = 1_000_000L
+		val report = Report(start.copy(time = now - 200_000))
+		fun field(lostMinutes: Int?) = CompanionWidget.AGE
+			.content(Scene("Alex", report, emptyMap(), start, null, now, lostMinutes = lostMinutes), null, texts).run { "$value/$note" }
+		assertEquals("vor 3 min/Alex", field(null))
+		assertEquals("3 min/kein Kontakt", field(3))
+	}
+
+	@Test
 	fun `warns once when the riders lose each other`() {
 		val guard = DistanceGuard()
 		fun warnings(limit: Int, vararg distances: Int) = distances.map { guard.isLosing(it.toDouble(), limit) }

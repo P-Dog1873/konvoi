@@ -62,7 +62,9 @@
 		<TextView
 			android:layout_width="match_parent"
 			android:layout_height="wrap_content"
-			android:text="@string/sos_note" />
+			android:layout_marginTop="8dp"
+			android:text="@string/sos_note"
+			android:textColor="?android:textColorSecondary" />
 
 		<Button
 			android:id="@+id/sos_close"

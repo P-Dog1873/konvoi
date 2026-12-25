@@ -237,6 +237,7 @@ class MainActivity : Activity() {
 		val type = preferences.linkType
 		showIf(findViewById(R.id.heltec_settings), type.usesHeltec)
 		showIf(findViewById(R.id.password_settings), type != LinkType.SIMULATION)
+		findViewById<TextView>(R.id.osmand_title).text = getString(R.string.section_osmand, if (type == LinkType.SIMULATION) 3 else 4)
 		val heltec = preferences.heltecName
 		findViewById<TextView>(R.id.heltec_state).text =
 			if (heltec == null) getString(R.string.heltec_none) else getString(R.string.heltec_selected, heltec)

@@ -35,7 +35,8 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 			SPEED -> if (isStale) Content(NOTHING, texts.age(age)) else Content(texts.speed(report.position.speed), texts.speedUnit)
 			LEAD -> if (isStale) Content(NOTHING, texts.age(age)) else lead(ownArrival, report.arrival, texts)
 			BATTERY -> Content(report.battery?.let { texts.get(R.string.percent, it) } ?: NOTHING, scene.name)
-			else -> Content(texts.age(age), scene.name)
+			else -> if (scene.lostMinutes == null) Content(texts.age(age), scene.name)
+			else Content("${scene.lostMinutes} min", texts.get(R.string.field_lost))
 		}
 	}
 

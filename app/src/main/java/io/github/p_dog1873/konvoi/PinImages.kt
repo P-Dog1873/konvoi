@@ -41,6 +41,7 @@ class PinImages : ContentProvider() {
 					SPEED -> drawSpeed()
 					FLAG -> drawFlag()
 					CLOCK -> drawClock()
+					LOST -> drawLost()
 					MESSAGE -> drawMessage()
 					BATTERY -> drawBattery()
 					SOS_READY -> drawSos(GREY, null)
@@ -104,6 +105,23 @@ class PinImages : ContentProvider() {
 		canvas.drawCircle(SIZE / 2f, SIZE / 2f, SIZE * 0.38f, line)
 		canvas.drawLine(SIZE * 0.5f, SIZE * 0.5f, SIZE * 0.5f, SIZE * 0.28f, line)
 		canvas.drawLine(SIZE * 0.5f, SIZE * 0.5f, SIZE * 0.65f, SIZE * 0.6f, line)
+	}
+
+	/** Warning sign that stands out among the other symbols. */
+	private fun drawLost(): Bitmap = drawSymbol { canvas, line ->
+		val sign = Path().apply {
+			moveTo(SIZE * 0.5f, SIZE * 0.14f)
+			lineTo(SIZE * 0.92f, SIZE * 0.86f)
+			lineTo(SIZE * 0.08f, SIZE * 0.86f)
+			close()
+		}
+		canvas.drawPath(sign, Paint(line).apply {
+			color = SOS_COLOR
+			style = Paint.Style.FILL_AND_STROKE
+		})
+		line.color = Color.WHITE
+		canvas.drawLine(SIZE * 0.5f, SIZE * 0.38f, SIZE * 0.5f, SIZE * 0.6f, line)
+		canvas.drawPoint(SIZE * 0.5f, SIZE * 0.78f, line)
 	}
 
 	private fun drawMessage(): Bitmap = drawSymbol { canvas, line ->
@@ -205,6 +223,7 @@ class PinImages : ContentProvider() {
 		private const val SPEED = "speed1"
 		private const val FLAG = "flag1"
 		private const val CLOCK = "clock1"
+		private const val LOST = "lost1"
 		private const val MESSAGE = "message1"
 		private const val BATTERY = "battery1"
 		private const val SOS_READY = "sos_ready1"
@@ -227,6 +246,8 @@ class PinImages : ContentProvider() {
 		fun flag(context: Context): String = address(context, FLAG, null)
 
 		fun clock(context: Context): String = address(context, CLOCK, null)
+
+		fun lost(context: Context): String = address(context, LOST, null)
 
 		fun message(context: Context): String = address(context, MESSAGE, null)
 

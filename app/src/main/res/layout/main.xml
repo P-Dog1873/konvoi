@@ -54,7 +54,8 @@
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
 				android:layout_marginTop="16dp"
-				android:text="@string/widget_note" />
+				android:text="@string/widget_note"
+				android:textColor="?android:textColorSecondary" />
 		</LinearLayout>
 
 		<!-- before a ride -->
@@ -79,7 +80,8 @@
 			<TextView
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:text="@string/name_note" />
+				android:text="@string/name_note"
+				android:textColor="?android:textColorSecondary" />
 
 			<TextView style="@style/Section" android:text="@string/section_link" />
 
@@ -168,7 +170,7 @@
 				android:layout_height="wrap_content"
 				android:orientation="vertical">
 
-				<TextView style="@style/Section" android:text="@string/section_osmand" />
+				<TextView android:id="@+id/osmand_title" style="@style/Section" />
 
 				<RadioGroup
 					android:id="@+id/osmand"
@@ -211,7 +213,8 @@
 			<TextView
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:text="@string/interval_note" />
+				android:text="@string/interval_note"
+				android:textColor="?android:textColorSecondary" />
 
 			<TextView style="@style/Section" android:labelFor="@id/warning" android:text="@string/section_warning" />
 
@@ -232,7 +235,8 @@
 			<TextView
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:text="@string/warning_note" />
+				android:text="@string/warning_note"
+				android:textColor="?android:textColorSecondary" />
 
 			<TextView style="@style/Section" android:text="@string/section_contact" />
 
@@ -245,7 +249,8 @@
 			<TextView
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
-				android:text="@string/contact_note" />
+				android:text="@string/contact_note"
+				android:textColor="?android:textColorSecondary" />
 
 			<Button
 				android:id="@+id/advanced"
@@ -307,7 +312,8 @@
 				<TextView
 					android:layout_width="match_parent"
 					android:layout_height="wrap_content"
-					android:text="@string/server_note" />
+					android:text="@string/server_note"
+					android:textColor="?android:textColorSecondary" />
 			</LinearLayout>
 		</LinearLayout>
 

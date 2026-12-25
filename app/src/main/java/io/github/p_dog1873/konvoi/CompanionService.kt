@@ -422,7 +422,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		}
 		val now = System.currentTimeMillis()
 		val scene = Scene(
-			companionName, track.latest, track.trail(now), own, ownBearing, now, sos, messages.state, updates % 2 == 0, staleAge()
+			companionName, track.latest, track.trail(now), own, ownBearing, now, sos, messages.state, updates % 2 == 0, staleAge(),
+			link?.let { contactGuard.lostMinutes(SystemClock.elapsedRealtime(), it.longestPause) }
 		)
 		// a hidden map is checked every time, so the normal pace is back soon after it is shown again
 		val every = if (preferences.updateSeconds > LONG_PAUSE) 1 else SURROUNDINGS_EVERY

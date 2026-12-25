@@ -38,7 +38,9 @@ class Scene(
 	/** Changes with every drawing to let a call for help blink. */
 	val isBright: Boolean = false,
 	/** Older positions are shown as outdated. */
-	val staleAge: Long = CompanionWidget.STALE_AGE
+	val staleAge: Long = CompanionWidget.STALE_AGE,
+	/** Minutes without contact, null as long as everything is fine. */
+	val lostMinutes: Int? = null
 )
 
 /** What OsmAnd tells about itself. Values are null if OsmAnd does not share them. */
@@ -270,7 +272,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 			CompanionWidget.DISTANCE -> PinImages.pointer(context, directionToCompanion(scene))
 			CompanionWidget.SPEED -> PinImages.speed(context)
 			CompanionWidget.LEAD -> PinImages.flag(context)
-			CompanionWidget.AGE -> PinImages.clock(context)
+			CompanionWidget.AGE -> if (scene.lostMinutes == null) PinImages.clock(context) else PinImages.lost(context)
 			CompanionWidget.MESSAGE -> PinImages.message(context)
 			CompanionWidget.BATTERY -> PinImages.battery(context)
 			CompanionWidget.SOS -> PinImages.sos(context, scene.sos, scene.isBright)
