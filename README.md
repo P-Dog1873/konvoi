@@ -1,6 +1,15 @@
-# Konvoi
+<p align="center"><img src="docs/banner-en.png" alt="Konvoi: See each other live on the OsmAnd map, even without a mobile network."></p>
 
-**Live location for OsmAnd** · [Deutsch](README.de.md)
+<p align="center">
+  <img src="https://img.shields.io/badge/status-test_version-c2185b" alt="Status: test version">
+  <img src="https://img.shields.io/badge/Android-8%2B-3ddc84?logo=android&amp;logoColor=white" alt="Android 8 or newer">
+  <a href="https://osmand.net"><img src="https://img.shields.io/badge/for-OsmAnd-ff8800?logo=openstreetmap&amp;logoColor=white" alt="for OsmAnd"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPLv3%2B-2b6cb0" alt="License: GPL 3 or later"></a>
+</p>
+
+<p align="center">
+  <a href="#getting-started">Getting started</a> · <a href="#what-it-does">Screenshots</a> · <a href="#good-to-know">Good to know</a> · <a href="#contributing">Contributing</a> · <a href="README.de.md">Deutsch</a>
+</p>
 
 Konvoi is a small Android app that plugs into [OsmAnd](https://osmand.net). Two riders see each other live on the map while they are on the road, either over the internet or, where there is no network, by LoRa radio with [Heltec](https://heltec.org) boards and [MeshCore](https://github.com/meshcore-dev/MeshCore).
 
@@ -75,7 +84,7 @@ The app is then in `app/build/outputs/apk/debug`.
 2. Open a pull request and say in a few words what it does and how you tried it.
 3. I will have a look. If it fits, it becomes part of Konvoi, with your name on the commit.
 
-For anything bigger, please open an issue first, so nobody works for nothing. Ideas, bug reports and test rides help just as much as code. [CONTRIBUTING.md](CONTRIBUTING.md) lists good first tasks.
+For anything bigger, please open an issue first, so nobody works for nothing. Ideas, bug reports and test rides help just as much as code. For questions and stories from the road there are the [discussions](https://github.com/P-Dog1873/konvoi/discussions). [CONTRIBUTING.md](CONTRIBUTING.md) lists good first tasks.
 
 I would rather build one good Konvoi together than ten half-finished copies.
 

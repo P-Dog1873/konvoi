@@ -5,6 +5,7 @@ Thanks for having a look! This is a small hobby project, so answers may take a f
 ## How to help
 
 - **Found a bug?** Open an issue with your phone, Android version, OsmAnd version, the connection you used and what happened. Screenshots help. Please hide your real location, your password and the four check digits.
+- **Have a question or tried it out?** Write in the [discussions](https://github.com/P-Dog1873/konvoi/discussions).
 - **Have an idea?** Open an issue and describe the situation on the road in which you missed it.
 - **Want to write code?** For something small just send a pull request. For anything bigger please open an issue first, so nobody works for nothing.
 

@@ -1,6 +1,15 @@
-# Konvoi
+<p align="center"><img src="docs/banner.png" alt="Konvoi: Seht euch live auf der OsmAnd-Karte, auch ohne Handynetz."></p>
 
-**Live-Standort für OsmAnd** · [English](README.md)
+<p align="center">
+  <img src="https://img.shields.io/badge/Status-Testversion-c2185b" alt="Status: Testversion">
+  <img src="https://img.shields.io/badge/Android-8%2B-3ddc84?logo=android&amp;logoColor=white" alt="Android 8 oder neuer">
+  <a href="https://osmand.net"><img src="https://img.shields.io/badge/f%C3%BCr-OsmAnd-ff8800?logo=openstreetmap&amp;logoColor=white" alt="für OsmAnd"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/Lizenz-GPLv3%2B-2b6cb0" alt="Lizenz: GPL 3 oder neuer"></a>
+</p>
+
+<p align="center">
+  <a href="#so-gehts-los">So geht's los</a> · <a href="#was-es-kann">Bilder</a> · <a href="#gut-zu-wissen">Gut zu wissen</a> · <a href="#mitmachen">Mitmachen</a> · <a href="README.md">English</a>
+</p>
 
 Konvoi ist eine kleine Android-App, die sich als Erweiterung an [OsmAnd](https://osmand.net) hängt. Damit seht ihr euch unterwegs gegenseitig live auf der Karte, übers Internet oder ohne Netz per LoRa-Funk mit [Heltec](https://heltec.org)-Boards und [MeshCore](https://github.com/meshcore-dev/MeshCore).
 
@@ -75,7 +84,7 @@ Die App liegt danach in `app/build/outputs/apk/debug`.
 2. Pull Request öffnen und kurz schreiben, was er macht und wie du es ausprobiert hast.
 3. Ich schaue es mir an. Passt es, wird es Teil von Konvoi, mit deinem Namen am Commit.
 
-Bei etwas Größerem mach bitte vorher ein Issue auf, damit niemand umsonst arbeitet. Ideen, Fehlerberichte und Testfahrten helfen genauso wie Code. In [CONTRIBUTING.md](CONTRIBUTING.md) stehen gute erste Aufgaben (auf Englisch, schreiben kannst du gern auf Deutsch).
+Bei etwas Größerem mach bitte vorher ein Issue auf, damit niemand umsonst arbeitet. Ideen, Fehlerberichte und Testfahrten helfen genauso wie Code. Fragen und Erfahrungen passen gut in die [Discussions](https://github.com/P-Dog1873/konvoi/discussions). In [CONTRIBUTING.md](CONTRIBUTING.md) stehen gute erste Aufgaben (auf Englisch, schreiben kannst du gern auf Deutsch).
 
 Lieber bauen wir zusammen ein gutes Konvoi als zehn halbfertige Kopien.
 
