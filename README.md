@@ -13,7 +13,7 @@
 
 Konvoi is a small Android app that plugs into [OsmAnd](https://osmand.net). Two riders see each other live on the map while they are on the road, either over the internet or, where there is no network, by LoRa radio with [Heltec](https://heltec.org) boards and [MeshCore](https://github.com/meshcore-dev/MeshCore).
 
-> **Test version.** There is no app to download yet, so you have to build it yourself. [Help is welcome.](CONTRIBUTING.md)
+> **Test version.** You can download the app (APK) under [Releases](https://github.com/P-Dog1873/konvoi/releases). [Help is welcome.](CONTRIBUTING.md)
 
 ## Why it exists
 
@@ -51,10 +51,11 @@ The screenshots show the German version with the simulated rider at a made-up lo
 
 On both phones:
 
-1. Enter your name, pick a symbol and a color, choose the connection and type the same password. The four digits shown afterwards must match on both phones.
-2. Tap "Start ride" at the bottom.
-3. The first time only: turn on Konvoi in OsmAnd under Menu → Plugins. The entry is only there while a ride is running.
-4. If you like, add the Konvoi widgets in OsmAnd under "Configure screen", also while a ride is running.
+1. Download the latest APK from [Releases](https://github.com/P-Dog1873/konvoi/releases) and install it. Android asks whether you want to allow apps from this source.
+2. Enter your name, pick a symbol and a color, choose the connection and type the same password. The four digits shown afterwards must match on both phones.
+3. Tap "Start ride" at the bottom.
+4. The first time only: turn on Konvoi in OsmAnd under Menu → Plugins. The entry is only there while a ride is running.
+5. If you like, add the Konvoi widgets in OsmAnd under "Configure screen", also while a ride is running.
 
 With the connection "Simulation" you can try everything on your own with a simulated rider.
 

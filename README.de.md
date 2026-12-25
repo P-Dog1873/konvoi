@@ -13,7 +13,7 @@
 
 Konvoi ist eine kleine Android-App, die sich als Erweiterung an [OsmAnd](https://osmand.net) hängt. Damit seht ihr euch unterwegs gegenseitig live auf der Karte, übers Internet oder ohne Netz per LoRa-Funk mit [Heltec](https://heltec.org)-Boards und [MeshCore](https://github.com/meshcore-dev/MeshCore).
 
-> **Testversion.** Eine fertige App zum Herunterladen gibt es noch nicht, du musst sie selbst bauen. [Mitmachen ist erwünscht.](CONTRIBUTING.md)
+> **Testversion.** Die fertige App (APK) gibt es unter [Releases](https://github.com/P-Dog1873/konvoi/releases). [Mitmachen ist erwünscht.](CONTRIBUTING.md)
 
 ## Warum es Konvoi gibt
 
@@ -51,10 +51,11 @@ Die Bilder zeigen den Testfahrer aus der Simulation an einem erfundenen Ort. Kar
 
 Auf beiden Handys:
 
-1. Eigenen Namen eintragen, Symbol und Farbe aussuchen, Verbindung wählen und dasselbe Kennwort eingeben. Die vier Ziffern, die danach erscheinen, müssen auf beiden Handys gleich sein.
-2. Ganz unten auf „Fahrt starten“ tippen.
-3. Nur beim ersten Mal: Konvoi in OsmAnd unter Menü → Erweiterungen einschalten. Der Eintrag ist nur da, solange eine Fahrt läuft.
-4. Wenn du magst, in OsmAnd unter „Anzeige konfigurieren“ die Konvoi-Widgets hinzufügen, ebenfalls während der Fahrt.
+1. Die neueste APK unter [Releases](https://github.com/P-Dog1873/konvoi/releases) herunterladen und installieren. Android fragt dabei, ob du Apps aus dieser Quelle erlauben willst.
+2. Eigenen Namen eintragen, Symbol und Farbe aussuchen, Verbindung wählen und dasselbe Kennwort eingeben. Die vier Ziffern, die danach erscheinen, müssen auf beiden Handys gleich sein.
+3. Ganz unten auf „Fahrt starten“ tippen.
+4. Nur beim ersten Mal: Konvoi in OsmAnd unter Menü → Erweiterungen einschalten. Der Eintrag ist nur da, solange eine Fahrt läuft.
+5. Wenn du magst, in OsmAnd unter „Anzeige konfigurieren“ die Konvoi-Widgets hinzufügen, ebenfalls während der Fahrt.
 
 Mit der Verbindung „Simulation“ kannst du alles alleine mit einem erfundenen Mitfahrer ausprobieren.
 
