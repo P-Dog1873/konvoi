@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package io.github.p_dog1873.konvoi
 
 /** Units for distance and speed. The names are those of OsmAnd, so its setting can be taken over. */

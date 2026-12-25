@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package io.github.p_dog1873.konvoi
 
 /** Tells once when the riders lose each other, and again only after they were close in between. */

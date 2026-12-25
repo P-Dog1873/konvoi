@@ -1,4 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+	SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+	SPDX-License-Identifier: GPL-3.0-or-later
+-->
 <resources>
 	<style name="AppTheme" parent="android:Theme.DeviceDefault.DayNight">
 		<item name="android:colorPrimary">@color/brand</item>

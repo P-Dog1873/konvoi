@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
 package io.github.p_dog1873.konvoi
 
 /** Decides how often the map is updated: normally as the rider set it, slower when the phone struggles. */
