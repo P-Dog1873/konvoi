@@ -36,6 +36,7 @@ class MainActivity : Activity() {
 	private val statusListener = { showStatus() }
 	private var searchDialog: AlertDialog? = null
 	private var isChangingPassword = false
+	private var isAdvancedOpen = false
 	private var wasRunning = false
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -45,17 +46,10 @@ class MainActivity : Activity() {
 		preferences = Preferences(this)
 		search = HeltecSearch(this, handler)
 
-		val name = findViewById<EditText>(R.id.name)
-		name.setText(preferences.ownName)
-		name.addTextChangedListener(object : TextWatcher {
-			override fun afterTextChanged(text: Editable) {
-				preferences.ownName = text.toString()
-				showMissing()
-			}
-
-			override fun beforeTextChanged(text: CharSequence, start: Int, count: Int, after: Int) = Unit
-			override fun onTextChanged(text: CharSequence, start: Int, before: Int, count: Int) = Unit
-		})
+		createField(R.id.name, preferences.ownName) { preferences.ownName = it }
+		createField(R.id.server_address, preferences.serverAddress) { preferences.serverAddress = it }
+		createField(R.id.server_user, preferences.serverUser) { preferences.serverUser = it }
+		createField(R.id.server_password, preferences.serverPassword) { preferences.serverPassword = it }
 		findViewById<Button>(R.id.start_stop).setOnClickListener {
 			if (CompanionStatus.isRunning) CompanionService.stop(this) else start()
 		}
@@ -72,6 +66,10 @@ class MainActivity : Activity() {
 		findViewById<Button>(R.id.more).setOnClickListener {
 			val more = findViewById<View>(R.id.more_settings)
 			showIf(more, more.visibility != View.VISIBLE)
+		}
+		findViewById<Button>(R.id.advanced).setOnClickListener {
+			isAdvancedOpen = !isAdvancedOpen
+			showServer()
 		}
 
 		val link = findViewById<RadioGroup>(R.id.link)
@@ -113,6 +111,21 @@ class MainActivity : Activity() {
 		searchDialog?.dismiss()
 		showSettings()
 		super.onStop()
+	}
+
+	private fun createField(id: Int, value: String, onTyped: (String) -> Unit) {
+		val field = findViewById<EditText>(id)
+		field.isSaveEnabled = false // the preference knows better
+		field.setText(value)
+		field.addTextChangedListener(object : TextWatcher {
+			override fun afterTextChanged(text: Editable) {
+				onTyped(text.toString())
+				showSettings()
+			}
+
+			override fun beforeTextChanged(text: CharSequence, start: Int, count: Int, after: Int) = Unit
+			override fun onTextChanged(text: CharSequence, start: Int, before: Int, count: Int) = Unit
+		})
 	}
 
 	private fun createIntervalChoice() = createSlider(
@@ -173,6 +186,7 @@ class MainActivity : Activity() {
 		findViewById<Button>(R.id.start_stop).setText(if (status.isRunning) R.string.stop else R.string.start)
 		showIf(findViewById(R.id.ride), status.isRunning)
 		showIf(findViewById(R.id.setup), !status.isRunning)
+		showServer()
 		if (status.isRunning != wasRunning) {
 			wasRunning = status.isRunning
 			findViewById<ScrollView>(R.id.scroll).scrollTo(0, 0)
@@ -201,6 +215,7 @@ class MainActivity : Activity() {
 			if (preferences.ownName.isEmpty()) getString(R.string.missing_name) else null,
 			if (type.usesHeltec && preferences.heltecAddress == null) getString(R.string.missing_heltec) else null,
 			if (type != LinkType.SIMULATION && preferences.key == null) getString(R.string.missing_password) else null,
+			if (type.usesInternet && preferences.hasWrongServer) getString(R.string.missing_server) else null,
 			if (OsmAndMap.installedPackages(this).isEmpty()) getString(R.string.missing_osmand) else null
 		)
 		val view = findViewById<TextView>(R.id.missing)
@@ -225,15 +240,31 @@ class MainActivity : Activity() {
 		val heltec = preferences.heltecName
 		findViewById<TextView>(R.id.heltec_state).text =
 			if (heltec == null) getString(R.string.heltec_none) else getString(R.string.heltec_selected, heltec)
+		val server = if (type.usesInternet) preferences.server else null
+		showServer()
 		val key = preferences.key
 		findViewById<TextView>(R.id.password_state).text =
 			if (key == null || isChangingPassword) getString(R.string.password_note)
-			else getString(R.string.password_set, ReportCodec.checkNumber(key))
+			else getString(if (server == null) R.string.password_set else R.string.password_set_server, ReportCodec.checkNumber(key, server))
 		showIf(findViewById(R.id.password), key == null || isChangingPassword)
 		findViewById<Button>(R.id.password_save).setText(
 			if (key == null || isChangingPassword) R.string.password_save else R.string.password_change
 		)
 		showMissing()
+	}
+
+	/** Hardly anybody needs a server of their own, so it stays folded away. A change counts from the next ride on. */
+	private fun showServer() {
+		val isPossible = preferences.linkType.usesInternet && !CompanionStatus.isRunning
+		showIf(findViewById(R.id.advanced), isPossible)
+		showIf(findViewById(R.id.server_settings), isPossible && isAdvancedOpen)
+		showIf(findViewById(R.id.server_login), preferences.serverAddress.isNotEmpty())
+		val server = preferences.server
+		findViewById<TextView>(R.id.server_state).text = when {
+			preferences.hasWrongServer -> getString(R.string.server_wrong)
+			server != null -> getString(R.string.server_own, server.address)
+			else -> getString(R.string.server_public)
+		}
 	}
 
 	private fun start() {
@@ -248,6 +279,8 @@ class MainActivity : Activity() {
 			toast(R.string.need_heltec)
 		} else if (preferences.linkType != LinkType.SIMULATION && preferences.key == null) {
 			toast(R.string.need_password)
+		} else if (preferences.linkType.usesInternet && preferences.hasWrongServer) {
+			toast(R.string.server_wrong)
 		} else if (OsmAndMap.installedPackages(this).isEmpty()) {
 			toast(R.string.osmand_missing)
 		} else {

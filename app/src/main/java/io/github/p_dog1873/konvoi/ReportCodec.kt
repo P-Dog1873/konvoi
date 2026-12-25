@@ -185,9 +185,9 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 			return SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
 		}
 
-		/** Four digits both riders can compare to see that they typed the same password. */
-		fun checkNumber(key: ByteArray): String {
-			val hash = MessageDigest.getInstance("SHA-256").digest(key)
+		/** Four digits both riders can compare to see that they typed the same password and own [server]. */
+		fun checkNumber(key: ByteArray, server: MqttServer? = null): String {
+			val hash = MessageDigest.getInstance("SHA-256").digest(key + (server?.address ?: "").toByteArray())
 			return String.format(Locale.ROOT, "%04d", (ByteBuffer.wrap(hash).getInt() and 0x7FFFFFFF) % 10_000)
 		}
 	}

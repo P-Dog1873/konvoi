@@ -163,4 +163,18 @@
 	<string name="simulation_dead_zone">Simulation: companion without reception</string>
 	<string name="simulation_riding">Simulation: companion on the road</string>
 	<string name="simulation_name">Test rider</string>
+	<string name="section_server">Own server</string>
+	<string name="server_public">Public servers (default)</string>
+	<string name="server_own">Own server: %1$s</string>
+	<string name="server_wrong">The address of the server is wrong. Right is for example mqtt.example.org or mqtt.example.org:8883.</string>
+	<string name="server_address_hint">Address, empty = public servers</string>
+	<string name="server_user_hint">User (if needed)</string>
+	<string name="server_password_hint">Password of the server (if needed)</string>
+	<string name="server_note">Only needed if you have an MQTT server of your own. Enter the same one on both phones, otherwise you do not see each other. It needs TLS with a valid certificate. Your positions stay encrypted with the shared password there as well.</string>
+	<string name="server_refused">The server refuses the connection. Please check user, password and permissions</string>
+	<string name="server_insecure">No secure connection to the server. Please check certificate and port</string>
+	<string name="server_unreachable">The server is out of reach, trying again</string>
+	<string name="missing_server">the right address of the server</string>
+	<string name="password_set_server">✓ Saved, you do not have to enter it again.\n\nCheck number: %1$s\nIf the other phone shows the same number, you have the same password and the same server. Otherwise one of you mistyped something.</string>
+	<string name="advanced">Advanced</string>
 </resources>

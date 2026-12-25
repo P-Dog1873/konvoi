@@ -18,7 +18,6 @@ Thanks for having a look! This is a small hobby project, so answers may take a f
 ## Bigger plans
 
 - **More than two riders.** Packets already carry a sender, but map, widgets, messages and SOS know a single companion.
-- **Own MQTT server** instead of the public ones, as a setting.
 
 ## Where to find what
 

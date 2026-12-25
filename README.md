@@ -18,6 +18,7 @@ Konvoi is there so that this does not happen again: you see where the other one 
 - Connects over the internet, by radio or both at once
 - OsmAnd widgets, for example distance and direction, speed and battery of the other phone
 - Short messages: break, fuel, wait for me, let's go, all fine
+- Own MQTT server instead of the public ones, if you like (MQTT 3.1.1 over TLS with a valid certificate)
 - Distance warning
 - Hint when the contact breaks off, with a button to ride to the last known position
 - SOS with an alarm on the other phone
@@ -44,7 +45,7 @@ The connection "Simulation" lets you try everything alone with an invented rider
 - **Two riders only, for now.**
 - **Radio works, but is not tested thoroughly yet.** We tried it with a Heltec V3 and a V4 and it worked so far, but only close to each other. We have not yet been kilometers apart or navigated to each other that way. The boards must reach each other directly, and mountains, forest and houses shorten the range a lot. Which radio band is allowed depends on the country.
 - **SOS does not replace an emergency call.** It needs a running ride and a connection to the other phone. In an emergency always call the local number, 112 in the EU.
-- **Privacy:** Over the internet the positions travel encrypted through public MQTT servers. Only someone with your shared password can read them, so take a long one you use nowhere else.
+- **Privacy:** Over the internet the positions travel encrypted through public MQTT servers, or through your own one. Only someone with your shared password can read them, so take a long one you use nowhere else.
 
 ## Building
 

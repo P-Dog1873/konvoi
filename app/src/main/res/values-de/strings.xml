@@ -162,4 +162,18 @@
 	<string name="simulation_dead_zone">Simulation: Mitfahrer im Funkloch</string>
 	<string name="simulation_riding">Simulation: Mitfahrer unterwegs</string>
 	<string name="simulation_name">Testfahrer</string>
+	<string name="section_server">Eigener Server</string>
+	<string name="server_public">Öffentliche Server (Standard)</string>
+	<string name="server_own">Eigener Server: %1$s</string>
+	<string name="server_wrong">Die Adresse des Servers stimmt nicht. Richtig ist zum Beispiel mqtt.example.org oder mqtt.example.org:8883.</string>
+	<string name="server_address_hint">Adresse, leer = öffentliche Server</string>
+	<string name="server_user_hint">Benutzer (falls nötig)</string>
+	<string name="server_password_hint">Passwort des Servers (falls nötig)</string>
+	<string name="server_note">Nur nötig, wenn ihr einen eigenen MQTT-Server habt. Tragt auf beiden Handys denselben ein, sonst seht ihr euch nicht. Er braucht TLS mit gültigem Zertifikat. Eure Positionen bleiben auch dort mit dem gemeinsamen Kennwort verschlüsselt.</string>
+	<string name="server_refused">Der Server lehnt die Verbindung ab. Bitte Benutzer, Passwort und Rechte prüfen</string>
+	<string name="server_insecure">Keine sichere Verbindung zum Server. Bitte Zertifikat und Port prüfen</string>
+	<string name="server_unreachable">Der Server ist nicht erreichbar, neuer Versuch läuft</string>
+	<string name="missing_server">richtige Adresse des Servers</string>
+	<string name="password_set_server">✓ Gespeichert, du musst es nicht noch mal eingeben.\n\nKontrollzahl: %1$s\nSteht beim anderen Handy dieselbe Zahl, habt ihr dasselbe Kennwort und denselben Server. Sonst hat sich einer vertippt.</string>
+	<string name="advanced">Erweitert</string>
 </resources>

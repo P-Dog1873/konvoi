@@ -146,6 +146,9 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		val key = preferences.key ?: return null
 		val links = LinkedHashMap<String, CompanionLink>()
 		if (type.usesInternet) {
+			if (preferences.hasWrongServer) {
+				return null
+			}
 			links["Internet"] = InternetLink(this, handler, preferences, key, filter)
 		}
 		if (type.usesHeltec) {

@@ -8,8 +8,9 @@ import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
 /**
- * Exchanges encrypted positions over public MQTT servers, which need no account. Every packet goes
- * to all servers, so the riders still see each other when one of them is down.
+ * Exchanges encrypted positions over public MQTT servers, which need no account, or over the own
+ * server of the riders. Every packet goes to all public servers, so the riders still see each other
+ * when one of them is down.
  */
 class InternetLink(
 	private val context: Context,
@@ -22,7 +23,8 @@ class InternetLink(
 	private val connectivity = context.getSystemService(ConnectivityManager::class.java)
 	private val codec = ReportCodec(key, preferences.senderId)
 	private val sendPlan = SendPlan(LONGEST_PAUSE, { 0.0 }) { preferences.updateSeconds * 1000 - GPS_TOLERANCE }
-	private val connections = SERVERS.map { MqttConnection(it, PORT, topicOf(key), this) }
+	private val ownServer = preferences.server
+	private val connections = (ownServer?.let { listOf(it) } ?: PUBLIC_SERVERS).map { MqttConnection(it, topicOf(key), this) }
 
 	private var listener: CompanionLink.Listener? = null
 	private var network: Network? = null
@@ -94,14 +96,20 @@ class InternetLink(
 		val text = when {
 			!hasNetwork -> R.string.internet_none
 			connections.any { it.isConnected } -> R.string.internet_ready
-			else -> R.string.internet_connecting
+			ownServer == null -> R.string.internet_connecting // the public ones are not in the hands of the riders
+			else -> when (connections.first().failure) {
+				MqttConnection.Failure.REFUSED -> R.string.server_refused
+				MqttConnection.Failure.INSECURE -> R.string.server_insecure
+				MqttConnection.Failure.UNREACHABLE -> R.string.server_unreachable
+				null -> R.string.internet_connecting
+			}
 		}
-		listener?.onStatus(context.getString(text))
+		val server = if (hasNetwork && ownServer != null) " (${ownServer.address})" else ""
+		listener?.onStatus(context.getString(text) + server)
 	}
 
 	companion object {
-		private val SERVERS = listOf("broker.emqx.io", "broker.hivemq.com")
-		private const val PORT = 8883 // MQTT over TLS
+		private val PUBLIC_SERVERS = listOf(MqttServer("broker.emqx.io"), MqttServer("broker.hivemq.com"))
 
 		/** GPS positions may come a bit early and should not have to wait for the next one then. */
 		private const val GPS_TOLERANCE = 500L

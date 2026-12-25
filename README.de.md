@@ -18,6 +18,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 - Verbindung übers Internet, per Funk oder beides gleichzeitig
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
 - Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar
+- Auf Wunsch ein eigener MQTT-Server statt der öffentlichen (MQTT 3.1.1 über TLS mit gültigem Zertifikat)
 - Abstandswarnung
 - Hinweis, wenn der Kontakt abreißt, mit einem Knopf zur letzten bekannten Position
 - SOS mit Alarm beim anderen
@@ -44,7 +45,7 @@ Mit der Verbindung „Simulation“ kannst du alles alleine mit einem erfundenen
 - **Bisher nur für zwei Personen.**
 - **Der Funk läuft, ist aber noch nicht ausführlich getestet.** Mit einem Heltec V3 und einem V4 hat es bei uns soweit funktioniert, aber nur nah beieinander. Kilometerweit auseinander waren wir damit noch nicht, und wir haben uns darüber auch noch nicht zueinander navigieren lassen. Die Boards müssen sich direkt erreichen, und Berge, Wald und Häuser verkürzen die Reichweite stark. Welches Funkband erlaubt ist, hängt vom Land ab.
 - **SOS ersetzt keinen Notruf.** Es braucht eine laufende Fahrt und eine Verbindung zum anderen. Im Notfall immer die örtliche Notrufnummer wählen, in der EU die 112.
-- **Datenschutz:** Übers Internet laufen die Positionen verschlüsselt über öffentliche MQTT-Server. Lesen kann sie nur, wer euer gemeinsames Kennwort hat. Nehmt deshalb ein langes, das ihr sonst nirgends benutzt.
+- **Datenschutz:** Übers Internet laufen die Positionen verschlüsselt über öffentliche MQTT-Server oder über euren eigenen. Lesen kann sie nur, wer euer gemeinsames Kennwort hat. Nehmt deshalb ein langes, das ihr sonst nirgends benutzt.
 
 ## Selbst bauen
 

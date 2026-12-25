@@ -9,22 +9,25 @@ import java.util.UUID
 import java.util.concurrent.Executors
 import java.util.concurrent.Semaphore
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.SSLException
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.SSLSocketFactory
 import kotlin.concurrent.thread
 
 /** Stays connected to one MQTT server and exchanges packets on one topic until it is closed. */
 class MqttConnection(
-	private val host: String,
-	private val port: Int,
+	private val server: MqttServer,
 	private val topic: String,
 	private val listener: Listener,
 	private val openSocket: (String, Int) -> Socket = ::openSecureSocket
 ) {
 
+	enum class Failure { UNREACHABLE, INSECURE, REFUSED }
+
 	/** Called on background threads. */
 	interface Listener {
 
+		/** [isConnected] or [failure] has a new value. */
 		fun onConnectionChanged()
 
 		fun onPacket(packet: ByteArray)
@@ -32,6 +35,11 @@ class MqttConnection(
 
 	@Volatile
 	var isConnected = false
+		private set
+
+	/** Why the last try failed, null while connected and before the first try. */
+	@Volatile
+	var failure: Failure? = null
 		private set
 
 	@Volatile
@@ -45,7 +53,7 @@ class MqttConnection(
 	private val hurry = Semaphore(0)
 
 	fun open() {
-		thread(name = "mqtt-$host", isDaemon = true) { stayConnected() }
+		thread(name = "mqtt-${server.host}", isDaemon = true) { stayConnected() }
 	}
 
 	/** Sends a packet if there is a connection, otherwise it is dropped. */
@@ -80,13 +88,18 @@ class MqttConnection(
 	private fun stayConnected() {
 		var failures = 0
 		while (!isClosed) {
+			var reason = failure
 			try {
 				talk { failures = 0 }
+			} catch (e: RefusedException) {
+				reason = Failure.REFUSED
+			} catch (e: SSLException) {
+				reason = Failure.INSECURE
 			} catch (e: IOException) {
-				// no network or the server is gone, the next try follows
+				reason = Failure.UNREACHABLE // no network or the server is gone, the next try follows
 			} finally {
 				closeSocket()
-				setConnected(false)
+				setState(false, reason)
 			}
 			if (!isClosed) {
 				val pause = (RETRY_MIN shl failures.coerceAtMost(4)).coerceAtMost(RETRY_MAX)
@@ -98,14 +111,14 @@ class MqttConnection(
 	}
 
 	private fun talk(onReady: () -> Unit) {
-		val socket = openSocket(host, port)
+		val socket = openSocket(server.host, server.port)
 		this.socket = socket
 		if (isClosed) {
 			return
 		}
 		socket.soTimeout = READ_TIMEOUT
 		val input = socket.getInputStream().buffered()
-		write(MqttFrame.connect(UUID.randomUUID().toString().take(23), KEEP_ALIVE_SECONDS))
+		write(MqttFrame.connect(UUID.randomUUID().toString().take(23), KEEP_ALIVE_SECONDS, server.user, server.password))
 
 		var lastReceived = System.nanoTime()
 		var lastPing = lastReceived
@@ -135,13 +148,13 @@ class MqttConnection(
 	private fun handle(message: MqttFrame.Message, onReady: () -> Unit) {
 		when (message.type) {
 			MqttFrame.CONNECT_ANSWER -> {
-				if (message.body.getOrNull(1) != ACCEPTED) throw IOException("Refused")
+				if (message.body.getOrNull(1) != ACCEPTED) throw RefusedException()
 				write(MqttFrame.subscribe(topic))
 			}
 			MqttFrame.SUBSCRIBE_ANSWER -> {
-				if (message.body.getOrNull(2) != ACCEPTED) throw IOException("Topic refused")
+				if (message.body.getOrNull(2) != ACCEPTED) throw RefusedException()
 				onReady()
-				setConnected(true)
+				setState(true, null)
 			}
 			MqttFrame.PUBLISH -> MqttFrame.payload(message, topic)?.let { listener.onPacket(it) }
 		}
@@ -155,12 +168,16 @@ class MqttConnection(
 		}
 	}
 
-	private fun setConnected(value: Boolean) {
-		if (isConnected != value) {
-			isConnected = value
+	private fun setState(isConnected: Boolean, failure: Failure?) {
+		if (this.isConnected != isConnected || this.failure != failure) {
+			this.isConnected = isConnected
+			this.failure = failure
 			listener.onConnectionChanged()
 		}
 	}
+
+	/** The server is there, but does not want this user or topic. */
+	private class RefusedException : IOException("Refused")
 
 	private fun closeSocket() {
 		try {

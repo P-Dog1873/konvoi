@@ -19,7 +19,7 @@ class MqttTest {
 	private val received = LinkedBlockingQueue<ByteArray>()
 	private val changes = LinkedBlockingQueue<Unit>()
 	private val connection = MqttConnection(
-		"localhost", server.localPort, "abc",
+		MqttServer("localhost", server.localPort, "me", "secret"), "abc",
 		object : MqttConnection.Listener {
 			override fun onConnectionChanged() = changes.put(Unit)
 			override fun onPacket(packet: ByteArray) = received.put(packet)
@@ -41,6 +41,48 @@ class MqttTest {
 		assertArrayEquals(byteArrayOf(0x82.toByte(), 8, 0, 1, 0, 3, 97, 98, 99, 0), MqttFrame.subscribe("abc"))
 		assertArrayEquals(byteArrayOf(0x30, 7, 0, 3, 97, 98, 99, 1, 2), MqttFrame.publish("abc", byteArrayOf(1, 2)))
 		assertArrayEquals(byteArrayOf(0xC0.toByte(), 0), MqttFrame.ping())
+	}
+
+	@Test
+	fun `login is part of the first message`() {
+		assertArrayEquals(
+			byteArrayOf(0x10, 21, 0, 4, 77, 81, 84, 84, 4, 0xC2.toByte(), 0, 60, 0, 2, 105, 100, 0, 1, 117, 0, 2, 112, 119),
+			MqttFrame.connect("id", 60, "u", "pw")
+		)
+		assertEquals(0x82.toByte(), MqttFrame.connect("id", 60, "u")[9])
+		assertArrayEquals(MqttFrame.connect("id", 60), MqttFrame.connect("id", 60, "", "pw"))
+	}
+
+	@Test
+	fun `tells why the server cannot be used`() {
+		connection.open()
+		server.soTimeout = 5_000
+		val phone = server.accept().apply { soTimeout = 5_000 }
+		assertTrue(String(phone.next().body).endsWith("me\u0000\u0006secret"))
+		phone.getOutputStream().write(byteArrayOf(0x20, 2, 0, 5))
+		awaitChange()
+		assertEquals(MqttConnection.Failure.REFUSED, connection.failure)
+		connection.retryNow()
+		welcome()
+		assertNull(connection.failure)
+	}
+
+	@Test
+	fun `server address is understood in the usual ways`() {
+		assertEquals(MqttServer("mqtt.example.org", 8883, "u", "p"), MqttServer.parse(" MQTT.example.org ", "u", "p"))
+		assertEquals("mqtt.example.org:1234", MqttServer.parse("mqtts://mqtt.example.org:1234/")!!.address)
+		assertEquals("192.168.1.5:8883", MqttServer.parse("192.168.1.5")!!.address)
+		for (wrong in listOf("", "mqtt://example.org", "https://example.org", "example.org:0", "example.org:70000", "my server", "a.org/path")) {
+			assertNull(wrong, MqttServer.parse(wrong))
+		}
+	}
+
+	@Test
+	fun `check number covers the own server`() {
+		val key = ByteArray(32) { it.toByte() }
+		val own = ReportCodec.checkNumber(key, MqttServer.parse("mqtt.example.org", "one"))
+		assertEquals(own, ReportCodec.checkNumber(key, MqttServer.parse("mqtt.example.org:8883", "two")))
+		assertNotEquals(own, ReportCodec.checkNumber(key))
 	}
 
 	@Test

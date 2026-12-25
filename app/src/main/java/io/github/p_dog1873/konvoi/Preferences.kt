@@ -41,6 +41,26 @@ class Preferences(context: Context) {
 		get() = store.getInt("warn_distance", DistanceGuard.DEFAULT).takeIf { it in DistanceGuard.CHOICES } ?: DistanceGuard.DEFAULT
 		set(value) = store.edit().putInt("warn_distance", value).apply()
 
+	/** Address of the own MQTT server as typed, empty for the public ones. */
+	var serverAddress: String
+		get() = store.getString("server_address", null) ?: ""
+		set(value) = store.edit().putString("server_address", value.trim()).apply()
+
+	var serverUser: String
+		get() = store.getString("server_user", null) ?: ""
+		set(value) = store.edit().putString("server_user", value.trim()).apply()
+
+	var serverPassword: String
+		get() = store.getString("server_password", null) ?: ""
+		set(value) = store.edit().putString("server_password", value).apply()
+
+	/** Own MQTT server, null for the public ones and if the address is wrong. */
+	val server: MqttServer?
+		get() = MqttServer.parse(serverAddress, serverUser, serverPassword)
+
+	val hasWrongServer: Boolean
+		get() = serverAddress.isNotEmpty() && server == null
+
 	/** Units OsmAnd used last. */
 	var units: Units
 		get() = Units.ofOsmand(store.getString("units", null)) ?: Units.ofCountry(Locale.getDefault().country)

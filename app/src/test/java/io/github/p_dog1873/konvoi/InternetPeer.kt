@@ -25,7 +25,7 @@ class InternetPeer {
 
 		val connections = listOf("broker.emqx.io", "broker.hivemq.com").map { host ->
 			lateinit var connection: MqttConnection
-			connection = MqttConnection(host, 8883, InternetLink.topicOf(key), object : MqttConnection.Listener {
+			connection = MqttConnection(MqttServer(host), InternetLink.topicOf(key), object : MqttConnection.Listener {
 				override fun onConnectionChanged() = println("$host connected: ${connection.isConnected}")
 				override fun onPacket(packet: ByteArray) {
 					val now = System.currentTimeMillis()

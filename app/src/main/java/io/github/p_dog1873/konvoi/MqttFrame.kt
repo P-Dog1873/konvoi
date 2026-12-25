@@ -13,12 +13,25 @@ object MqttFrame {
 	const val SUBSCRIBE_ANSWER = 9
 
 	private const val MAX_BODY = 4096
+	private const val CLEAN_SESSION = 0x02
+	private const val HAS_PASSWORD = 0x40
+	private const val HAS_USER = 0x80
 
 	class Message(val type: Int, val body: ByteArray)
 
-	fun connect(clientId: String, keepAliveSeconds: Int): ByteArray {
-		val cleanSession = 2
-		return frame(0x10, text("MQTT") + byteArrayOf(4, cleanSession.toByte()) + short(keepAliveSeconds) + text(clientId))
+	/** The standard allows no password without a [user]. */
+	fun connect(clientId: String, keepAliveSeconds: Int, user: String = "", password: String = ""): ByteArray {
+		var flags = CLEAN_SESSION
+		var login = ByteArray(0)
+		if (user.isNotEmpty()) {
+			flags = flags or HAS_USER
+			login += text(user)
+			if (password.isNotEmpty()) {
+				flags = flags or HAS_PASSWORD
+				login += text(password)
+			}
+		}
+		return frame(0x10, text("MQTT") + byteArrayOf(4, flags.toByte()) + short(keepAliveSeconds) + text(clientId) + login)
 	}
 
 	fun subscribe(topic: String): ByteArray = frame(0x82, short(1) + text(topic) + byteArrayOf(0))
