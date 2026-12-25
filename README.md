@@ -30,6 +30,6 @@ Konvoi ist eine kleine Android-App, die sich als Erweiterung an OsmAnd hängt. D
 
 ## Lizenz
 
-[GNU General Public License v3.0](LICENSE)
+Alle Rechte vorbehalten, private Nutzung zum Testen erlaubt. Details stehen in der Datei [LICENSE](LICENSE).
 
 Konvoi ist kein offizielles OsmAnd-Projekt und steht in keiner Verbindung zu OsmAnd.
