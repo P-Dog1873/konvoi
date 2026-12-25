@@ -1,0 +1,47 @@
+# Contributing to Konvoi
+
+Thanks for having a look! This is a small hobby project, so answers may take a few days. You can write in English or German.
+
+## How to help
+
+- **Found a bug?** Open an issue with your phone, Android version, OsmAnd version, the connection you used and what happened. Screenshots help. Please hide your real location, your password and the four check digits.
+- **Have an idea?** Open an issue and describe the situation on the road in which you missed it.
+- **Want to write code?** For something small just send a pull request. For anything bigger please open an issue first, so nobody works for nothing.
+
+## Good first tasks
+
+- **Translation:** the app speaks German only. Some texts are still in the Kotlin code and have to move to `strings.xml` first.
+- **Radio tests:** which boards, settings and distances work? A report without any code is already a great help.
+- **Radio rules outside Europe:** `LoraSettings` knows the European limits only and treats everything else with a careful 1 %.
+- **Accessibility:** a few fields on the start screen have no label for screen readers.
+
+## Bigger plans
+
+- **More than two riders.** Packets already carry a sender, but map, widgets, messages and SOS know a single companion.
+- **Own MQTT server** instead of the public ones, as a setting.
+
+## Where to find what
+
+All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
+
+| File | Task |
+|---|---|
+| `CompanionService` | keeps the ride running and brings everything together |
+| `InternetLink`, `HeltecLink`, `CombinedLink`, `SimulatedLink` | ways to the other phone |
+| `Report`, `ReportCodec` | what is sent and how it is packed and encrypted |
+| `SendPlan`, `LoraSettings` | when something may be sent |
+| `OsmAndMap`, `CompanionWidget`, `PinImages` | everything shown in OsmAnd |
+| `MainActivity`, `SosActivity`, `MessageActivity` | the screens |
+
+`osmand-api` is a copy from OsmAnd. Please do not change it.
+
+## Pull requests
+
+- Run `./gradlew :app:testDebugUnitTest :app:lintDebug` first. New logic needs a test.
+- One topic per pull request.
+- Code and comments are in English and follow the style around them.
+- Riders with different versions must still understand each other. If you change the packet format, say so and add a test for the old one.
+- Never add keys, passwords or real positions.
+- AI tools are fine. Please say so and make sure you understand and have tested the change.
+
+By contributing you agree that your work is published under the license of this project, GPL version 3 or later.

@@ -1,35 +1,66 @@
 # Konvoi
 
-**Live-Standort für OsmAnd**
+**Live location for OsmAnd** · [Deutsch](README.de.md)
 
-Konvoi ist eine kleine Android-App, die sich als Erweiterung an OsmAnd hängt. Damit seht ihr euch unterwegs gegenseitig live auf der Karte, übers Internet oder ohne Netz per LoRa-Funk.
+Konvoi is a small Android app that plugs into OsmAnd. Two riders see each other live on their OsmAnd maps while they are on the road, over the internet or without any network by LoRa radio.
 
-> **Testversion.**
+It started as a hobby project for a motorcycle trip of father and son.
 
-## Was es kann
+> **Test version.** There is no finished app to download yet, you have to build it yourself. The app itself speaks German only so far. [Help is welcome.](CONTRIBUTING.md)
 
-- Position des anderen live auf der OsmAnd-Karte
-- Verbindung übers Internet, per Funk oder beides gleichzeitig
-- OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
-- Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar
-- Abstandswarnung
-- SOS mit Alarm beim anderen
+## What it does
 
-## Was du brauchst
+- Shows the other rider live on the OsmAnd map
+- Connects over the internet, by radio or both at once
+- OsmAnd widgets, for example distance and direction, speed and battery of the other phone
+- Short messages: break, fuel, wait for me, let's go, all fine
+- Distance warning
+- SOS with an alarm on the other phone
 
-- Android 8 oder neuer
-- OsmAnd oder OsmAnd+
-- Optional für den Funk: pro Person ein Heltec-Board mit MeshCore-Firmware, verbunden über Bluetooth
+## What you need
 
-## Gut zu wissen
+- Android 8 or newer
+- OsmAnd or OsmAnd+
+- Optional for radio: one Heltec board per rider with MeshCore companion firmware, connected by Bluetooth
 
-- **Bisher nur für zwei Personen.**
-- **Der Funk ist noch nicht ausreichend getestet.** Die Boards müssen sich direkt erreichen. Welches Funkband erlaubt ist, hängt vom Land ab.
-- **SOS ersetzt keinen Notruf.** Es braucht eine laufende Fahrt und eine Verbindung zum anderen. Im Notfall immer die örtliche Notrufnummer wählen, in der EU die 112.
-- **Datenschutz:** Übers Internet laufen die Positionen verschlüsselt über öffentliche MQTT-Server. Lesen kann sie nur, wer euer gemeinsames Kennwort hat. Nehmt deshalb ein langes, das ihr sonst nirgends benutzt.
+## Getting started
 
-## Lizenz
+On both phones:
 
-Alle Rechte vorbehalten, private Nutzung zum Testen erlaubt. Details stehen in der Datei [LICENSE](LICENSE).
+1. Enter your own name, choose the connection and type the same password. The four digits shown afterwards must be equal on both phones.
+2. Tap "Fahrt starten" (start ride) at the bottom.
+3. The first time only: turn on Konvoi in the plugins of OsmAnd. The entry is there only while a ride is running.
+4. If you like, add the Konvoi widgets under "Configure screen" in OsmAnd, also during a ride.
 
-Konvoi ist kein offizielles OsmAnd-Projekt und steht in keiner Verbindung zu OsmAnd.
+The connection "Simulation" lets you try everything alone with an invented rider.
+
+## Good to know
+
+- **Two riders only, for now.**
+- **Radio is not tested enough yet.** The boards must reach each other directly. Which radio band is allowed depends on the country.
+- **SOS does not replace an emergency call.** It needs a running ride and a connection to the other phone. In an emergency always call the local number, 112 in the EU.
+- **Privacy:** Over the internet the positions travel encrypted through public MQTT servers. Only someone with your shared password can read them, so take a long one you use nowhere else.
+
+## Building
+
+You need JDK 17 and the Android SDK (platform 36).
+
+```
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+The app is then in `app/build/outputs/apk/debug`.
+
+## Contributing
+
+Ideas, bug reports, translations and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) lists good first tasks. I would rather build one good Konvoi together than ten half-finished copies, so please open an issue before you start something big.
+
+## License
+
+Copyright (C) 2026 P-Dog1873 and contributors
+
+Konvoi is free software under the [GNU General Public License](LICENSE), version 3 or, at your option, any later version. It comes without any warranty. If you pass on a changed version, its source code has to be open under the same license.
+
+The folder `osmand-api` is an unchanged copy of the AIDL interface of [OsmAnd](https://github.com/osmandapp/OsmAnd) (branch r5.4), Copyright (C) OsmAnd BV.
+
+Konvoi is not an official OsmAnd project and is not affiliated with OsmAnd. The code was written with Claude Code.
