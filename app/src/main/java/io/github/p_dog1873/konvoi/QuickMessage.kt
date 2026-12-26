@@ -22,14 +22,40 @@ enum class QuickMessage(val code: Int, val text: Int, val short: Int) {
 	}
 }
 
-/** Last message in each direction. Times are 0 as long as there is none. */
+/**
+ * Last message in each direction. Times are 0 as long as there is none.
+ *
+ * @property isRead this rider confirmed or answered the received one, only this phone knows that
+ */
 data class MessageState(
 	val received: QuickMessage? = null,
 	val receivedTime: Long = 0,
 	val sent: QuickMessage? = null,
 	val sentTime: Long = 0,
-	val isDelivered: Boolean = false
-)
+	val isDelivered: Boolean = false,
+	val isRead: Boolean = false
+) {
+
+	fun isReceivedShown(now: Long): Boolean = received != null && now - receivedTime < RECEIVED_SHOWN
+
+	/** Longer if it does not arrive, so the rider notices that. */
+	fun isSentShown(now: Long): Boolean =
+		sent != null && sentTime >= receivedTime && now - sentTime < if (isDelivered) DELIVERED_SHOWN else SENT_SHOWN
+
+	/** Resource that tells what became of the sent message. */
+	fun progress(now: Long): Int = when {
+		isDelivered -> R.string.field_delivered
+		now - sentTime > MessageBox.GIVE_UP -> R.string.field_failed
+		else -> R.string.field_sending
+	}
+
+	private companion object {
+		const val MINUTE = 60_000L
+		const val DELIVERED_SHOWN = MINUTE
+		const val SENT_SHOWN = MessageBox.GIVE_UP + 5 * MINUTE
+		const val RECEIVED_SHOWN = 10 * MINUTE
+	}
+}
 
 /**
  * Hands messages over reliably although packets may get lost: a message is part of every report
@@ -50,7 +76,11 @@ class MessageBox {
 	fun send(message: QuickMessage, now: Long) {
 		number = number % MAX_NUMBER + 1
 		outgoing = message.code shl NUMBER_BITS or number
-		state = state.copy(sent = message, sentTime = now, isDelivered = false)
+		state = state.copy(sent = message, sentTime = now, isDelivered = false, isRead = true)
+	}
+
+	fun markRead() {
+		state = state.copy(isRead = true)
 	}
 
 	/** Forgets the messages of both riders and takes back the own one at the companion. */
@@ -82,7 +112,7 @@ class MessageBox {
 			state = state.copy(received = null, receivedTime = 0)
 		}
 		val message = QuickMessage.of(seen shr NUMBER_BITS) ?: return null
-		state = state.copy(received = message, receivedTime = now)
+		state = state.copy(received = message, receivedTime = now, isRead = false)
 		return message
 	}
 

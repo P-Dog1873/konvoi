@@ -57,7 +57,7 @@
 	<string name="section_osmand">%1$d. Karte anzeigen in</string>
 	<string name="osmand_missing">OsmAnd ist nicht installiert</string>
 	<string name="unlock">In OsmAnd freischalten</string>
-	<string name="widget_note">Tipp: In OsmAnd unter Menü → Anzeige konfigurieren gibt es während der Fahrt die Gruppe „Konvoi“ mit Feldern für Entfernung und Richtung, Tempo, Vorsprung am Ziel, letzte Meldung, SOS, Nachricht und Akku.</string>
+	<string name="widget_note">Tipp: In OsmAnd unter Menü → Anzeige konfigurieren gibt es während der Fahrt die Gruppe „Konvoi“ mit einem Feld für die Übersicht und einzelnen für Entfernung und Richtung, Tempo, Vorsprung am Ziel, letzte Meldung, SOS, Nachricht und Akku.</string>
 	<string name="need_location">Konvoi braucht deinen genauen Standort, sonst sieht dich der andere nicht. Bitte erlaube ihn unter Berechtigungen.</string>
 	<string name="need_bluetooth">Für den Heltec wird die Freigabe „Geräte in der Nähe“ gebraucht. Bitte erlaube sie unter Berechtigungen.</string>
 	<string name="need_heltec">Bitte zuerst den Heltec suchen und auswählen</string>
@@ -80,6 +80,8 @@
 	<string name="missing_heltec">Heltec auswählen</string>
 	<string name="missing_password">Kennwort</string>
 	<string name="message_last">%1$s: „%2$s“, %3$s</string>
+	<string name="message_sent">Deine Nachricht „%1$s“: %2$s</string>
+	<string name="message_read">Gelesen</string>
 	<string name="message_reset">Zurücksetzen (nichts anzeigen)</string>
 	<string name="message_cancel">Abbrechen</string>
 	<string name="section_contact">Kein Kontakt</string>
@@ -142,6 +144,8 @@
 	<string name="widget_sos">Konvoi: SOS</string>
 	<string name="widget_message">Konvoi: Nachricht</string>
 	<string name="widget_battery">Konvoi: Akku</string>
+	<string name="widget_overview">Konvoi: Übersicht</string>
+	<string name="field_missing">fehlt</string>
 	<string name="field_waiting">wartet</string>
 	<string name="field_lost">kein Kontakt</string>
 	<string name="field_tap">antippen</string>

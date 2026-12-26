@@ -19,7 +19,10 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 	AGE("mitfahrer_age", R.string.widget_age, "ic_action_time"),
 	SOS("mitfahrer_sos", R.string.widget_sos, "ic_action_alert"),
 	MESSAGE("mitfahrer_message", R.string.widget_message, "ic_action_message"),
-	BATTERY("mitfahrer_battery", R.string.widget_battery, "ic_action_battery");
+	BATTERY("mitfahrer_battery", R.string.widget_battery, "ic_action_battery"),
+
+	/** Shows only what matters most right now and opens [OverviewActivity]. */
+	OVERVIEW("mitfahrer_overview", R.string.widget_overview, "ic_action_info_dark");
 
 	/** Large value and small note next to it. */
 	data class Content(val value: String, val note: String)
@@ -29,6 +32,8 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 			return sos(scene, texts)
 		} else if (this == MESSAGE) {
 			return message(scene.messages, scene.now, texts)
+		} else if (this == OVERVIEW) {
+			return overview(scene, texts)
 		}
 		val report = scene.companion ?: return Content(NOTHING, texts.get(R.string.field_waiting))
 		val age = scene.now - report.position.time
@@ -50,21 +55,28 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 		else -> Content("SOS", texts.get(R.string.field_tap))
 	}
 
-	private fun message(state: MessageState, now: Long, texts: Texts): Content {
-		val sentAge = now - state.sentTime
-		val isFailed = sentAge > MessageBox.GIVE_UP
-		if (state.sent != null && state.sentTime >= state.receivedTime && sentAge < if (state.isDelivered) MINUTE else SENT_SHOWN) {
-			return Content(
-				texts.get(state.sent.short),
-				texts.get(
-					if (state.isDelivered) R.string.field_delivered else if (isFailed) R.string.field_failed else R.string.field_sending
-				)
-			)
-		}
-		return if (state.received != null && now - state.receivedTime < RECEIVED_SHOWN) {
+	private fun message(state: MessageState, now: Long, texts: Texts): Content = when {
+		state.sent != null && state.isSentShown(now) -> Content(texts.get(state.sent.short), texts.get(state.progress(now)))
+		state.received != null && state.isReceivedShown(now) ->
 			Content(texts.get(state.received.short), texts.age(now - state.receivedTime))
-		} else {
-			Content(NOTHING, texts.get(R.string.field_tap))
+		else -> Content(NOTHING, texts.get(R.string.field_tap))
+	}
+
+	/** The value tells what is going on, the note who it is about. */
+	private fun overview(scene: Scene, texts: Texts): Content {
+		val position = scene.companion?.position
+		val distance = position?.let { scene.own?.distanceTo(it) }?.let { texts.distance(it) }
+		fun note(detail: String?) = listOfNotNull(scene.name, detail).joinToString(SEPARATOR)
+		return when (scene.topic) {
+			Topic.SOS -> if (scene.sos.isAlarm) Content("SOS", note(distance)) else sos(scene, texts)
+			Topic.LOST -> Content(texts.get(R.string.field_missing), note("${scene.lostMinutes} min"))
+			Topic.SOS_RUNNING -> Content("SOS", note(texts.get(R.string.field_running)))
+			Topic.RECEIVED -> message(scene.messages, scene.now, texts).let { it.copy(note = note(it.note)) }
+			Topic.SENT -> message(scene.messages, scene.now, texts)
+			Topic.NONE -> {
+				val age = scene.now - (position ?: return Content(NOTHING, texts.get(R.string.field_waiting))).time
+				Content(distance ?: NOTHING, note(if (age >= scene.staleAge) texts.age(age) else null))
+			}
 		}
 	}
 
@@ -79,9 +91,7 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 
 	companion object {
 		const val STALE_AGE = 60_000L
-		private const val MINUTE = 60_000L
-		private const val SENT_SHOWN = MessageBox.GIVE_UP + 5 * MINUTE
-		private const val RECEIVED_SHOWN = 10 * MINUTE
+		private const val SEPARATOR = " · "
 		private const val NOTHING = "–"
 	}
 }

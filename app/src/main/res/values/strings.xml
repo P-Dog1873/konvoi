@@ -58,7 +58,7 @@
 	<string name="section_osmand">%1$d. Show the map in</string>
 	<string name="osmand_missing">OsmAnd is not installed</string>
 	<string name="unlock">Turn on in OsmAnd</string>
-	<string name="widget_note">Tip: During the ride OsmAnd has a group “Konvoi” under Menu → Configure screen, with fields for distance and direction, speed, lead at the destination, last report, SOS, message and battery.</string>
+	<string name="widget_note">Tip: During the ride OsmAnd has a group “Konvoi” under Menu → Configure screen, with an overview field and single ones for distance and direction, speed, lead at the destination, last report, SOS, message and battery.</string>
 	<string name="need_location">Konvoi needs your precise location, otherwise the other one cannot see you. Please allow it under permissions.</string>
 	<string name="need_bluetooth">The Heltec needs the permission “Nearby devices”. Please allow it under permissions.</string>
 	<string name="need_heltec">Please search and select the Heltec first</string>
@@ -81,6 +81,8 @@
 	<string name="missing_heltec">select the Heltec</string>
 	<string name="missing_password">password</string>
 	<string name="message_last">%1$s: “%2$s”, %3$s</string>
+	<string name="message_sent">Your message “%1$s”: %2$s</string>
+	<string name="message_read">Read</string>
 	<string name="message_reset">Reset (show nothing)</string>
 	<string name="message_cancel">Cancel</string>
 	<string name="section_contact">No contact</string>
@@ -143,6 +145,8 @@
 	<string name="widget_sos">Konvoi: SOS</string>
 	<string name="widget_message">Konvoi: message</string>
 	<string name="widget_battery">Konvoi: battery</string>
+	<string name="widget_overview">Konvoi: overview</string>
+	<string name="field_missing">missing</string>
 	<string name="field_waiting">waiting</string>
 	<string name="field_lost">no contact</string>
 	<string name="field_tap">tap</string>

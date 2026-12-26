@@ -102,16 +102,16 @@ class RideTest {
 		val own = Arrival(600, place)
 		fun fields(scene: Scene, own: Arrival?) = CompanionWidget.entries.map { it.content(scene, own, texts).run { "$value/$note" } }
 
-		assertEquals(listOf("1,2 km/jetzt", "85/km/h", "3 min/vor dir", "jetzt/Alex", "SOS/antippen", "–/antippen", "–/Alex"), fields(scene, own))
+		assertEquals(listOf("1,2 km/jetzt", "85/km/h", "3 min/vor dir", "jetzt/Alex", "SOS/antippen", "–/antippen", "–/Alex", "1,2 km/Alex"), fields(scene, own))
 		assertEquals("4 min/hinter dir", fields(scene, Arrival(180, place))[2])
 		assertEquals("–/kein gleiches Ziel", fields(scene, null)[2])
 
 		// speed and arrival of an old report would be misleading
 		val later = Scene("Alex", scene.companion, emptyMap(), start, null, now + 120_000)
-		assertEquals(listOf("1,2 km/vor 2 min", "–/vor 2 min", "–/vor 2 min", "vor 2 min/Alex", "SOS/antippen", "–/antippen", "–/Alex"), fields(later, own))
+		assertEquals(listOf("1,2 km/vor 2 min", "–/vor 2 min", "–/vor 2 min", "vor 2 min/Alex", "SOS/antippen", "–/antippen", "–/Alex", "1,2 km/Alex · vor 2 min"), fields(later, own))
 
 		val waiting = Scene("Alex", null, emptyMap(), start, null, now)
-		assertEquals(List(4) { "–/wartet" } + "SOS/antippen" + "–/antippen" + "–/wartet", fields(waiting, own))
+		assertEquals(List(4) { "–/wartet" } + "SOS/antippen" + "–/antippen" + "–/wartet" + "–/wartet", fields(waiting, own))
 
 		fun sosText(sos: Sos) = CompanionWidget.SOS.content(Scene("Alex", null, emptyMap(), start, null, now, sos), own, texts).note
 		assertEquals("wird gesendet", sosText(Sos(own = true)))
@@ -129,6 +129,25 @@ class RideTest {
 		assertEquals("3 min/kein Kontakt", field(3))
 	}
 
+	@Test
+	fun `overview shows the most important first`() {
+		val now = 1_000_000_000L
+		val report = Report(start.movedBy(900.0, 0.0).copy(time = now - 2_000))
+		val sent = MessageState(sent = QuickMessage.OK, sentTime = now - 1_000)
+		val received = MessageState(QuickMessage.FUEL, now - 60_000)
+		fun field(sos: Sos = Sos(), lostMinutes: Int? = null, messages: MessageState = MessageState()) = CompanionWidget.OVERVIEW
+			.content(Scene("Alex", report, emptyMap(), start, null, now, sos, messages, lostMinutes = lostMinutes), null, texts)
+			.run { "$value/$note" }
+
+		assertEquals("SOS/Alex · 900 m", field(Sos(companion = true), 4, received))
+		assertEquals("SOS/angekommen", field(Sos(own = true, isReceived = true), 4, received))
+		assertEquals("SOS/Alex · 900 m", field(Sos(own = true, companion = true), 4, received))
+		assertEquals("fehlt/Alex · 4 min", field(Sos(companion = true, isDismissed = true), 4, received))
+		assertEquals("SOS/Alex · läuft noch", field(Sos(companion = true, isDismissed = true), null, received))
+		assertEquals("Tanken/Alex · vor 1 min", field(messages = received))
+		assertEquals("OK/wird gesendet", field(messages = sent))
+		assertEquals("900 m/Alex", field())
+	}
 	@Test
 	fun `warns once when the riders lose each other`() {
 		val guard = DistanceGuard()

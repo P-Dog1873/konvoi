@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+	SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical"
+		android:padding="16dp">
+
+		<TextView
+			android:id="@+id/overview_headline"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginBottom="8dp"
+			android:accessibilityLiveRegion="polite"
+			android:textAppearance="?android:textAppearanceLarge" />
+
+		<TextView
+			android:id="@+id/overview_companion"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginBottom="8dp"
+			android:textAppearance="?android:textAppearanceMedium"
+			android:textColor="?android:textColorPrimary" />
+
+		<Button
+			android:id="@+id/overview_dismiss"
+			style="@style/OverviewButton"
+			android:layout_width="match_parent"
+			android:layout_height="72dp"
+			android:text="@string/sos_dismiss"
+			android:visibility="gone" />
+
+		<Button
+			android:id="@+id/overview_route"
+			style="@style/OverviewButton"
+			android:layout_width="match_parent"
+			android:layout_height="64dp"
+			android:visibility="gone" />
+
+		<Button
+			android:id="@+id/overview_read"
+			style="@style/OverviewButton"
+			android:layout_width="match_parent"
+			android:layout_height="64dp"
+			android:text="@string/message_read"
+			android:visibility="gone" />
+
+		<Button
+			android:id="@+id/overview_reset"
+			style="@style/OverviewButton"
+			android:layout_width="match_parent"
+			android:layout_height="64dp"
+			android:text="@string/message_reset"
+			android:visibility="gone" />
+
+		<Button
+			android:id="@+id/overview_end"
+			style="@style/OverviewButton"
+			android:layout_width="match_parent"
+			android:layout_height="72dp"
+			android:text="@string/sos_end"
+			android:visibility="gone" />
+
+		<TextView
+			android:id="@+id/overview_note"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginVertical="8dp"
+			android:text="@string/sos_note"
+			android:textColor="?android:textColorSecondary"
+			android:visibility="gone" />
+
+		<LinearLayout
+			android:id="@+id/overview_messages"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical">
+
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:baselineAligned="false"
+				android:orientation="horizontal">
+
+				<Button
+					android:id="@+id/overview_fuel"
+					style="@style/OverviewButton"
+					android:layout_width="0dp"
+					android:layout_height="72dp"
+					android:layout_weight="1" />
+
+				<Button
+					android:id="@+id/overview_break"
+					style="@style/OverviewButton"
+					android:layout_width="0dp"
+					android:layout_height="72dp"
+					android:layout_weight="1" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:baselineAligned="false"
+				android:orientation="horizontal">
+
+				<Button
+					android:id="@+id/overview_wait"
+					style="@style/OverviewButton"
+					android:layout_width="0dp"
+					android:layout_height="72dp"
+					android:layout_weight="1" />
+
+				<Button
+					android:id="@+id/overview_go"
+					style="@style/OverviewButton"
+					android:layout_width="0dp"
+					android:layout_height="72dp"
+					android:layout_weight="1" />
+			</LinearLayout>
+
+			<LinearLayout
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:baselineAligned="false"
+				android:orientation="horizontal">
+
+				<Button
+					android:id="@+id/overview_ok"
+					style="@style/OverviewButton"
+					android:layout_width="0dp"
+					android:layout_height="72dp"
+					android:layout_weight="1" />
+
+				<io.github.p_dog1873.konvoi.HoldButton
+					android:id="@+id/overview_sos"
+					android:layout_width="0dp"
+					android:layout_height="72dp"
+					android:layout_weight="1" />
+			</LinearLayout>
+		</LinearLayout>
+
+		<Button
+			android:id="@+id/overview_close"
+			android:layout_width="match_parent"
+			android:layout_height="56dp"
+			android:text="@string/sos_close" />
+	</LinearLayout>
+</ScrollView>

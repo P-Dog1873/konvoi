@@ -45,7 +45,9 @@ class Scene(
 	/** Minutes without contact, null as long as everything is fine. */
 	val lostMinutes: Int? = null,
 	val look: Look = Look()
-)
+) {
+	val topic: Topic = Topic.of(sos, lostMinutes, messages, now)
+}
 
 /** What OsmAnd tells about itself. Values are null if OsmAnd does not share them. */
 class Surroundings(
@@ -289,6 +291,12 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 			CompanionWidget.MESSAGE -> PinImages.message(context)
 			CompanionWidget.BATTERY -> PinImages.battery(context)
 			CompanionWidget.SOS -> PinImages.sos(context, scene.sos, scene.isBright)
+			CompanionWidget.OVERVIEW -> when (scene.topic) {
+				Topic.SOS, Topic.SOS_RUNNING -> PinImages.sos(context, scene.sos, scene.isBright)
+				Topic.LOST -> PinImages.lost(context)
+				Topic.RECEIVED, Topic.SENT -> PinImages.message(context)
+				Topic.NONE -> PinImages.pointer(context, directionToCompanion(scene))
+			}
 		}
 		val drawn = "$content|$image"
 		val previous = drawnWidgets[widget]
@@ -298,6 +306,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		val target = when (widget) {
 			CompanionWidget.SOS -> SosActivity::class.java
 			CompanionWidget.MESSAGE -> MessageActivity::class.java
+			CompanionWidget.OVERVIEW -> OverviewActivity::class.java
 			else -> MainActivity::class.java
 		}
 		val open = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)

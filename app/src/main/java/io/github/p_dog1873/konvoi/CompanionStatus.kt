@@ -18,6 +18,9 @@ object CompanionStatus {
 	var sos = Sos()
 	var messages = MessageState()
 
+	/** Minutes without contact, null as long as everything is fine. */
+	var lostMinutes: Int? = null
+
 	/** Last known place of the companion. */
 	var place: Position? = null
 

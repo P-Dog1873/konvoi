@@ -4,12 +4,10 @@
 package io.github.p_dog1873.konvoi
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
-import android.widget.Toast
 
 /**
  * Lies over the map after a tap on the SOS field, because OsmAnd keeps long presses on its fields
@@ -53,18 +51,6 @@ class SosActivity : Activity() {
 	private fun setSos(isOn: Boolean) {
 		if (CompanionStatus.isRunning) {
 			CompanionService.setSos(this, isOn)
-		}
-	}
-
-	private fun rideToCompanion() {
-		val preferences = Preferences(this)
-		val place = CompanionStatus.place ?: return
-		val target = OsmAndMap.targetPackage(this, preferences.osmandPackage) ?: return
-		try {
-			startActivity(OsmAndMap.routeTo(target, place, CompanionStatus.companionName, CompanionStatus.profile))
-			finish()
-		} catch (e: ActivityNotFoundException) {
-			Toast.makeText(this, R.string.sos_route_failed, Toast.LENGTH_LONG).show()
 		}
 	}
 

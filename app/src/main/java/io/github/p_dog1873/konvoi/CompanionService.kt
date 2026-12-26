@@ -78,6 +78,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			ACTION_SOS_OFF -> if (link == null) stopSelf() else changeSos(sos.ended())
 			ACTION_SOS_DISMISS -> if (link == null) stopSelf() else changeSos(sos.dismissed())
 			ACTION_MUTE -> if (link == null) stopSelf() else notifications().cancel(ALARM)
+			ACTION_READ -> if (link == null) stopSelf() else markRead()
 			ACTION_MESSAGE -> if (link == null) stopSelf() else sendMessage(intent.getIntExtra(EXTRA_CODE, 0))
 			else -> if (link == null) begin()
 		}
@@ -189,6 +190,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		CompanionStatus.sos = Sos()
 		CompanionStatus.place = null
 		CompanionStatus.messages = MessageState()
+		CompanionStatus.lostMinutes = null
 		CompanionStatus.isLocked = false
 		CompanionStatus.osmand = ""
 		CompanionStatus.link = ""
@@ -272,6 +274,13 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		}
 		CompanionStatus.messages = messages.state
 		spreadNews()
+	}
+
+	private fun markRead() {
+		messages.markRead()
+		notifications().cancel(MESSAGE)
+		CompanionStatus.messages = messages.state
+		requestUpdate()
 	}
 
 	private fun changeSos(new: Sos) {
@@ -483,6 +492,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		}
 		CompanionStatus.isLocked = state == OsmAndMap.State.LOCKED
 		CompanionStatus.companion = describe(scene)
+		CompanionStatus.lostMinutes = scene.lostMinutes
 		CompanionStatus.notifyChanged()
 		updateNotification()
 	}
@@ -619,6 +629,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val ACTION_SOS_OFF = "io.github.p_dog1873.konvoi.SOS_OFF"
 		private const val ACTION_SOS_DISMISS = "io.github.p_dog1873.konvoi.SOS_DISMISS"
 		private const val ACTION_MUTE = "io.github.p_dog1873.konvoi.MUTE"
+		private const val ACTION_READ = "io.github.p_dog1873.konvoi.READ"
 		private const val ACTION_MESSAGE = "io.github.p_dog1873.konvoi.MESSAGE"
 		private const val EXTRA_CODE = "code"
 		private const val CHANNEL = "ride"
@@ -664,6 +675,9 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		fun dismissAlarm(context: Context) = send(context, ACTION_SOS_DISMISS)
 
 		fun muteAlarm(context: Context) = send(context, ACTION_MUTE)
+
+		/** Takes the last message of the companion out of the overview on this phone. */
+		fun markRead(context: Context) = send(context, ACTION_READ)
 
 		/** Without a [message] the fields for messages are emptied on both phones. */
 		fun sendMessage(context: Context, message: QuickMessage?) = send(context, ACTION_MESSAGE, message?.code ?: 0)

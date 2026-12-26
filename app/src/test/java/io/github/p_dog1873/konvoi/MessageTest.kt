@@ -92,6 +92,30 @@ class MessageTest {
 	}
 
 	@Test
+	fun `overview leaves out what was read or answered`() {
+		fun shown(now: Long) = CompanionWidget.OVERVIEW
+			.content(Scene("Alex", null, emptyMap(), null, null, now, messages = rider.state), null, texts).run { "$value/$note" }
+		val start = 1_000_000_000L
+		father.send(QuickMessage.BREAK, start)
+		rider.onReport(report(father, start), start)
+		assertEquals("Pause/Alex · jetzt", shown(start))
+		rider.markRead()
+		assertEquals("–/wartet", shown(start))
+		rider.onReport(report(father, start + 1_000), start + 1_000) // repeated, but not new
+		assertEquals("–/wartet", shown(start + 1_000))
+
+		father.onReport(report(rider, start + 2_000), start + 2_000)
+		father.send(QuickMessage.FUEL, start + 3_000)
+		rider.onReport(report(father, start + 3_000), start + 3_000)
+		assertEquals("Tanken/Alex · jetzt", shown(start + 3_000))
+		rider.send(QuickMessage.OK, start + 4_000)
+		assertEquals("OK/wird gesendet", shown(start + 5_000))
+		father.onReport(report(rider, start + 6_000), start + 6_000)
+		rider.onReport(report(father, start + 7_000), start + 7_000)
+		assertEquals("OK/angekommen", shown(start + 8_000))
+		assertEquals("–/wartet", shown(start + 120_000))
+	}
+	@Test
 	fun `both ways together report through one listener`() {
 		class Way : CompanionLink {
 			var listener: CompanionLink.Listener? = null
