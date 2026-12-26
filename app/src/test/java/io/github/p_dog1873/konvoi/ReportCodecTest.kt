@@ -124,6 +124,22 @@ class ReportCodecTest {
 		assertNull(father.decode(rider.encode(Report(position), 1, now), now)!!.report.look) // nothing new
 	}
 
+	/** Recorded with 0.9-beta2, so riders with the public versions still understand this one. */
+	@Test
+	fun `packets are the same as those of 0_9`() {
+		val codec = ReportCodec(key, 0x01020304)
+		val full = Report(
+			Position(48.137154, -11.576124, 23.4f, 271.5f, now - 7_000), Arrival(4_210, DestinationMark(12, 250)),
+			sos = true, hasSeenSos = true, message = 0x23, seenMessage = 0x31, battery = 63, sosNumber = 5,
+			name = "Alex", knowsName = true, look = Look(PinColor.TEAL, PinSymbol.HELMET)
+		)
+		val old = Report(Position(-33.9, 151.2, 0f, null, now - 600_000), isLeaving = true)
+		fun hex(packet: ByteArray) = packet.joinToString("") { "%02x".format(it) }
+		assertEquals(FULL_PACKET, hex(codec.encode(full, 1_797_999_999, now)))
+		assertEquals(LEAVING_PACKET, hex(codec.encode(old, 1_798_000_000, now)))
+		assertEquals("714f19029722c7ce079b14df24552ae0", InternetLink.topicOf(key))
+	}
+
 	@Test
 	fun `version 0_7 leaves out the look`() {
 		for (color in PinColor.entries) for (symbol in PinSymbol.entries) {
@@ -169,6 +185,8 @@ class ReportCodecTest {
 	}
 
 	private companion object {
+		const val FULL_PACKET = "4d010203046b2b4d7f6927c3ac35592c207c38c3d6ebc620160dfa4838e1f6ee9eaa06cb0b12da973b654e8e6e"
+		const val LEAVING_PACKET = "4d010203046b2b4d800a558b94a7ca2bf380449bd71905bab3f39aa09c677d44f037ece092593c38"
 		const val OLD_PACKET = "4d11223344000000078e49da42c70f12ff41f5d771d6d0c0f84a7caa4e26c8b9c0432acc54"
 	}
 }

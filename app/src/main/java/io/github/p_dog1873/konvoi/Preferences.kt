@@ -120,6 +120,24 @@ class Preferences(context: Context) {
 			editor.apply()
 		}
 
+	/** The group this phone rides with, null if there is none. Survives a change of the password. */
+	val storedRoom: StoredRoom?
+		get() {
+			val room = store.getString("room", null)?.let { RoomCodec.unpackRoom(Base64.decode(it, Base64.NO_WRAP)) }
+			val key = store.getString("room_key", null)?.let { Base64.decode(it, Base64.NO_WRAP) }
+			val number = store.getInt("room_number", -1)
+			return if (room == null || key == null || number !in room.members.indices) null else StoredRoom(room, number, key)
+		}
+
+	/** On disk when it returns. */
+	fun storeRoom(room: StoredRoom) {
+		val editor = store.edit()
+			.putString("room", Base64.encodeToString(RoomCodec.pack(room.room), Base64.NO_WRAP))
+			.putString("room_key", Base64.encodeToString(room.key, Base64.NO_WRAP))
+			.putInt("room_number", room.ownNumber)
+		check(editor.commit()) { "Room not stored" }
+	}
+
 	/** Random number that tells the packets of this phone from those of the other one. */
 	val senderId: Int
 		get() {

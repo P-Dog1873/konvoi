@@ -1,0 +1,102 @@
+// SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+package io.github.p_dog1873.konvoi
+
+import java.nio.ByteBuffer
+
+/**
+ * Packs the reports of a group. Everybody hears the same packet, so it tells every other rider
+ * separately what has arrived from them.
+ *
+ * Layout: kind with the number of the sender (1), room (4), stamp (4), encrypted: [RideFields] (16),
+ * message (1), battery (1), calls for help seen from the others (4 bits each), messages seen from the
+ * others (1 byte each), then the authentication tag (12). What comes behind that is ignored, so a
+ * later version may add news it passes on from others.
+ * Name and look are known from the [Room]. A rider must never use a stamp twice in the same room.
+ */
+class GroupCodec(key: ByteArray, private val roomId: Int, private val ownNumber: Int) {
+
+	/**
+	 * What one rider has got from another one.
+	 *
+	 * @property message last message, 0 for none
+	 * @property call number of the call for help that is going on, null without one
+	 * @property hasLeft the end of the ride
+	 */
+	data class Seen(val message: Int = 0, val call: Int? = null, val hasLeft: Boolean = false)
+
+	/**
+	 * @property number place of the sender in the room
+	 * @property seen what the sender has got from this phone
+	 */
+	class Received(val number: Int, val stamp: Int, val report: Report, val seen: Seen)
+
+	private val cipher = PacketCipher(key)
+
+	/** [seen] has the numbers of the riders, those without news may be missing. */
+	fun encode(report: Report, seen: Map<Int, Seen>, stamp: Int, now: Long): ByteArray {
+		val plain = ByteBuffer.allocate(PLAIN_SIZE)
+		RideFields.write(plain, report, if (report.isLeaving) FLAG_LEAVING else 0, now)
+		plain.put(report.message.toByte())
+		plain.put((report.battery ?: NO_BATTERY).toByte())
+		val others = (0 until Room.MAX_SIZE).filter { it != ownNumber }.map { seen[it] ?: Seen() }
+		others.chunked(2) { (first, second) -> plain.put((mark(first) shl 4 or mark(second)).toByte()) }
+		others.forEach { plain.put(it.message.toByte()) }
+		return cipher.seal(PacketCipher.head((KIND + ownNumber).toByte(), roomId, stamp), plain.array())
+	}
+
+	/** Returns null for own packets, damaged ones and those of another room. */
+	fun decode(packet: ByteArray, now: Long): Received? {
+		if (packet.size < PACKET_SIZE) {
+			return null
+		}
+		val head = ByteBuffer.wrap(packet)
+		val number = head.get() - KIND
+		if (number !in 0 until Room.MAX_SIZE || number == ownNumber || head.getInt() != roomId) {
+			return null
+		}
+		val stamp = head.getInt()
+		val plain = cipher.open(packet) ?: return null
+		val ride = RideFields.read(plain, now) ?: return null
+		val message = plain.unsignedByte()
+		val battery = plain.unsignedByte()
+		val marks = ByteArray(OTHERS / 2).also { plain.get(it) }
+		val messages = ByteArray(OTHERS).also { plain.get(it) }
+		val place = if (ownNumber < number) ownNumber else ownNumber - 1 // the sender left out themselves
+		val mark = marks[place / 2].toInt() shr (if (place % 2 == 0) 4 else 0) and 15
+		val seen = Seen(
+			messages[place].toInt() and 0xFF,
+			if (mark >= CALL) mark - CALL else null,
+			mark == LEFT
+		)
+		val report = Report(
+			ride.position, ride.arrival,
+			sos = ride.sos,
+			hasSeenSos = seen.call != null,
+			message = message,
+			seenMessage = seen.message,
+			battery = battery.takeIf { it <= 100 },
+			sosNumber = ride.sosNumber,
+			isLeaving = ride.flags and FLAG_LEAVING != 0
+		)
+		return Received(number, stamp, report, seen)
+	}
+
+	private fun mark(seen: Seen): Int = when {
+		seen.call != null -> CALL + seen.call
+		seen.hasLeft -> LEFT
+		else -> 0
+	}
+
+	companion object {
+		private const val KIND = 0x50 // plus the number of the sender
+		private const val OTHERS = Room.MAX_SIZE - 1
+		private const val PLAIN_SIZE = RideFields.SIZE + 2 + OTHERS / 2 + OTHERS
+		const val PACKET_SIZE = PacketCipher.HEAD_SIZE + PLAIN_SIZE + PacketCipher.TAG_SIZE
+		private const val FLAG_LEAVING = RideFields.OWN_FLAG_1
+		private const val NO_BATTERY = 255
+		private const val LEFT = 1
+		private const val CALL = 8 // plus its number
+	}
+}

@@ -29,13 +29,15 @@ All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
 |---|---|
 | `CompanionService` | keeps the ride running and brings everything together |
 | `Rider` | what is known about the other rider |
-| `InternetLink`, `HeltecLink`, `CombinedLink`, `SimulatedLink` | ways to the other phone |
+| `InternetLink`, `InternetServers`, `HeltecLink`, `CombinedLink`, `SimulatedLink` | ways to the other phone |
 | `Report`, `ReportCodec` | what is sent and how it is packed and encrypted |
+| `Room`, `RoomTalk`, `RoomCodec` | how a group gathers before the ride |
+| `GroupCodec` | what riders of a group send, not used on a ride yet |
 | `SendPlan`, `LoraSettings` | when something may be sent |
 | `OsmAndMap`, `CompanionWidget`, `PinImages` | everything shown in OsmAnd |
 | `Look`, `PinPainter`, `LookPicker` | symbol and color of a rider |
 | `Texts`, `Units`, `res/values*/strings.xml` | words, languages and units |
-| `MainActivity`, `SosActivity`, `MessageActivity` | the screens |
+| `MainActivity`, `RoomActivity`, `SosActivity`, `MessageActivity` | the screens |
 
 `osmand-api` is a copy from OsmAnd. Please do not change it.
 

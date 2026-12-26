@@ -67,6 +67,7 @@ class MainActivity : Activity() {
 				showSettings()
 			}
 		}
+		findViewById<Button>(R.id.room).setOnClickListener { openRoom() }
 		findViewById<Button>(R.id.more).setOnClickListener {
 			val more = findViewById<View>(R.id.more_settings)
 			showIf(more, more.visibility != View.VISIBLE)
@@ -274,6 +275,7 @@ class MainActivity : Activity() {
 		findViewById<LookPicker>(R.id.look).show(preferences.ownLook, preferences.ownName)
 		showIf(findViewById(R.id.heltec_settings), type.usesHeltec)
 		showIf(findViewById(R.id.password_settings), type != LinkType.SIMULATION)
+		showIf(findViewById(R.id.room_settings), type.usesInternet)
 		val heltec = preferences.heltecName
 		findViewById<TextView>(R.id.heltec_state).text =
 			if (heltec == null) getString(R.string.heltec_none) else getString(R.string.heltec_selected, heltec)
@@ -332,6 +334,20 @@ class MainActivity : Activity() {
 				}
 			}
 			requestOrRun(wanted, REQUEST_START)
+		}
+	}
+
+	private fun openRoom() {
+		if (findViewById<EditText>(R.id.password).text.isNotEmpty()) {
+			savePassword { openRoom() } // typed, but not saved yet
+		} else if (preferences.ownName.isEmpty()) {
+			toast(R.string.need_name)
+		} else if (preferences.key == null) {
+			toast(R.string.need_password)
+		} else if (preferences.hasWrongServer) {
+			toast(R.string.server_wrong)
+		} else {
+			startActivity(Intent(this, RoomActivity::class.java))
 		}
 	}
 

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+	SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent"
+	android:fillViewport="true">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical"
+		android:paddingHorizontal="20dp"
+		android:paddingTop="16dp"
+		android:paddingBottom="32dp">
+
+		<TextView
+			android:id="@+id/room_note"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginBottom="16dp"
+			android:text="@string/room_note"
+			android:textColor="?android:textColorPrimary" />
+
+		<TextView
+			android:id="@+id/room_state"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginBottom="8dp"
+			android:accessibilityLiveRegion="polite"
+			android:textAppearance="?android:textAppearanceMedium"
+			android:textColor="?android:textColorPrimary" />
+
+		<TextView
+			android:id="@+id/room_problem"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginBottom="8dp"
+			android:accessibilityLiveRegion="polite"
+			android:textColor="?android:colorAccent"
+			android:textStyle="bold" />
+
+		<TextView
+			android:id="@+id/room_stored"
+			style="@style/Section"
+			android:text="@string/room_stored" />
+
+		<LinearLayout
+			android:id="@+id/room_members"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical" />
+
+		<Button
+			android:id="@+id/room_open"
+			android:layout_width="match_parent"
+			android:layout_height="64dp"
+			android:layout_marginTop="16dp"
+			android:text="@string/room_open" />
+
+		<Button
+			android:id="@+id/room_join"
+			android:layout_width="match_parent"
+			android:layout_height="64dp"
+			android:text="@string/room_join" />
+
+		<Button
+			android:id="@+id/room_close"
+			android:layout_width="match_parent"
+			android:layout_height="64dp"
+			android:layout_marginTop="16dp"
+			android:text="@string/room_close" />
+
+		<Button
+			android:id="@+id/room_end"
+			android:layout_width="match_parent"
+			android:layout_height="64dp" />
+
+		<TextView
+			android:id="@+id/room_check"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="16dp"
+			android:textColor="?android:textColorPrimary" />
+
+		<TextView
+			android:id="@+id/room_link"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="8dp"
+			android:textColor="?android:textColorSecondary" />
+	</LinearLayout>
+</ScrollView>
