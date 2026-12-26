@@ -329,7 +329,7 @@ class MainActivity : Activity() {
 
 	private fun showSettings() {
 		val type = preferences.linkType
-		findViewById<LookPicker>(R.id.look).show(preferences.ownLook)
+		findViewById<LookPicker>(R.id.look).show(preferences.ownLook, preferences.ownName)
 		showIf(findViewById(R.id.heltec_settings), type.usesHeltec)
 		showChangedBoard()
 		showIf(findViewById(R.id.simulation_settings), type == LinkType.SIMULATION)

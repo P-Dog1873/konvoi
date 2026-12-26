@@ -206,9 +206,9 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		val isStale = age >= scene.staleAge && !scene.sos.isAlarm // a grey pin would hide the call
 		val distance = scene.own?.distanceTo(position)
 
-		val direction = MapDirections(surroundings.rotation, scene.ownBearing).ridingDirection(position.bearing)
+		val direction = directions(scene).ridingDirection(position.bearing)
 		val image = if (scene.sos.isAlarm) PinImages.sosPin(context, scene.isBright)
-		else PinImages.pin(context, scene.look, direction)
+		else PinImages.pin(context, scene.look, scene.name, direction)
 		val caption = listOfNotNull(
 			if (scene.sos.isAlarm) "SOS" else null, scene.name, messageText(scene), distance?.let { texts.distance(it) },
 			if (age >= scene.staleAge) texts.age(age) else null
@@ -329,8 +329,10 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	private fun directionToCompanion(scene: Scene): Float? {
 		val position = scene.companion?.position
 		return if (position == null || scene.own == null) null
-		else MapDirections(surroundings.rotation, scene.ownBearing).directionTo(scene.own, position)
+		else directions(scene).directionTo(scene.own, position)
 	}
+
+	private fun directions(scene: Scene) = MapDirections(surroundings.rotation, scene.ownBearing, scene.own?.bearing != null)
 
 	private fun putLayer(osmand: IOsmAndAidlInterface, layer: AMapLayer, isNew: Boolean): Boolean =
 		!isNew && osmand.updateMapLayer(UpdateMapLayerParams(layer)) || osmand.addMapLayer(AddMapLayerParams(layer))

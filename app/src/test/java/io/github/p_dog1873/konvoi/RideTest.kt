@@ -68,19 +68,28 @@ class RideTest {
 	@Test
 	fun `arrows follow the rotation of the map`() {
 		val east = start.movedBy(1_000.0, 90.0)
-		val northUp = MapDirections(0, 200f)
+		val northUp = MapDirections(0, 200f, true)
 		assertEquals(271f, northUp.ridingDirection(271f)!!, 0.01f)
 		assertEquals(90f, northUp.directionTo(start, east)!!, 0.1f)
 		// riding west with the map turned that way, east is behind
-		val turned = MapDirections(1, 270f)
+		val turned = MapDirections(1, 270f, true)
 		assertEquals(1f, turned.ridingDirection(271f)!!, 0.01f)
 		assertEquals(180f, turned.directionTo(start, east)!!, 0.1f)
 		// never moved yet or turned by hand
-		assertNull(MapDirections(1, null).ridingDirection(271f))
-		assertNull(MapDirections(1, null).directionTo(start, east))
-		assertNull(MapDirections(3, 270f).ridingDirection(271f))
-		assertEquals(180f, MapDirections(null, 270f).directionTo(start, east)!!, 0.1f)
+		assertNull(MapDirections(1, null, true).ridingDirection(271f))
+		assertNull(MapDirections(1, null, true).directionTo(start, east))
+		assertNull(MapDirections(3, 270f, true).ridingDirection(271f))
+		assertEquals(180f, MapDirections(null, 270f, true).directionTo(start, east)!!, 0.1f)
 		assertNull(northUp.ridingDirection(null))
+	}
+
+	/** At home the arrows were off by 90 degrees, because OsmAnd had turned the map another way. */
+	@Test
+	fun `no guessed arrows while standing`() {
+		assertNull(MapDirections(1, 270f, false).ridingDirection(271f))
+		assertEquals(271f, MapDirections(0, 270f, false).ridingDirection(271f)!!, 0.01f) // north up is always sure
+		// waiting at a light the rider still looks the same way
+		assertEquals(180f, MapDirections(1, 270f, false).directionTo(start, start.movedBy(1_000.0, 90.0))!!, 0.1f)
 	}
 
 	@Test

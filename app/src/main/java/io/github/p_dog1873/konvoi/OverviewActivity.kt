@@ -125,9 +125,9 @@ class OverviewActivity : Activity() {
 		val texts = Texts(this)
 		val density = resources.displayMetrics.density
 		val list = findViewById<LinearLayout>(R.id.overview_riders)
-		list.showEntries(riders.map { it.number to it.look }) { (number, look) ->
+		list.showEntries(riders.map { Triple(it.number, it.look, it.name) }) { (number, look, name) ->
 			TextView(this, null, 0, R.style.RoomMember).apply {
-				val picture = PinPainter.round(look, PICTURE_DIRECTION, (PICTURE * density).toInt())
+				val picture = PinPainter.round(look, name, PICTURE_DIRECTION, (PICTURE * density).toInt())
 				setCompoundDrawablesRelativeWithIntrinsicBounds(BitmapDrawable(resources, picture), null, null, null)
 				setOnClickListener { find(number)?.let { show(it) } }
 			}

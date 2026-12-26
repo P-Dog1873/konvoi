@@ -9,6 +9,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
+import android.graphics.Typeface
 
 /** Draws riders the way they look on the map. OsmAnd cuts a circle out of the picture. */
 object PinPainter {
@@ -17,7 +18,7 @@ object PinPainter {
 	private const val EDGE = 62f
 
 	/** Without a [direction] in degrees clockwise from the top it is unknown or the rider stands still. */
-	fun draw(look: Look, direction: Float?, size: Int): Bitmap {
+	fun draw(look: Look, letter: Int, direction: Float?, size: Int): Bitmap {
 		val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
 		val canvas = Canvas(bitmap)
 		canvas.drawColor(look.color.background)
@@ -31,13 +32,14 @@ object PinPainter {
 			PinSymbol.SUN -> drawSun(canvas, paint)
 			PinSymbol.MOON -> drawMoon(canvas, paint)
 			PinSymbol.HELMET -> drawHelmet(canvas, paint, look.color.background)
+			PinSymbol.LETTER -> drawLetter(canvas, letter, paint)
 		}
 		return bitmap
 	}
 
 	/** Round like on the map. */
-	fun round(look: Look, direction: Float?, size: Int): Bitmap {
-		val square = draw(look, direction, size)
+	fun round(look: Look, name: String, direction: Float?, size: Int): Bitmap {
+		val square = draw(look, look.letter(name), direction, size)
 		val round = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
 		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
 		Canvas(round).drawCircle(size / 2f, size / 2f, size / 2f, paint)
@@ -140,5 +142,17 @@ object PinPainter {
 			close()
 		}
 		canvas.drawPath(visor, Paint(paint).apply { color = background })
+	}
+
+	/** Only a dot as long as there is no name. */
+	private fun drawLetter(canvas: Canvas, letter: Int, paint: Paint) {
+		if (letter == 0) {
+			canvas.drawCircle(0f, 0f, 9f, paint)
+			return
+		}
+		paint.textSize = 30f
+		paint.textAlign = Paint.Align.CENTER
+		paint.typeface = Typeface.DEFAULT_BOLD
+		canvas.drawText(String(Character.toChars(letter)), 0f, -(paint.ascent() + paint.descent()) / 2, paint)
 	}
 }

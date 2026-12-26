@@ -100,8 +100,8 @@ class ReportCodecTest {
 			assertEquals(look, received.look)
 			assertEquals("Alex", received.name)
 		}
-		assertEquals(25, PinColor.entries.size * PinSymbol.entries.size)
-		for (code in listOf(-1, 0, 26, 31)) {
+		assertEquals(30, PinColor.entries.size * PinSymbol.entries.size)
+		for (code in listOf(-1, 0, 31, 32)) {
 			assertNull(Look.of(code))
 		}
 	}
@@ -115,9 +115,20 @@ class ReportCodecTest {
 			assertEquals(code, look.code)
 		}
 		assertEquals(Look(PinColor.TEAL, PinSymbol.HELMET), Look.of(11))
+		assertEquals(Look(PinColor.VIOLET, PinSymbol.LETTER), Look.of(8))
 		assertEquals(1, Look().code)
 		val codes = PinColor.entries.flatMap { color -> PinSymbol.entries.map { Look(color, it).code } }
-		assertEquals((1..25).toList(), codes.sorted())
+		assertEquals((1..30).toList(), codes.sorted())
+	}
+
+	@Test
+	fun `letter comes from the name`() {
+		val look = Look(symbol = PinSymbol.LETTER)
+		assertEquals('R'.code, look.letter(" robert"))
+		assertEquals('\u00c4'.code, look.letter("\u00e4nne"))
+		assertEquals(0x1F3CD, look.letter("\uD83C\uDFCD Alex"))
+		assertEquals(0, look.letter(" "))
+		assertEquals(0, Look().letter("Robert"))
 	}
 
 	@Test

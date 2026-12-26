@@ -25,7 +25,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 
 - Position des anderen live auf der OsmAnd-Karte, auf Wunsch mit seiner Spur der letzten Minuten
 - Zu zweit oder als Gruppe bis fünf Leute (Beta), auch ganz ohne Netz
-- Eigenes Symbol und eigene Farbe: So, wie du es einstellst, sieht dich der andere auf seiner Karte
+- Eigenes Symbol (auch dein Anfangsbuchstabe) und eigene Farbe: So, wie du es einstellst, sieht dich der andere auf seiner Karte
 - Verbindung übers Internet, per Funk oder beides gleichzeitig
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
 - Übersicht in einem einzigen Widget (Beta): zeigt immer das Wichtigste, also SOS, fehlenden Kontakt, neue Nachricht oder die Entfernung. Antippen öffnet große Knöpfe für Nachrichten und SOS und einen, der die Karte zum anderen springen lässt

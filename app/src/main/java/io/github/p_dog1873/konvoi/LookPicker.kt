@@ -19,6 +19,7 @@ class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(con
 
 	private val density = resources.displayMetrics.density
 	private var look = Look()
+	private var name = ""
 	private val symbols = PinSymbol.entries.associateWith { symbol ->
 		Tile(context, context.getString(symbol.title)) { pick(look.copy(symbol = symbol)) }
 	}
@@ -32,22 +33,24 @@ class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(con
 		addRow(colors.values)
 	}
 
-	fun show(look: Look) {
+	/** @param name of this rider, for the letter */
+	fun show(look: Look, name: String) {
 		this.look = look
+		this.name = name
 		symbols.forEach { (symbol, tile) -> tile.show(Look(PinColor.BLACK, symbol), symbol == look.symbol) }
 		colors.forEach { (color, tile) -> tile.show(look.copy(color = color), color == look.color) }
 	}
 
 	private fun pick(look: Look) {
-		show(look)
+		show(look, name)
 		onPicked(look)
 	}
 
 	private fun addRow(tiles: Collection<Tile>) {
 		val row = LinearLayout(context)
-		val size = (TILE * density).toInt()
+		row.weightSum = PinSymbol.entries.size.toFloat() // the longer row, so the tiles are the same size in both
 		for (tile in tiles) {
-			row.addView(tile, LayoutParams(size, size).apply { marginEnd = (GAP * density).toInt() })
+			row.addView(tile, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = (GAP * density).toInt() })
 		}
 		addView(row, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply { topMargin = (GAP * density).toInt() })
 	}
@@ -72,29 +75,37 @@ class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(con
 		fun show(look: Look, isChosen: Boolean) {
 			isSelected = isChosen
 			val size = ((TILE - 2 * INSET) * density).toInt()
-			val bitmap = PinPainter.draw(look, DIRECTION, size)
+			val bitmap = PinPainter.draw(look, look.letter(name), DIRECTION, size)
 			picture.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
 			invalidate()
+		}
+
+		/** Shrinks on narrow screens. */
+		override fun onMeasure(widthSpec: Int, heightSpec: Int) {
+			val size = minOf(MeasureSpec.getSize(widthSpec), (TILE * density).toInt())
+			setMeasuredDimension(size, size)
 		}
 
 		override fun onDraw(canvas: Canvas) {
 			val center = width / 2f
 			val inset = INSET * density
 			val radius = center - inset
+			val full = (TILE / 2f - INSET) * density
 			if (isSelected) {
 				canvas.drawCircle(center, center, center - ring.strokeWidth / 2, ring)
 			}
 			canvas.drawCircle(center, center, radius + RIM * density, rim)
 			canvas.save()
 			canvas.translate(inset, inset)
-			canvas.drawCircle(radius, radius, radius, picture)
+			canvas.scale(radius / full, radius / full)
+			canvas.drawCircle(full, full, full, picture)
 			canvas.restore()
 		}
 	}
 
 	private companion object {
 		const val TILE = 60
-		const val GAP = 8
+		const val GAP = 4
 		const val INSET = 7
 		const val RING = 3
 		const val RIM = 1.5f

@@ -68,10 +68,11 @@ class PinImages : ContentProvider() {
 	private fun drawPin(kind: String, step: Int): Bitmap? {
 		val parts = kind.split('-')
 		val look = parts.getOrNull(1)?.toIntOrNull()?.let { Look.of(it) }
-		if (parts.size != 2 || parts[0] != PIN || look == null) {
+		val letter = parts.getOrNull(2)?.toIntOrNull()?.takeIf { Character.isValidCodePoint(it) }
+		if (parts.size != 3 || parts[0] != PIN || look == null || letter == null) {
 			return null
 		}
-		return PinPainter.draw(look, if (step == NO_DIRECTION) null else degrees(step), SIZE)
+		return PinPainter.draw(look, letter, if (step == NO_DIRECTION) null else degrees(step), SIZE)
 	}
 
 	/** Returns null if [kind] does not come from [pointer]. The edge keeps dark colors visible at night. */
@@ -231,7 +232,7 @@ class PinImages : ContentProvider() {
 		private const val GREY = 0xFF8A8A8A.toInt()
 
 		// a new number whenever the drawing changes, because the images are cached by name
-		private const val PIN = "pin4"
+		private const val PIN = "pin5"
 		private const val POINTER = "pointer3"
 		private const val SPEED = "speed1"
 		private const val FLAG = "flag1"
@@ -249,9 +250,9 @@ class PinImages : ContentProvider() {
 		private const val STEPS = 16
 		private const val NO_DIRECTION = -1
 
-		/** Pin on the map for a rider heading in [direction] in degrees clockwise from the top of the screen. */
-		fun pin(context: Context, look: Look, direction: Float?): String =
-			address(context, "$PIN-${look.code}", direction)
+		/** Pin on the map for the rider [name] heading in [direction] in degrees clockwise from the top of the screen. */
+		fun pin(context: Context, look: Look, name: String, direction: Float?): String =
+			address(context, "$PIN-${look.code}-${look.letter(name)}", direction)
 
 		/** Arrow without background for the widget, in the color the companion has on the map. */
 		fun pointer(context: Context, look: Look, direction: Float?): String =

@@ -25,7 +25,7 @@ Konvoi is meant to keep that from happening again: you see where the other rider
 
 - Shows the other rider live on the OsmAnd map, with their trail of the last minutes if you like
 - Works for two riders or a group of up to five (beta), even without any network
-- Lets you choose your own symbol and color, which is how the other rider sees you on their map
+- Lets you choose your own symbol (your first letter, for example) and color, which is how the other rider sees you on their map
 - Connects over the internet, by radio, or both at once
 - Adds widgets to OsmAnd, for example the other rider's distance and direction, speed and battery level
 - Puts everything into a single overview widget (beta): it always shows what matters most, which is an SOS, lost contact, a new message or the distance. Tap it for big message and SOS buttons, and one that moves the map to the other rider

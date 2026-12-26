@@ -46,7 +46,7 @@ data class Room(
 	/** The first two riders nobody could tell apart on the map, null if everybody looks different. */
 	fun lookalikes(): Pair<Member, Member>? {
 		for ((index, first) in members.withIndex()) {
-			members.drop(index + 1).find { it.look == first.look }?.let { return first to it }
+			members.drop(index + 1).find { it.look == first.look && it.look.letter(it.name) == first.look.letter(first.name) }?.let { return first to it }
 		}
 		return null
 	}

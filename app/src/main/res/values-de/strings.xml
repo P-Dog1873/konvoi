@@ -64,12 +64,13 @@
 	<string name="need_password">Bitte zuerst das gemeinsame Kennwort speichern</string>
 	<string name="name_note">So heißt du auf der Karte deines Mitfahrers. Den Namen des anderen bekommst du automatisch.</string>
 	<string name="section_look">Dein Symbol und deine Farbe</string>
-	<string name="look_note">So sieht dich der andere auf seiner Karte. Auch der Pfeil, der ihm zeigt, wo du bist, hat deine Farbe.</string>
+	<string name="look_note">So sieht dich der andere auf seiner Karte. Die kleine Spitze am Symbol zeigt, wohin du fährst, solange das sicher ist. Auch der Pfeil, der ihm zeigt, wo du bist, hat deine Farbe.</string>
 	<string name="symbol_tree">Baum</string>
 	<string name="symbol_card">Spielkarte</string>
 	<string name="symbol_sun">Sonne</string>
 	<string name="symbol_moon">Mond</string>
 	<string name="symbol_helmet">Helm</string>
+	<string name="symbol_letter">Erster Buchstabe deines Namens</string>
 	<string name="color_magenta">Magenta</string>
 	<string name="color_violet">Violett</string>
 	<string name="color_teal">Petrol</string>

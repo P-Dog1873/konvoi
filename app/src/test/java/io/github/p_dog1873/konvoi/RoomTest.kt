@@ -244,5 +244,8 @@ class RoomTest {
 		assertNull(room("Max" to Look(), "Tom" to Look(PinColor.TEAL)).lookalikes())
 		assertNotNull(room("Max" to Look(PinColor.TEAL), "Tom" to Look(), "Eva" to Look()).lookalikes())
 		assertNull(room("Max" to Look(), "Tom" to Look(symbol = PinSymbol.MOON)).lookalikes())
+		val letter = Look(symbol = PinSymbol.LETTER)
+		assertNull(room("Max" to letter, "Tom" to letter).lookalikes())
+		assertNotNull(room("Max" to letter, "Mia" to letter).lookalikes())
 	}
 }

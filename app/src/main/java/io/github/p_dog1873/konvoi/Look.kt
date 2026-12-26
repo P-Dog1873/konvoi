@@ -19,22 +19,30 @@ enum class PinColor(val background: Int, val foreground: Int, val title: Int) {
  * Symbols a rider can choose, see [PinPainter].
  *
  * @property slot place in the transmitted number. Versions up to 0.9 show 0 as an arrow, 1 as a double
- * arrow, 2 as a helmet and 3 as the first letter of the name.
+ * arrow. The sun was 3 in version 0.10-beta1.
  */
 enum class PinSymbol(val slot: Int, val title: Int) {
 	TREE(0, R.string.symbol_tree),
 	CARD(1, R.string.symbol_card),
-	SUN(3, R.string.symbol_sun),
+	SUN(5, R.string.symbol_sun),
 	MOON(4, R.string.symbol_moon),
-	HELMET(2, R.string.symbol_helmet)
+	HELMET(2, R.string.symbol_helmet),
+	/** The first one of the name. */
+	LETTER(3, R.string.symbol_letter)
 }
 
 /** How a rider appears on the map of the other one. */
 data class Look(val color: PinColor = PinColor.MAGENTA, val symbol: PinSymbol = PinSymbol.TREE) {
 
-	/** Number from 1 to 25 for transmitting and storing. The first 16 have the same color in version 0.9. */
+	/** Number from 1 to 30 for transmitting and storing. The first 16 have the same color in version 0.9. */
 	val code: Int
-		get() = if (symbol.slot < OLD_SYMBOLS) 1 + color.ordinal * OLD_SYMBOLS + symbol.slot else FIRST_NEW + color.ordinal
+		get() = if (symbol.slot < OLD_SYMBOLS) 1 + color.ordinal * OLD_SYMBOLS + symbol.slot else FIRST_NEW + (symbol.slot - OLD_SYMBOLS) * PinColor.entries.size + color.ordinal
+
+	/** Sign for a rider with [name] if the symbol is a letter, otherwise 0. */
+	fun letter(name: String): Int {
+		val text = name.trim()
+		return if (symbol != PinSymbol.LETTER || text.isEmpty()) 0 else Character.toUpperCase(text.codePointAt(0))
+	}
 
 	companion object {
 		private const val OLD_SYMBOLS = 4
