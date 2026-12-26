@@ -34,7 +34,7 @@
 	<string name="section_interval">Refresh</string>
 	<string name="interval_default">Every %1$d seconds (recommended)</string>
 	<string name="interval_value">Every %1$d seconds</string>
-	<string name="interval_note">This is how often your position goes out and how often map and distance are refreshed in OsmAnd. Less often saves battery and data. Applies at once. Heltec never sends more often than allowed, about every 20 seconds depending on the radio settings.</string>
+	<string name="interval_note">This is how often your position goes out and how often map and distance are refreshed in OsmAnd. Less often saves battery and data. Applies at once. Heltec never sends more often than allowed, about every 20 seconds depending on the radio settings. In a group the radio pace of the room counts there.</string>
 	<string name="sos_title">SOS</string>
 	<string name="sos_hold">Hold for 3 seconds</string>
 	<string name="sos_end">End my SOS</string>
@@ -210,7 +210,7 @@
 	<string name="password_set_server">✓ Saved, you do not have to enter it again.\n\nCheck number: %1$s\nIf the other phone shows the same number, you have the same password and the same server. Otherwise one of you mistyped something.</string>
 	<string name="advanced">Advanced</string>
 	<string name="room_section">4. Who rides along?</string>
-	<string name="room_section_note">In progress: for now the group rides over the internet only, not over Heltec yet.\n\nName, symbol and color stay as they were when the room was closed.</string>
+	<string name="room_section_note">The group gathers over the internet and, if you select Heltec above, by radio as well.\n\nName, symbol and color stay as they were when the room was closed.</string>
 	<string name="room_title">Room for the group</string>
 	<string name="room_note">One of you opens the room, the others join. When everybody is there, the first one closes it. After that every phone has stored it.</string>
 	<string name="room_stored">Stored room</string>
@@ -266,4 +266,24 @@
 	<string name="section_simulated">Simulated riders</string>
 	<string name="simulation_group_riding">Simulation: riders on the road (%1$d)</string>
 	<string name="simulation_group_dead_zone">Simulation: %1$s without reception</string>
+	<string name="heltec_not_european">%1$s uses %2$.3f MHz. Groups by radio need a board that is set to Europe (868 MHz).</string>
+	<string name="heltec_changing">Changing %1$s to the radio settings of the group …</string>
+	<string name="heltec_changed">Your board still has the radio settings of the group. Konvoi changes them back after the next ride, or you do it now.</string>
+	<string name="heltec_restore">Change board back</string>
+	<string name="heltec_restored">Your board has its old radio settings again</string>
+	<string name="heltec_not_restored">That did not work. Leave the board on and try again.</string>
+	<string name="ble_radio_refused">does not take the radio settings</string>
+	<string name="leaving">Signing you off … Keep the phone near the board until then.</string>
+	<string name="stop_now">End at once</string>
+	<string name="missing_link">the same connection as your group</string>
+	<string name="need_link">Your group rides with another connection. Please select the same one.</string>
+	<string name="section_beat">Radio pace</string>
+	<string name="beat_slow">Every %1$d s. Easy on the radio network.</string>
+	<string name="beat_normal">Every %1$d s (default). Full range.</string>
+	<string name="beat_fast">Every %1$d s. Other radio settings, a bit less range.</string>
+	<string name="beat_note">This is how often everybody sends over Heltec. Only the one who opens the room sets it, and it counts for all.</string>
+	<string name="room_heltec">Connected to %1$s. Joining takes a bit longer by radio.</string>
+	<string name="room_way_internet">You ride over the internet.</string>
+	<string name="room_way_heltec">You ride over Heltec, everybody sends every %1$d s.</string>
+	<string name="room_way_both">You ride over the internet and Heltec. By radio everybody sends every %1$d s.</string>
 </resources>

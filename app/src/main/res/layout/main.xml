@@ -171,6 +171,28 @@
 					android:text="@string/heltec_search" />
 			</LinearLayout>
 
+			<!-- only if the board still has the radio settings of a group -->
+			<LinearLayout
+				android:id="@+id/heltec_changed"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical">
+
+				<TextView
+					android:id="@+id/heltec_changed_state"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="8dp"
+					android:accessibilityLiveRegion="polite"
+					android:textColor="?android:textColorPrimary" />
+
+				<Button
+					android:id="@+id/heltec_restore"
+					android:layout_width="wrap_content"
+					android:layout_height="wrap_content"
+					android:text="@string/heltec_restore" />
+			</LinearLayout>
+
 			<LinearLayout
 				android:id="@+id/password_settings"
 				android:layout_width="match_parent"

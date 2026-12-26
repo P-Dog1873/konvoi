@@ -38,6 +38,9 @@ class MainActivity : Activity() {
 	private lateinit var search: HeltecSearch
 	private val statusListener = { showStatus() }
 	private var searchDialog: AlertDialog? = null
+
+	/** Connected only while the board gets its own radio settings back. */
+	private var changedBoard: HeltecBoard? = null
 	private var isChangingPassword = false
 	private var isAdvancedOpen = false
 	private var wasRunning = false
@@ -67,6 +70,7 @@ class MainActivity : Activity() {
 				showSettings()
 			}
 		}
+		findViewById<Button>(R.id.heltec_restore).setOnClickListener { requestOrRun(bluetoothPermissions(), REQUEST_RESTORE) }
 		findViewById<Button>(R.id.room).setOnClickListener { openRoom() }
 		findViewById<Button>(R.id.more).setOnClickListener {
 			val more = findViewById<View>(R.id.more_settings)
@@ -78,14 +82,7 @@ class MainActivity : Activity() {
 		}
 
 		val link = findViewById<RadioGroup>(R.id.link)
-		link.check(
-			when (preferences.linkType) {
-				LinkType.SIMULATION -> R.id.link_simulation
-				LinkType.INTERNET -> R.id.link_internet
-				LinkType.HELTEC -> R.id.link_heltec
-				LinkType.BOTH -> R.id.link_both
-			}
-		)
+		showLinkType()
 		link.setOnCheckedChangeListener { _, id ->
 			preferences.linkType = when (id) {
 				R.id.link_internet -> LinkType.INTERNET
@@ -121,7 +118,8 @@ class MainActivity : Activity() {
 	override fun onStart() {
 		super.onStart()
 		createOsmandChoice() // OsmAnd may have been installed in the meantime
-		showSettings() // a room may have been stored in the meantime
+		showLinkType() // a room may have been stored in the meantime
+		showSettings()
 		CompanionStatus.listeners.add(statusListener)
 		showStatus()
 	}
@@ -129,9 +127,19 @@ class MainActivity : Activity() {
 	override fun onStop() {
 		CompanionStatus.listeners.remove(statusListener)
 		searchDialog?.dismiss()
+		stopRestoring()
 		showSettings()
 		super.onStop()
 	}
+
+	private fun showLinkType() = findViewById<RadioGroup>(R.id.link).check(
+		when (preferences.linkType) {
+			LinkType.SIMULATION -> R.id.link_simulation
+			LinkType.INTERNET -> R.id.link_internet
+			LinkType.HELTEC -> R.id.link_heltec
+			LinkType.BOTH -> R.id.link_both
+		}
+	)
 
 	private fun createField(id: Int, value: String, onTyped: (String) -> Unit) {
 		val field = findViewById<EditText>(id)
@@ -235,6 +243,7 @@ class MainActivity : Activity() {
 		for ((address, name) in boards) {
 			val button = createChoice(name) {
 				preferences.setHeltec(address, name)
+				stopRestoring()
 				showMissing()
 			}
 			group.addView(button)
@@ -257,7 +266,9 @@ class MainActivity : Activity() {
 
 	private fun showStatus() {
 		val status = CompanionStatus
-		findViewById<Button>(R.id.start_stop).setText(if (status.isRunning) R.string.stop else R.string.start)
+		findViewById<Button>(R.id.start_stop).setText(
+			if (status.isLeaving) R.string.stop_now else if (status.isRunning) R.string.stop else R.string.start
+		)
 		showIf(findViewById(R.id.ride), status.isRunning)
 		showIf(findViewById(R.id.setup), !status.isRunning)
 		showIf(findViewById(R.id.look_settings), !status.isRunning)
@@ -297,6 +308,7 @@ class MainActivity : Activity() {
 			if (usesHeltec() && preferences.heltecAddress == null) getString(R.string.missing_heltec) else null,
 			if (type != LinkType.SIMULATION && preferences.key == null) getString(R.string.missing_password) else null,
 			if (isGroup && preferences.usableRoom == null) getString(R.string.missing_room) else null,
+			if (hasWrongLink()) getString(R.string.missing_link) else null,
 			if (type.usesInternet && preferences.hasWrongServer) getString(R.string.missing_server) else null,
 			if (OsmAndMap.installedPackages(this).isEmpty()) getString(R.string.missing_osmand) else null
 		)
@@ -318,10 +330,11 @@ class MainActivity : Activity() {
 	private fun showSettings() {
 		val type = preferences.linkType
 		findViewById<LookPicker>(R.id.look).show(preferences.ownLook)
-		showIf(findViewById(R.id.heltec_settings), usesHeltec())
+		showIf(findViewById(R.id.heltec_settings), type.usesHeltec)
+		showChangedBoard()
 		showIf(findViewById(R.id.simulation_settings), type == LinkType.SIMULATION)
 		showIf(findViewById(R.id.password_settings), type != LinkType.SIMULATION)
-		showIf(findViewById(R.id.room_settings), type.usesInternet)
+		showIf(findViewById(R.id.room_settings), type != LinkType.SIMULATION)
 		showParty()
 		showBoards()
 		val server = if (type.usesInternet) preferences.server else null
@@ -366,6 +379,8 @@ class MainActivity : Activity() {
 			toast(R.string.need_password)
 		} else if (preferences.ridesInGroup && preferences.usableRoom == null) {
 			toast(R.string.need_room)
+		} else if (hasWrongLink()) {
+			toast(R.string.need_link)
 		} else if (preferences.linkType.usesInternet && preferences.hasWrongServer) {
 			toast(R.string.server_wrong)
 		} else if (OsmAndMap.installedPackages(this).isEmpty()) {
@@ -387,7 +402,7 @@ class MainActivity : Activity() {
 
 	/** Somebody else may count on this rider. */
 	private fun stop() {
-		val callers = CompanionStatus.convoy?.takeIf { it.isGroup }?.callers.orEmpty()
+		val callers = CompanionStatus.convoy?.takeIf { it.isGroup && !CompanionStatus.isLeaving }?.callers.orEmpty()
 		if (callers.isEmpty()) {
 			CompanionService.stop(this)
 			return
@@ -400,8 +415,47 @@ class MainActivity : Activity() {
 			.show()
 	}
 
-	/** A group cannot use the radio yet. */
-	private fun usesHeltec() = preferences.linkType.usesHeltec && !preferences.ridesInGroup
+	private fun usesHeltec() = (preferences.rideLink ?: preferences.linkType).usesHeltec
+
+	/** The group would never hear this rider. */
+	private fun hasWrongLink() = preferences.ridesInGroup && preferences.usableRoom != null && preferences.rideLink == null
+
+	/** Usually the end of the ride has done it already, but the board may have been off or out of reach. */
+	private fun showChangedBoard() {
+		val address = preferences.heltecAddress
+		showIf(findViewById(R.id.heltec_changed), address != null && preferences.radioBackup(address) != null)
+		findViewById<Button>(R.id.heltec_restore).isEnabled = changedBoard == null
+		if (changedBoard == null) {
+			findViewById<TextView>(R.id.heltec_changed_state).setText(R.string.heltec_changed)
+		}
+	}
+
+	private fun restoreBoard() {
+		val address = preferences.heltecAddress ?: return
+		val listener = object : HeltecBoard.Listener {
+			override fun onStatus(text: String) {
+				findViewById<TextView>(R.id.heltec_changed_state).text = text
+			}
+
+			override fun onReady(info: MeshCoreFrame.SelfInfo) {
+				changedBoard?.restore { isDone ->
+					stopRestoring()
+					toast(if (isDone) R.string.heltec_restored else R.string.heltec_not_restored)
+				}
+			}
+
+			override fun onLost() = Unit
+			override fun onPacket(data: MeshCoreFrame.RawData) = Unit
+		}
+		changedBoard = HeltecBoard(this, handler, preferences, address, null, listener).also { it.open() }
+		showChangedBoard()
+	}
+
+	private fun stopRestoring() {
+		changedBoard?.close()
+		changedBoard = null
+		showChangedBoard()
+	}
 
 	private fun setGroup(isGroup: Boolean) {
 		preferences.ridesInGroup = isGroup
@@ -424,10 +478,12 @@ class MainActivity : Activity() {
 			toast(R.string.need_name)
 		} else if (preferences.key == null) {
 			toast(R.string.need_password)
+		} else if (preferences.linkType.usesHeltec && preferences.heltecAddress == null) {
+			toast(R.string.need_heltec)
 		} else if (preferences.hasWrongServer) {
 			toast(R.string.server_wrong)
 		} else {
-			startActivity(Intent(this, RoomActivity::class.java))
+			requestOrRun(if (preferences.linkType.usesHeltec) bluetoothPermissions() else emptyList(), REQUEST_ROOM)
 		}
 	}
 
@@ -472,6 +528,14 @@ class MainActivity : Activity() {
 			} else {
 				startSearch()
 			}
+		} else if (request == REQUEST_ROOM || request == REQUEST_RESTORE) {
+			if (!hasBluetooth && (request == REQUEST_RESTORE || preferences.linkType.usesHeltec)) {
+				askForSettings(R.string.need_bluetooth)
+			} else if (request == REQUEST_RESTORE) {
+				restoreBoard()
+			} else {
+				startActivity(Intent(this, RoomActivity::class.java))
+			}
 		} else if (!hasLocation) {
 			askForSettings(R.string.need_location)
 		} else if (usesHeltec() && !hasBluetooth) {
@@ -479,7 +543,7 @@ class MainActivity : Activity() {
 		} else if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
 			askForNotifications()
 		} else {
-			CompanionService.start(this)
+			startRide()
 		}
 	}
 
@@ -500,8 +564,13 @@ class MainActivity : Activity() {
 			.setPositiveButton(R.string.open_settings) { _, _ ->
 				startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
 			}
-			.setNegativeButton(R.string.start_anyway) { _, _ -> CompanionService.start(this) }
+			.setNegativeButton(R.string.start_anyway) { _, _ -> startRide() }
 			.show()
+	}
+
+	private fun startRide() {
+		stopRestoring() // the ride needs the board itself
+		CompanionService.start(this)
 	}
 
 	private fun isGranted(permission: String) = checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED
@@ -575,6 +644,8 @@ class MainActivity : Activity() {
 		const val REQUEST_START = 1
 		const val REQUEST_SEARCH = 2
 		const val REQUEST_UNLOCK = 3
+		const val REQUEST_ROOM = 4
+		const val REQUEST_RESTORE = 5
 		const val MIN_PASSWORD = 10
 	}
 }

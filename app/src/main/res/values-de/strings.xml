@@ -33,7 +33,7 @@
 	<string name="section_interval">Aktualisieren</string>
 	<string name="interval_default">Alle %1$d Sekunden (empfohlen)</string>
 	<string name="interval_value">Alle %1$d Sekunden</string>
-	<string name="interval_note">So oft geht deine Position raus und so oft werden Karte und Entfernung in OsmAnd aufgefrischt. Seltener spart Akku und Daten. Gilt sofort. Über Heltec wird nie öfter gesendet als erlaubt, je nach Funkeinstellung etwa alle 20 Sekunden.</string>
+	<string name="interval_note">So oft geht deine Position raus und so oft werden Karte und Entfernung in OsmAnd aufgefrischt. Seltener spart Akku und Daten. Gilt sofort. Über Heltec wird nie öfter gesendet als erlaubt, je nach Funkeinstellung etwa alle 20 Sekunden. In einer Gruppe gilt dort der Funktakt des Raums.</string>
 	<string name="sos_title">SOS</string>
 	<string name="sos_hold">3 Sekunden halten</string>
 	<string name="sos_end">Mein SOS beenden</string>
@@ -209,7 +209,7 @@
 	<string name="password_set_server">✓ Gespeichert, du musst es nicht noch mal eingeben.\n\nKontrollzahl: %1$s\nSteht beim anderen Handy dieselbe Zahl, habt ihr dasselbe Kennwort und denselben Server. Sonst hat sich einer vertippt.</string>
 	<string name="advanced">Erweitert</string>
 	<string name="room_section">4. Wer fährt mit?</string>
-	<string name="room_section_note">Im Aufbau: Die Gruppe fährt vorerst nur übers Internet, noch nicht über Heltec.\n\nName, Symbol und Farbe gelten so, wie sie beim Schließen des Raums waren.</string>
+	<string name="room_section_note">Die Gruppe trifft sich übers Internet und, wenn du oben Heltec auswählst, auch über Funk.\n\nName, Symbol und Farbe gelten so, wie sie beim Schließen des Raums waren.</string>
 	<string name="room_title">Raum für die Gruppe</string>
 	<string name="room_note">Einer öffnet den Raum, die anderen treten bei. Sind alle da, schließt ihn der Erste. Danach hat ihn jedes Handy gespeichert.</string>
 	<string name="room_stored">Gespeicherter Raum</string>
@@ -265,4 +265,24 @@
 	<string name="section_simulated">Simulierte Mitfahrer</string>
 	<string name="simulation_group_riding">Simulation: Mitfahrer unterwegs (%1$d)</string>
 	<string name="simulation_group_dead_zone">Simulation: %1$s im Funkloch</string>
+	<string name="heltec_not_european">%1$s funkt auf %2$.3f MHz. Gruppen über Funk gehen nur mit einem Board, das auf Europa (868 MHz) eingestellt ist.</string>
+	<string name="heltec_changing">Stelle %1$s auf den Funk der Gruppe um …</string>
+	<string name="heltec_changed">Dein Board steht noch auf dem Funk der Gruppe. Nach der nächsten Fahrt stellt Konvoi es zurück, oder du machst es jetzt.</string>
+	<string name="heltec_restore">Board zurückstellen</string>
+	<string name="heltec_restored">Dein Board hat wieder seine alte Funkeinstellung</string>
+	<string name="heltec_not_restored">Das hat nicht geklappt. Lass das Board an und versuch es noch einmal.</string>
+	<string name="ble_radio_refused">nimmt die Funkeinstellung nicht an</string>
+	<string name="leaving">Melde dich ab … Lass das Handy so lange beim Board.</string>
+	<string name="stop_now">Sofort beenden</string>
+	<string name="missing_link">dieselbe Verbindung wie eure Gruppe</string>
+	<string name="need_link">Deine Gruppe fährt mit einer anderen Verbindung. Bitte wähle dieselbe aus.</string>
+	<string name="section_beat">Funktakt</string>
+	<string name="beat_slow">Alle %1$d s. Schont das Funknetz.</string>
+	<string name="beat_normal">Alle %1$d s (Standard). Volle Reichweite.</string>
+	<string name="beat_fast">Alle %1$d s. Andere Funkeinstellung, etwas weniger Reichweite.</string>
+	<string name="beat_note">So oft sendet jeder über Heltec. Das stellt nur ein, wer den Raum öffnet, und es gilt für alle.</string>
+	<string name="room_heltec">Verbunden mit %1$s. Über Funk dauert das Beitreten etwas länger.</string>
+	<string name="room_way_internet">Ihr fahrt übers Internet.</string>
+	<string name="room_way_heltec">Ihr fahrt über Heltec, jeder sendet alle %1$d s.</string>
+	<string name="room_way_both">Ihr fahrt übers Internet und über Heltec. Über Funk sendet jeder alle %1$d s.</string>
 </resources>

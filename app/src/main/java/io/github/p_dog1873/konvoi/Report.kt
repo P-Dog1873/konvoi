@@ -19,6 +19,7 @@ import kotlin.math.floor
  * @property knowsName the phone of the rider has got the name of the other one
  * @property isLeaving the rider ends the ride, nothing will follow
  * @property seenSosNumber which call for help of the other one [hasSeenSos] is about, null if that is not transmitted
+ * @property hasSeenFarewell the phone of the rider knows that this one ended the ride
  * @property seen what this phone has got from every rider of a group by their number, empty for two riders
  */
 data class Report(
@@ -35,6 +36,7 @@ data class Report(
 	val isLeaving: Boolean = false,
 	val look: Look? = null,
 	val seenSosNumber: Int? = null,
+	val hasSeenFarewell: Boolean = false,
 	val seen: Map<Int, Seen> = emptyMap()
 )
 

@@ -15,7 +15,7 @@ sealed interface RoomNews
  *
  * @property id random number that tells the rooms of the same riders apart
  * @property link way the group uses for the ride
- * @property beatSeconds pause between two radio packets of a rider
+ * @property beat how often everybody sends by radio
  * @property relays whether everybody passes on what they hear by radio
  */
 data class Room(
@@ -23,7 +23,7 @@ data class Room(
 	val members: List<Member>,
 	val isClosed: Boolean = false,
 	val link: LinkType = LinkType.INTERNET,
-	val beatSeconds: Int = DEFAULT_BEAT,
+	val beat: RadioBeat = RadioBeat.NORMAL,
 	val relays: Boolean = false
 ) : RoomNews {
 
@@ -54,7 +54,6 @@ data class Room(
 	companion object {
 		const val MAX_SIZE = 5
 		const val MIN_SIZE = 2
-		const val DEFAULT_BEAT = 20
 
 		/**
 		 * Groups have a key of their own that follows from the one of the shared password. So they

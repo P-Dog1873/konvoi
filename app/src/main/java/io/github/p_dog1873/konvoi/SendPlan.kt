@@ -42,6 +42,12 @@ class SendPlan(
 		return elapsed >= if (moved >= MIN_DISTANCE) pause else standingPause
 	}
 
+	/** Something that cannot wait for the next turn: a new call for help, a new message or the farewell. */
+	fun isUrgent(report: Report): Boolean =
+		report.isLeaving && last?.isLeaving != true
+				|| report.sos && (last?.sos != true || report.sosNumber != last?.sosNumber)
+				|| report.message != 0 && report.message != last?.message
+
 	fun onSent(report: Report, now: Long) {
 		repeats = if (hasNews(report)) REPEATS else maxOf(0, repeats - 1)
 		lastTime = now

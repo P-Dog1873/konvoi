@@ -59,6 +59,11 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private var updates = 0
 	private var isUpdating = false
 	private var isLeaving = false
+	private var isFinishing = false
+	private var farewellClock = 0L
+
+	/** Waits that long for the others to confirm the farewell, 0 if there is no need to. */
+	private var longestFarewell = 0L
 	private var newsTime: Long? = null
 	private var notificationText = ""
 	private var checks = 0
@@ -66,6 +71,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	private val update = Runnable { update() }
 	private val contactCheck = Runnable { checkContact() }
+	private val farewellCheck = Runnable { checkFarewell() }
 
 	override fun onBind(intent: Intent?): IBinder? = null
 
@@ -87,14 +93,48 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	/** Says goodbye first, otherwise the others get a warning or a call for help goes on there. */
 	private fun end() {
-		if (link == null || own == null) {
+		if (link == null) {
 			stopSelf()
+		} else if (own == null) {
+			finish()
 		} else if (!isLeaving) {
 			isLeaving = true
 			changeSos { it.ended() }
 			offer()
-			handler.postDelayed({ offer() }, FAREWELL_REPEAT) // the first one may come too early for the link
-			handler.postDelayed({ stopSelf() }, FAREWELL_DURATION)
+			if (longestFarewell > 0) {
+				farewellClock = SystemClock.elapsedRealtime()
+				CompanionStatus.isLeaving = true
+				CompanionStatus.companion = getString(R.string.leaving)
+				CompanionStatus.notifyChanged()
+				updateNotification()
+				handler.postDelayed(farewellCheck, FAREWELL_CHECK)
+			} else {
+				handler.postDelayed({ offer() }, FAREWELL_REPEAT) // the first one may come too early for the link
+				handler.postDelayed({ finish() }, FAREWELL_DURATION)
+			}
+		} else if (longestFarewell > 0) {
+			finish() // the rider does not want to wait
+		}
+	}
+
+	/** By radio a single farewell gets lost too easily, so it is repeated until everybody has confirmed it. */
+	private fun checkFarewell() {
+		offer()
+		val hasTime = SystemClock.elapsedRealtime() - farewellClock < longestFarewell
+		if (hasTime && !riders.hasEverybodySeenFarewell) {
+			handler.postDelayed(farewellCheck, FAREWELL_CHECK)
+		} else {
+			RideLog.note("farewell confirmed: ${riders.hasEverybodySeenFarewell}")
+			finish()
+		}
+	}
+
+	private fun finish() {
+		val link = link ?: return
+		if (!isFinishing) {
+			isFinishing = true
+			handler.removeCallbacks(farewellCheck)
+			link.finish { stopSelf() }
 		}
 	}
 
@@ -112,7 +152,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		riders = createRiders(room)
 		picked = riders.all.first().number
 		val link = createLink(room)
-		showInForeground(preferences.linkType.usesHeltec && !preferences.ridesInGroup && hasBluetoothPermission(this))
+		showInForeground(preferences.rideLink?.usesHeltec == true && hasBluetoothPermission(this))
 		if (link == null) {
 			stopSelf()
 			return
@@ -165,29 +205,28 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			return SimulatedLink(this, handler, preferences, riders.all)
 		}
 		// the main screen asks for everything needed before it starts the service
-		if (preferences.ridesInGroup) {
-			if (room == null || preferences.hasWrongServer) {
-				return null
-			}
-			val packets = GroupPackets(room.key, room.room.id, room.ownNumber, preferences::nextStamp)
-			groupPackets = packets
-			return InternetLink(this, handler, preferences, InternetLink.topicOf(room.key), packets)
+		val way = preferences.rideLink ?: return null
+		val key = (if (preferences.ridesInGroup) room?.key else preferences.key) ?: return null
+		val packets = if (room == null) {
+			PairPackets(key, preferences.senderId, preferences::nextStamp, filter)
+		} else {
+			GroupPackets(key, room.room.id, room.ownNumber, preferences::nextStamp).also { groupPackets = it }
 		}
-		val key = preferences.key ?: return null
 		val links = LinkedHashMap<String, CompanionLink>()
-		if (type.usesInternet) {
+		if (way.usesInternet) {
 			if (preferences.hasWrongServer) {
 				return null
 			}
-			val packets = PairPackets(key, preferences.senderId, preferences::nextStamp, filter)
 			links["Internet"] = InternetLink(this, handler, preferences, InternetLink.topicOf(key), packets)
 		}
-		if (type.usesHeltec) {
+		if (way.usesHeltec) {
 			val address = preferences.heltecAddress
 			if (address == null || !hasBluetoothPermission(this)) {
 				return null
 			}
-			links["Heltec"] = HeltecLink(this, handler, preferences, address, key, filter)
+			val group = room?.let { HeltecLink.Group(it.room.beat, it.room.members.size, it.ownNumber) }
+			links["Heltec"] = HeltecLink(this, handler, preferences, address, packets, group)
+			longestFarewell = if (group == null) 0 else group.beat.seconds * 1000L * FAREWELL_ROUNDS + FAREWELL_DURATION
 		}
 		return links.values.singleOrNull() ?: CombinedLink(links)
 	}
@@ -195,6 +234,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	override fun onDestroy() {
 		handler.removeCallbacks(update)
 		handler.removeCallbacks(contactCheck)
+		handler.removeCallbacks(farewellCheck)
 		if (link != null) {
 			RideLog.summarize(describeState())
 			RideLog.note("ride ended")
@@ -220,6 +260,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			listOf(MESSAGE, DISTANCE, CONTACT).forEach { notifications().cancel(idFor(it, rider)) }
 		}
 		CompanionStatus.isRunning = false
+		CompanionStatus.isLeaving = false
 		CompanionStatus.convoy = null
 		CompanionStatus.isLocked = false
 		CompanionStatus.osmand = ""
@@ -612,6 +653,9 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	}
 
 	private fun describe(convoy: Convoy): String {
+		if (CompanionStatus.isLeaving) {
+			return getString(R.string.leaving)
+		}
 		val problems = listOfNotNull(locationProblem(convoy.now), problem(convoy.now)?.let { getString(textOf(it)) })
 		if (convoy.isGroup) {
 			val calls = convoy.alarms.map { getString(R.string.needs_help, it.name) }
@@ -774,6 +818,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val CALL_INTERVAL = 3_000L
 		private const val FAREWELL_REPEAT = 1_100L
 		private const val FAREWELL_DURATION = 1_500L
+		private const val FAREWELL_CHECK = 1_000L
+		private const val FAREWELL_ROUNDS = 3
 		private const val CONTACT_CHECK = 15_000L
 		private const val CHECKS_PER_MINUTE = 4
 

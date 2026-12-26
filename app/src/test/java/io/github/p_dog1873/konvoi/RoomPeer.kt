@@ -26,7 +26,9 @@ class RoomPeer {
 		private val connections = InternetServers.PUBLIC_SERVERS.map { server ->
 			MqttConnection(server, InternetLink.topicOf(key), object : MqttConnection.Listener {
 				override fun onConnectionChanged() = Unit
-				override fun onPacket(packet: ByteArray) = synchronized(talk) { talk.onPacket(packet, System.currentTimeMillis(), clock()) }
+				override fun onPacket(packet: ByteArray) {
+					synchronized(talk) { talk.onPacket(packet, System.currentTimeMillis(), clock()) }
+				}
 			}).also { it.open() }
 		}
 

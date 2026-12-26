@@ -69,7 +69,8 @@ class GroupCodec(key: ByteArray, private val roomId: Int, private val ownNumber:
 			battery = battery.takeIf { it <= 100 },
 			sosNumber = ride.sosNumber,
 			isLeaving = ride.flags and FLAG_LEAVING != 0,
-			seenSosNumber = seen.call
+			seenSosNumber = seen.call,
+			hasSeenFarewell = seen.hasLeft
 		)
 		return Received(number, stamp, report, seen)
 	}

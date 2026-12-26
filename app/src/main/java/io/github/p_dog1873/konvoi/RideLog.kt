@@ -72,7 +72,7 @@ object RideLog {
 	}
 
 	private fun describeParty(preferences: Preferences): String = when {
-		preferences.ridesInGroup -> "group of ${preferences.usableRoom?.room?.members?.size}"
+		preferences.ridesInGroup -> preferences.usableRoom?.room.let { "group of ${it?.members?.size} by ${it?.link}, radio every ${it?.beat?.seconds} s" }
 		preferences.linkType == LinkType.SIMULATION -> "simulated ${preferences.simulatedRiders}"
 		else -> "two riders"
 	}

@@ -130,13 +130,13 @@ class RoomTest {
 		phones[0].open()
 		phones[1].join()
 		run(phones.take(2), 6)
-		run(phones.take(1), 30)
+		run(phones.take(1), 70)
 		assertEquals(1, phones[0].talk.room!!.members.size)
 		assertFalse(phones[0].talk.canClose)
 		run(phones.take(2), 6)
 		assertEquals(RoomTalk.State.WAITING, phones[1].talk.state)
 		// the one who opened the room gave up
-		run(listOf(phones[1]), 30)
+		run(listOf(phones[1]), 70)
 		assertEquals(RoomTalk.State.SEARCHING, phones[1].talk.state)
 		// but a break of the own app is nobody else's fault
 		run(phones.take(2), 6)
@@ -213,7 +213,7 @@ class RoomTest {
 	@Test
 	fun `packets survive the way and nothing else is accepted`() {
 		val members = List(5) { Room.Member(it - 2, "\u00e4".repeat(12), Look.of(16 - it)!!, it % 2 == 0) }
-		val room = Room(-7, members, true, LinkType.BOTH, 255, true)
+		val room = Room(-7, members, true, LinkType.BOTH, RadioBeat.FAST, true)
 		val host = RoomCodec(key, -2)
 		val guest = RoomCodec(key, 9)
 		val packet = host.encode(room, 5)

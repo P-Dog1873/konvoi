@@ -81,7 +81,11 @@ class RoomTalk private constructor(
 
 	fun hasWrongClock(now: Long): Boolean = filter.hasWrongClock(now)
 
-	/** The packet to send now. Call it every [PAUSE]. */
+	/** Number of this phone in the room, null if it is not in there. */
+	val ownNumber: Int?
+		get() = room?.numberOf(me.sender)
+
+	/** The packet to send now. Call it every [PAUSE], by radio as often as [RoomPace] tells. */
 	fun nextPacket(now: Long, clock: Long): ByteArray {
 		forgetSilent(clock)
 		val room = room
@@ -92,15 +96,17 @@ class RoomTalk private constructor(
 	fun farewell(now: Long): ByteArray? =
 		if (isHost || room == null || room?.isClosed == true) null else pack(request().copy(isLeaving = true), now)
 
-	fun onPacket(packet: ByteArray, now: Long, clock: Long) {
-		val received = codec.decode(packet) ?: return
+	/** Returns true if the phone that opened the room waits for an answer, see [RoomPace]. */
+	fun onPacket(packet: ByteArray, now: Long, clock: Long): Boolean {
+		val received = codec.decode(packet) ?: return false
 		if (!filter.isNew(received.sender, received.stamp, now)) {
-			return
+			return false
 		}
 		when (val news = received.news) {
 			is Room -> if (isHost) onRival(news, clock) else onRoom(news, clock)
 			is RoomRequest -> if (isHost) onRequest(received.sender, news, clock)
 		}
+		return !isHost && received.news is Room && state in WANTS_ANSWER
 	}
 
 	/** From now on nobody gets in or out. */
@@ -192,7 +198,8 @@ class RoomTalk private constructor(
 
 	companion object {
 		const val PAUSE = 2_000L
-		private const val MAX_SILENCE = 20_000L
+		private const val MAX_SILENCE = 60_000L // by radio a phone is heard every 12 seconds at best
+		private val WANTS_ANSWER = listOf(State.ASKING, State.FULL, State.WAITING, State.STORED)
 		private const val ROOM = 0 // key for the room itself, a guest listens to nobody else
 
 		/** Opens a new room, or goes on with a closed one that has not reached everybody yet. */

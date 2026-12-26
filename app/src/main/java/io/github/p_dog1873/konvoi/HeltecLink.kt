@@ -3,182 +3,154 @@
 
 package io.github.p_dog1873.konvoi
 
-import android.bluetooth.BluetoothManager
 import android.content.Context
+import android.os.Build
 import android.os.Handler
+import android.os.SystemClock
+import java.time.DateTimeException
 
 /**
- * Exchanges encrypted positions over a Heltec board with MeshCore companion firmware. Packets go
- * to boards in direct reach only, they are never flooded into the public mesh.
+ * Exchanges encrypted positions over a [HeltecBoard]. Packets go to boards in direct reach only,
+ * they are never flooded into the public mesh.
+ *
+ * @param group null for two riders, who send whenever it suits them
  */
 class HeltecLink(
 	private val context: Context,
 	private val handler: Handler,
 	private val preferences: Preferences,
-	private val address: String,
-	key: ByteArray,
-	private val filter: StampFilter
-) : CompanionLink, BleSerial.Listener {
+	address: String,
+	private val packets: Packets,
+	private val group: Group? = null
+) : CompanionLink, HeltecBoard.Listener {
 
-	private val codec = ReportCodec(key, preferences.senderId)
-	private val boardName = preferences.heltecName ?: address
+	/**
+	 * @property size riders in the room
+	 * @property ownNumber place of this rider in it
+	 */
+	class Group(val beat: RadioBeat, val size: Int, val ownNumber: Int)
 
+	private val board = HeltecBoard(context, handler, preferences, address, group?.beat?.radio, this)
 	private var listener: CompanionLink.Listener? = null
-	private var serial: BleSerial? = null
-	private var failures = 0
-
-	/** Set as soon as the radio settings of the board are known. */
 	private var sendPlan: SendPlan? = null
-	private var radio: MeshCoreFrame.SelfInfo? = null
+	private var turns: Turns? = null
+	private var latest: Report? = null
 	private var signalText = ""
 
-	private var unanswered = 0
-	private var isWaiting = false
-
-	private val retry = Runnable { connect() }
-	private val answerTimeout = Runnable { onNoAnswer() }
+	private val turn = Runnable {
+		latest?.let { sendIfDue(it) }
+		awaitTurn()
+	}
 
 	override fun start(listener: CompanionLink.Listener) {
 		this.listener = listener
-		connect()
+		board.open()
 	}
 
 	override fun stop() {
 		listener = null
-		handler.removeCallbacks(retry)
-		disconnect()
+		onLost()
+		board.close()
+	}
+
+	override fun finish(onDone: () -> Unit) {
+		handler.removeCallbacks(turn)
+		sendPlan = null
+		if (group == null) onDone() else board.restore { onDone() }
 	}
 
 	override val longestPause: Long
-		get() = maxOf(LONGEST_PAUSE, (radio?.let { sendInterval(it) } ?: 0) * 5 / 4) // the pauses vary a little
+		get() = if (group != null) group.beat.seconds * 2_000L
+		else maxOf(LONGEST_PAUSE, (board.info?.let { sendInterval(it.radio) } ?: 0) * 5 / 4) // the pauses vary a little
 
 	override fun offer(own: Report) {
+		latest = own
+		if (group == null || sendPlan?.isUrgent(own) == true) {
+			sendIfDue(own)
+		}
+	}
+
+	private fun sendIfDue(own: Report) {
 		val plan = sendPlan ?: return
 		val now = System.currentTimeMillis()
-		if (isWaiting || !plan.isDue(own, now)) {
+		if (!board.isIdle || !plan.isDue(own, now)) {
 			return
 		}
 		plan.onSent(own, now)
-		ask(MeshCoreFrame.sendRawData(codec.encode(own, preferences.nextStamp(now), now)))
+		board.send(packets.pack(own, now))
 		RideLog.count("heltec sent")
 		showReady() // the rider may have changed the interval
 	}
 
-	private fun connect() {
-		val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
-		if (adapter == null || !adapter.isEnabled) {
-			listener?.onStatus(context.getString(R.string.heltec_bluetooth_off))
-			RideLog.change("heltec", "Bluetooth off")
-			handler.postDelayed(retry, RETRY_MAX)
-			return
-		}
-		if (failures == 0) {
-			listener?.onStatus(context.getString(R.string.heltec_connecting, boardName))
-		}
-		serial = BleSerial(context, adapter.getRemoteDevice(address), handler, this).also { it.open() }
+	private fun awaitTurn() {
+		val turns = turns ?: return
+		handler.removeCallbacks(turn)
+		handler.postDelayed(turn, turns.untilNext(group!!.ownNumber, satelliteTime()))
 	}
 
-	private fun disconnect() {
-		handler.removeCallbacks(answerTimeout)
-		isWaiting = false
-		unanswered = 0
+	override fun onLost() {
+		handler.removeCallbacks(turn)
 		sendPlan = null
-		radio = null
-		serial?.close()
-		serial = null
+		turns = null
 	}
 
-	override fun onPairing() {
-		listener?.onStatus(context.getString(R.string.heltec_pin))
-		RideLog.change("heltec", "pairing")
-	}
-
-	override fun onOpen() {
-		ask(MeshCoreFrame.appStart("Konvoi"))
-	}
-
-	override fun onClosed(reason: String) {
-		disconnect()
-		failures++
-		RideLog.note("heltec closed: $reason, failure $failures")
-		RideLog.change("heltec", "retrying")
-		listener?.onStatus(context.getString(R.string.heltec_retry, boardName, reason))
-		handler.postDelayed(retry, (RETRY_MIN shl (failures - 1).coerceAtMost(4)).coerceAtMost(RETRY_MAX))
-	}
-
-	override fun onFrame(frame: ByteArray) {
-		when (val parsed = MeshCoreFrame.parse(frame)) {
-			is MeshCoreFrame.SelfInfo -> onReady(parsed)
-			is MeshCoreFrame.RawData -> onReceived(parsed)
-			is MeshCoreFrame.Ok -> onAnswer()
-			is MeshCoreFrame.Error -> onAnswer() // full queue, the next position follows anyway
-			else -> Unit // messages and adverts are up to the MeshCore app
+	override fun onReady(info: MeshCoreFrame.SelfInfo) {
+		if (group == null) {
+			sendPlan = SendPlan(LONGEST_PAUSE) { sendInterval(info.radio) }
+		} else {
+			val beat = group.beat.seconds * 1000L
+			// a little less, so that a turn is never missed because the last one was a bit late
+			sendPlan = SendPlan(beat * 2, { 0.0 }) { beat * 9 / 20 }
+			turns = Turns(beat, group.size, info.radio.airtimeMillis(GroupCodec.PACKET_SIZE + MeshCoreFrame.AIR_OVERHEAD))
+			RideLog.note("clock differs by ${System.currentTimeMillis() - satelliteTime()} ms")
+			awaitTurn()
 		}
-	}
-
-	private fun onReady(info: MeshCoreFrame.SelfInfo) {
-		onAnswer()
-		failures = 0
-		radio = info
-		sendPlan = SendPlan(LONGEST_PAUSE) { sendInterval(info) }
-		RideLog.change("heltec", "ready, ${info.radio}, every ${sendInterval(info) / 1000} s")
 		showReady()
 	}
 
 	/** As the rider wants it, but never more often than law and mesh allow. */
-	private fun sendInterval(info: MeshCoreFrame.SelfInfo): Long =
-		maxOf(preferences.updateSeconds * 1000L, info.radio.sendInterval(ReportCodec.PACKET_SIZE + MeshCoreFrame.AIR_OVERHEAD))
+	private fun sendInterval(radio: LoraSettings): Long =
+		maxOf(preferences.updateSeconds * 1000L, radio.sendInterval(ReportCodec.PACKET_SIZE + MeshCoreFrame.AIR_OVERHEAD))
 
 	private fun showReady() {
-		val info = radio ?: return
+		val info = board.info ?: return
+		val seconds = group?.beat?.seconds ?: (sendInterval(info.radio) / 1000).toInt()
 		val text = context.getString(
-			R.string.heltec_ready, info.name, info.radio.frequencyKhz / 1000.0, info.radio.spreadingFactor, sendInterval(info) / 1000
+			R.string.heltec_ready, info.name, info.radio.frequencyKhz / 1000.0, info.radio.spreadingFactor, seconds
 		)
-		listener?.onStatus(text + signalText)
+		onStatus(text + signalText)
 	}
 
-	private fun onReceived(data: MeshCoreFrame.RawData) {
-		val now = System.currentTimeMillis()
-		val received = codec.decode(data.payload, now) ?: return
-		if (!filter.isNew(received.sender, received.stamp, now)) {
+	override fun onStatus(text: String) {
+		listener?.onStatus(text)
+	}
+
+	override fun onPacket(data: MeshCoreFrame.RawData) {
+		val arrived = packets.unpack(data.payload, System.currentTimeMillis()) ?: return
+		if (!arrived.isNew) {
 			RideLog.count("heltec repeated")
 			return
 		}
-		RideLog.note("heltec received, ${data.rssi} dBm, SNR ${data.snr}")
+		val deviation = turns?.let { ", ${it.deviation(arrived.number, satelliteTime())} ms off the turn of ${arrived.number}" } ?: ""
+		RideLog.note("heltec received, ${data.rssi} dBm, SNR ${data.snr}$deviation")
 		signalText = "\n" + context.getString(R.string.heltec_signal, data.rssi, data.snr)
 		showReady()
-		listener?.onReport(received.report)
+		listener?.onReport(arrived.report, arrived.number)
 	}
 
-	private fun ask(frame: ByteArray) {
-		isWaiting = true
-		handler.postDelayed(answerTimeout, ANSWER_TIMEOUT)
-		serial?.write(frame)
-	}
-
-	private fun onAnswer() {
-		handler.removeCallbacks(answerTimeout)
-		isWaiting = false
-		unanswered = 0
-	}
-
-	private fun onNoAnswer() {
-		isWaiting = false
-		unanswered++
-		RideLog.count("heltec unanswered")
-		if (unanswered >= MAX_UNANSWERED) {
-			onClosed(context.getString(R.string.ble_no_answer))
-		} else if (sendPlan == null) {
-			ask(MeshCoreFrame.appStart("Konvoi"))
+	/** The same for all riders, even if the clock of a phone is wrong. */
+	private fun satelliteTime(): Long {
+		if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+			try {
+				return SystemClock.currentGnssTimeClock().millis()
+			} catch (_: DateTimeException) {
+				// no satellite was seen since the phone started
+			}
 		}
+		return System.currentTimeMillis()
 	}
 
 	private companion object {
-		const val ANSWER_TIMEOUT = 5_000L
-		const val MAX_UNANSWERED = 3
-		const val RETRY_MIN = 2_000L
-		const val RETRY_MAX = 30_000L
-
 		/** A standing rider sends rarely, but often enough to tell them from a lost one. */
 		const val LONGEST_PAUSE = 60_000L
 	}

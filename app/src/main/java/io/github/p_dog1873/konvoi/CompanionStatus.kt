@@ -8,6 +8,9 @@ object CompanionStatus {
 
 	var isRunning = false
 
+	/** The others are being told that the ride is over, which takes a while by radio. */
+	var isLeaving = false
+
 	/** OsmAnd does not let this extension draw yet. */
 	var isLocked = false
 	var osmand = ""

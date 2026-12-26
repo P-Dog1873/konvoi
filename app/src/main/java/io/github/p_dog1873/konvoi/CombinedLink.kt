@@ -28,6 +28,13 @@ class CombinedLink(private val links: Map<String, CompanionLink>) : CompanionLin
 
 	override fun offer(own: Report) = links.values.forEach { it.offer(own) }
 
+	override fun finish(onDone: () -> Unit) {
+		var missing = links.size
+		links.values.forEach { link ->
+			link.finish { if (--missing == 0) onDone() }
+		}
+	}
+
 	override val longestPause: Long
 		get() = links.values.maxOf { it.longestPause }
 }

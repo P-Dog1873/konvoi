@@ -107,6 +107,31 @@ class GroupTest {
 	}
 
 	@Test
+	fun `farewell is over when everybody has confirmed it`() {
+		round()
+		assertFalse(eva.riders.hasEverybodySeenFarewell)
+		eva.isLeaving = true
+		eva.sendTo(alex, max)
+		round(alex, max, tom)
+		assertFalse(eva.riders.hasEverybodySeenFarewell) // Tom has not heard it
+		eva.sendTo(tom)
+		round(tom)
+		assertTrue(eva.riders.hasEverybodySeenFarewell)
+		// nobody waits for those who are gone themselves
+		round(max, tom)
+		max.isLeaving = true
+		tom.isLeaving = true
+		max.sendTo(tom)
+		tom.sendTo(max)
+		assertFalse(max.riders.hasEverybodySeenFarewell)
+		alex.sendTo(max)
+		round(alex)
+		max.sendTo(alex)
+		round(alex)
+		assertTrue(max.riders.hasEverybodySeenFarewell)
+	}
+
+	@Test
 	fun `several calls for help stand side by side`() {
 		round()
 		max.change { it.called() }

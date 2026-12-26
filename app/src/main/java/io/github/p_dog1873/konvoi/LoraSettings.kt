@@ -14,6 +14,14 @@ data class LoraSettings(
 	val codingRate: Int
 ) {
 
+	/** Whether two boards with these settings hear each other. The coding rate travels with every packet. */
+	fun hears(other: LoraSettings): Boolean =
+		frequencyKhz == other.frequencyKhz && bandwidthHz == other.bandwidthHz && spreadingFactor == other.spreadingFactor
+
+	/** The board and its antenna are made for the European frequencies around 868 MHz. */
+	val isEuropean: Boolean
+		get() = frequencyKhz in 863_000..870_000
+
 	/** Time on air of a packet with explicit header and checksum (Semtech AN1200.13). */
 	fun airtimeMillis(packetBytes: Int): Long {
 		val symbolMillis = (1 shl spreadingFactor) * 1000.0 / bandwidthHz
@@ -49,9 +57,12 @@ data class LoraSettings(
 		return max(MIN_INTERVAL, ceil(airtimeMillis(packetBytes) / share).toLong())
 	}
 
-	private companion object {
-		const val LEGAL_RESERVE = 0.8
-		const val FAIR_SHARE = 0.025
-		const val MIN_INTERVAL = 10_000L
+	companion object {
+		private const val LEGAL_RESERVE = 0.8
+		private const val FAIR_SHARE = 0.025
+		private const val MIN_INTERVAL = 10_000L
+
+		/** The usual ones of MeshCore in Europe. Groups gather with them, no matter how they ride later. */
+		val EUROPE = LoraSettings(869_618, 62_500, 8, 8)
 	}
 }

@@ -60,7 +60,7 @@ class RoomCodec(key: ByteArray, private val ownSender: Int) {
 			var flags = room.link.ordinal shl LINK_SHIFT
 			if (room.isClosed) flags = flags or FLAG_CLOSED
 			if (room.relays) flags = flags or FLAG_RELAYS
-			plain.put(VERSION).putInt(room.id).put(flags.toByte()).put(room.beatSeconds.toByte()).put(room.members.size.toByte())
+			plain.put(VERSION).putInt(room.id).put(flags.toByte()).put(room.beat.seconds.toByte()).put(room.members.size.toByte())
 			for (member in room.members) {
 				plain.putInt(member.sender)
 				plain.put((member.look.code or if (member.hasStored) FLAG_STORED else 0).toByte())
@@ -73,10 +73,10 @@ class RoomCodec(key: ByteArray, private val ownSender: Int) {
 		fun unpackRoom(bytes: ByteArray): Room? = unpack(bytes) { plain ->
 			val id = plain.getInt()
 			val flags = plain.unsignedByte()
-			val beat = plain.unsignedByte()
+			val beat = RadioBeat.of(plain.unsignedByte())
 			val size = plain.unsignedByte()
 			val link = LinkType.entries.getOrNull(flags shr LINK_SHIFT)
-			if (size !in 1..Room.MAX_SIZE || link == null) {
+			if (size !in 1..Room.MAX_SIZE || link == null || beat == null) {
 				return@unpack null
 			}
 			val members = List(size) {

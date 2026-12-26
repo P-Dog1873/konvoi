@@ -60,6 +60,10 @@ class Riders(val all: List<Rider>, private val isRoom: Boolean = false) {
 		)
 	}
 
+	/** Everybody who can hear this rider at all knows about the end of the own ride. */
+	val hasEverybodySeenFarewell: Boolean
+		get() = all.all { it.hasLeft || it.report?.hasSeenFarewell ?: true }
+
 	private fun seenFrom(rider: Rider) = Seen(
 		rider.messages.seen,
 		if (rider.sos.companion) rider.sos.companionNumber else null,

@@ -12,7 +12,11 @@ enum class LinkType(val usesInternet: Boolean, val usesHeltec: Boolean) {
 	SIMULATION(false, false),
 	INTERNET(true, false),
 	HELTEC(false, true),
-	BOTH(true, true)
+	BOTH(true, true);
+
+	/** The ways both have, null if there is none. */
+	fun common(other: LinkType): LinkType? =
+		entries.find { it != SIMULATION && it.usesInternet == (usesInternet && other.usesInternet) && it.usesHeltec == (usesHeltec && other.usesHeltec) }
 }
 
 /** Settings of the rider, stored on this phone only. */
@@ -46,8 +50,15 @@ class Preferences(context: Context) {
 
 	/** Rides with the riders of the [storedRoom] instead of a single companion. */
 	var ridesInGroup: Boolean
-		get() = linkType.usesInternet && store.getBoolean("group", false) // the radio cannot do that yet
+		get() = linkType != LinkType.SIMULATION && store.getBoolean("group", false)
 		set(value) = store.edit().putBoolean("group", value).apply()
+
+	/**
+	 * Ways to use during the ride. In a group these are the ones of the room this rider has chosen as
+	 * well, null if there is none.
+	 */
+	val rideLink: LinkType?
+		get() = if (ridesInGroup) usableRoom?.let { linkType.common(it.room.link) } else linkType
 
 	/** One of [SimulatedLink.COUNTS]. */
 	var simulatedRiders: Int
@@ -118,6 +129,18 @@ class Preferences(context: Context) {
 	fun setHeltec(address: String, name: String) =
 		store.edit().putString("heltec_address", address).putString("heltec_name", name).apply()
 
+	/** Radio settings the board had before Konvoi changed them for a group, null if it did not. */
+	fun radioBackup(address: String): LoraSettings? {
+		val values = store.getString("radio_$address", null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: return null
+		return if (values.size == 4) LoraSettings(values[0], values[1], values[2], values[3]) else null
+	}
+
+	/** On disk when it returns, because the board changes right after that. */
+	fun setRadioBackup(address: String, radio: LoraSettings?) {
+		val text = radio?.run { "$frequencyKhz,$bandwidthHz,$spreadingFactor,$codingRate" }
+		check(store.edit().putString("radio_$address", text).commit()) { "Radio settings not stored" }
+	}
+
 	/** Key derived from the shared password. The password itself is not stored. */
 	var key: ByteArray?
 		get() = store.getString("key", null)?.let { Base64.decode(it, Base64.NO_WRAP) }
@@ -146,13 +169,16 @@ class Preferences(context: Context) {
 	val usableRoom: StoredRoom?
 		get() = storedRoom?.takeIf { it.room.numberOf(senderId) == it.ownNumber }
 
-	/** On disk when it returns. The next ride will be with this group. */
+	/** On disk when it returns. The next ride will be with this group, in a way the group uses. */
 	fun storeRoom(room: StoredRoom) {
 		val editor = store.edit()
 			.putString("room", Base64.encodeToString(RoomCodec.pack(room.room), Base64.NO_WRAP))
 			.putString("room_key", Base64.encodeToString(room.key, Base64.NO_WRAP))
 			.putInt("room_number", room.ownNumber)
 			.putBoolean("group", true)
+		if (linkType.common(room.room.link) == null) {
+			editor.putString("link", room.room.link.name)
+		}
 		check(editor.commit()) { "Room not stored" }
 	}
 

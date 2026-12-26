@@ -27,6 +27,7 @@ sealed interface MeshCoreFrame {
 
 	companion object {
 		private const val COMMAND_APP_START: Byte = 1
+		private const val COMMAND_SET_RADIO: Byte = 11
 		private const val COMMAND_SEND_RAW_DATA: Byte = 25
 		private const val DIRECT_NEIGHBOURS_ONLY: Byte = 0 // empty path, nobody repeats the packet
 
@@ -47,6 +48,11 @@ sealed interface MeshCoreFrame {
 
 		fun sendRawData(payload: ByteArray): ByteArray =
 			byteArrayOf(COMMAND_SEND_RAW_DATA, DIRECT_NEIGHBOURS_ONLY) + payload
+
+		/** The board keeps these settings even without power. */
+		fun setRadio(radio: LoraSettings): ByteArray = ByteBuffer.allocate(11).order(ByteOrder.LITTLE_ENDIAN)
+			.put(COMMAND_SET_RADIO).putInt(radio.frequencyKhz).putInt(radio.bandwidthHz)
+			.put(radio.spreadingFactor.toByte()).put(radio.codingRate.toByte()).array()
 
 		fun parse(frame: ByteArray): MeshCoreFrame? {
 			if (frame.isEmpty()) {
