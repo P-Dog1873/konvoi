@@ -12,7 +12,7 @@ Thanks for having a look! This is a small hobby project, so answers may take a f
 ## Good first tasks
 
 - **Translation:** the app speaks English and German. For another language copy `app/src/main/res/values/strings.xml` to its own folder, for example `values-fr`, and translate it. Set `language` in the file to the language code.
-- **Radio tests:** which boards, settings and distances work? A report without any code is already a great help.
+- **Radio tests:** which boards, settings and distances work? A report without any code is already a great help. With one or two boards and a Windows PC, `tools/radio-test` rides without any phone.
 - **Radio rules outside Europe:** `LoraSettings` knows the European limits only and treats everything else with a careful 1 %.
 - **Accessibility:** a few fields on the start screen have no label for screen readers.
 
