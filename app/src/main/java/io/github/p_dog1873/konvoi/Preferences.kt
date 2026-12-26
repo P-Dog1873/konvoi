@@ -84,6 +84,16 @@ class Preferences(context: Context) {
 		get() = store.getBoolean("contact_sound", false)
 		set(value) = store.edit().putBoolean("contact_sound", value).apply()
 
+	/** Whether the map shows where the companion came from. */
+	var showsTrail: Boolean
+		get() = store.getBoolean("trail", false)
+		set(value) = store.edit().putBoolean("trail", value).apply()
+
+	/** Whether rides are written down in [RideLog]. */
+	var writesLog: Boolean
+		get() = store.getBoolean("log", false)
+		set(value) = store.edit().putBoolean("log", value).apply()
+
 	/** Package of the OsmAnd app to draw in, null for the first one installed. */
 	var osmandPackage: String?
 		get() = store.getString("osmand_package", null)

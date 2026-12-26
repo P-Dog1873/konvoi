@@ -65,6 +65,10 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private var isLeaving = false
 	private var newsTime: Long? = null
 	private var notificationText = ""
+	private var checks = 0
+	private var reportTime: Long? = null
+	private var longestGap = 0L
+	private var drawDuration = 0L
 
 	private val update = Runnable { update() }
 	private val contactCheck = Runnable { checkContact() }
@@ -104,6 +108,9 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		locationManager = getSystemService(LocationManager::class.java)
 		powerManager = getSystemService(PowerManager::class.java)
 		preferences.forgetFutureStamps(System.currentTimeMillis())
+		if (preferences.writesLog) {
+			RideLog.open(this, preferences)
+		}
 
 		val link = createLink()
 		showInForeground(preferences.linkType.usesHeltec && hasBluetoothPermission(this))
@@ -170,6 +177,11 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	override fun onDestroy() {
 		handler.removeCallbacks(update)
 		handler.removeCallbacks(contactCheck)
+		if (link != null) {
+			RideLog.summarize(describeState())
+			RideLog.note("ride ended")
+			RideLog.close()
+		}
 		link?.stop()
 		link = null
 		wakeLock?.release()
@@ -230,6 +242,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			if (isMoving) location.bearing else null, timeOf(location)
 		)
 		own = position
+		RideLog.count("GPS")
 		position.bearing?.let { ownBearing = it }
 		offer()
 	}
@@ -271,6 +284,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			notifications().cancel(MESSAGE)
 		} else {
 			messages.send(message, System.currentTimeMillis())
+			RideLog.note("message sent")
 		}
 		CompanionStatus.messages = messages.state
 		spreadNews()
@@ -291,6 +305,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		sos = new
 		filter.isHeld = new.isAlarm
 		CompanionStatus.sos = new
+		RideLog.change("SOS", "own ${new.own}, confirmed ${new.isReceived}, companion ${new.companion}, alarm ${new.isAlarm}")
 		if (new.own != old.own || new.companion != old.companion) {
 			spreadNews()
 		}
@@ -311,12 +326,16 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	override fun onReport(report: Report) {
 		track.add(report)
+		val arrival = SystemClock.elapsedRealtime()
+		reportTime?.let { longestGap = maxOf(longestGap, arrival - it) }
+		reportTime = arrival
 		CompanionStatus.place = track.latest?.position
 		report.name?.let { learnName(it) }
 		report.look?.let { learnLook(it) }
 		onContact(report)
 		val now = System.currentTimeMillis()
 		messages.onReport(report, now)?.let {
+			RideLog.note("message received")
 			showHint(MESSAGE, "${companionName}: ${getString(it.text)}", MessageActivity::class.java)
 			spreadNews()
 		}
@@ -350,12 +369,14 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private fun onContact(report: Report) {
 		if (!report.isLeaving) {
 			contactGuard.onContact(SystemClock.elapsedRealtime())
+			RideLog.change("companion", "there")
 			if (contactText != null) {
 				contactText = null
 				notifications().cancel(CONTACT)
 			}
 		} else {
 			filter.release()
+			RideLog.change("companion", "ended the ride")
 			if (contactGuard.onFarewell()) {
 				showContact(getString(R.string.contact_ended, companionName), null, false)
 			}
@@ -367,7 +388,11 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		handler.postDelayed(contactCheck, CONTACT_CHECK)
 		offer() // without GPS nothing else would tell the companion that this phone is still there
 		checkProblem()
+		if (++checks % CHECKS_PER_MINUTE == 0) {
+			RideLog.summarize(describeState())
+		}
 		val minutes = contactGuard.lostMinutes(SystemClock.elapsedRealtime(), link.longestPause) ?: return
+		RideLog.change("companion", "lost")
 		val text = getString(R.string.contact_lost, companionName, minutes)
 		val wasRemoved = contactText != null && notifications().activeNotifications.none { it.id == CONTACT }
 		if (text != contactText && !wasRemoved) {
@@ -380,8 +405,27 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		val problem = filter.problem(System.currentTimeMillis()) ?: return
 		if (problem != reportedProblem) {
 			reportedProblem = problem
+			RideLog.note("problem: $problem")
 			showHint(PROBLEM, getString(textOf(problem)), MainActivity::class.java)
 		}
+	}
+
+	/** For the log, so without anything that tells where the riders are. */
+	private fun describeState(): String {
+		val now = System.currentTimeMillis()
+		val hasLocation = Build.VERSION.SDK_INT < Build.VERSION_CODES.P || locationManager.isLocationEnabled
+		val state = listOf(
+			"battery ${battery()} %",
+			"screen ${if (powerManager.isInteractive) "on" else "off"}",
+			"power save ${powerManager.isPowerSaveMode}",
+			"location ${if (!hasLocation) "off" else own?.let { "${(now - it.time) / 1000} s old" } ?: "missing"}",
+			"last report ${track.latest?.let { "${(now - it.position.time) / 1000} s old" } ?: "missing"}",
+			"longest gap ${longestGap / 1000} s",
+			"map visible ${surroundings.mapVisible}",
+			"drawing $drawDuration ms"
+		)
+		longestGap = 0
+		return state.joinToString(", ")
 	}
 
 	private fun textOf(problem: StampFilter.Problem): Int = when (problem) {
@@ -444,7 +488,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		}
 		val now = System.currentTimeMillis()
 		val scene = Scene(
-			companionName, track.latest, track.trail(now), own, ownBearing, now, sos, messages.state, updates % 2 == 0, staleAge(),
+			companionName, track.latest, if (preferences.showsTrail) track.trail(now) else emptyMap(), own, ownBearing, now,
+			sos, messages.state, updates % 2 == 0, staleAge(),
 			link?.let { contactGuard.lostMinutes(SystemClock.elapsedRealtime(), it.longestPause) }, companionLook
 		)
 		// a hidden map is checked every time, so the normal pace is back soon after it is shown again
@@ -472,6 +517,12 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			}
 		}
 		pace.onUpdated(duration)
+		drawDuration = duration
+		RideLog.count("drawn")
+		RideLog.change("OsmAnd", "$state, rotation ${surroundings.rotation}")
+		if (messages.state.sent != null) {
+			RideLog.change("own message", resources.getResourceEntryName(messages.state.progress(scene.now)))
+		}
 		val heat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) powerManager.currentThermalStatus else 0
 		val isBlinking = sos.isAlarm && powerManager.isInteractive && surroundings.mapVisible != false
 		val normal = pace.interval(
@@ -651,6 +702,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val FAREWELL_REPEAT = 1_100L
 		private const val FAREWELL_DURATION = 1_500L
 		private const val CONTACT_CHECK = 15_000L
+		private const val CHECKS_PER_MINUTE = 4
 
 		/** How long news is offered to the link, enough for all repeats over LoRa. */
 		private const val NEWS_DURATION = 150_000L

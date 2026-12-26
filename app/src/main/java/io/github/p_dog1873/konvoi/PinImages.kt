@@ -42,7 +42,6 @@ class PinImages : ContentProvider() {
 		synchronized(this) {
 			if (!file.exists()) {
 				val bitmap = when (segments[0]) {
-					POINTER -> drawPointer(step)
 					SPEED -> drawSpeed()
 					FLAG -> drawFlag()
 					CLOCK -> drawClock()
@@ -54,7 +53,7 @@ class PinImages : ContentProvider() {
 					SOS_DARK -> drawSos(SOS_COLOR, null)
 					SOS_PIN_BRIGHT -> drawSosPin(Color.WHITE, SOS_COLOR)
 					SOS_PIN_DARK -> drawSosPin(SOS_COLOR, Color.WHITE)
-					else -> drawPin(segments[0], step) ?: throw FileNotFoundException(uri.toString())
+					else -> drawPointer(segments[0], step) ?: drawPin(segments[0], step) ?: throw FileNotFoundException(uri.toString())
 				}
 				val draft = File(file.path + ".tmp")
 				draft.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -75,17 +74,26 @@ class PinImages : ContentProvider() {
 		return PinPainter.draw(look, letter, if (step == NO_DIRECTION) null else degrees(step), SIZE)
 	}
 
-	private fun drawPointer(step: Int): Bitmap {
+	/** Returns null if [kind] does not come from [pointer]. The edge keeps dark colors visible at night. */
+	private fun drawPointer(kind: String, step: Int): Bitmap? {
+		val parts = kind.split('-')
+		val look = parts.getOrNull(1)?.toIntOrNull()?.let { PinColor.entries.getOrNull(it) }
+		if (parts.size != 2 || parts[0] != POINTER || look == null) {
+			return null
+		}
 		val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
 		val canvas = Canvas(bitmap)
-		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR }
-		if (step == NO_DIRECTION) {
-			canvas.drawCircle(SIZE / 2f, SIZE / 2f, SIZE * 0.25f, paint)
-		} else {
-			canvas.translate(SIZE / 2f, SIZE / 2f)
-			canvas.rotate(degrees(step))
-			canvas.drawPath(PinPainter.arrow(SIZE * 0.95f), paint)
-		}
+		canvas.translate(SIZE / 2f, SIZE / 2f)
+		val shape = if (step == NO_DIRECTION) Path().apply { addCircle(0f, 0f, SIZE * 0.25f, Path.Direction.CW) }
+		else PinPainter.arrow(SIZE * 0.92f).also { canvas.rotate(degrees(step)) }
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.background }
+		canvas.drawPath(shape, paint)
+		canvas.drawPath(shape, paint.apply {
+			color = look.foreground
+			style = Paint.Style.STROKE
+			strokeWidth = SIZE * 0.04f
+			strokeJoin = Paint.Join.ROUND
+		})
 		return bitmap
 	}
 
@@ -213,7 +221,7 @@ class PinImages : ContentProvider() {
 
 		// a new number whenever the drawing changes, because the images are cached by name
 		private const val PIN = "pin3"
-		private const val POINTER = "pointer2"
+		private const val POINTER = "pointer3"
 		private const val SPEED = "speed1"
 		private const val FLAG = "flag1"
 		private const val CLOCK = "clock1"
@@ -233,8 +241,9 @@ class PinImages : ContentProvider() {
 		fun pin(context: Context, look: Look, name: String, direction: Float?): String =
 			address(context, "$PIN-${look.code}-${PinPainter.letter(look, name)}", direction)
 
-		/** Arrow without background for the widget. */
-		fun pointer(context: Context, direction: Float?): String = address(context, POINTER, direction)
+		/** Arrow without background for the widget, in the color the companion has on the map. */
+		fun pointer(context: Context, look: Look, direction: Float?): String =
+			address(context, "$POINTER-${look.color.ordinal}", direction)
 
 		fun speed(context: Context): String = address(context, SPEED, null)
 

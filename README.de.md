@@ -23,11 +23,11 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 
 ## Was es kann
 
-- Position des anderen live auf der OsmAnd-Karte
+- Position des anderen live auf der OsmAnd-Karte, auf Wunsch mit seiner Spur der letzten Minuten
 - Eigenes Symbol und eigene Farbe: So, wie du es einstellst, sieht dich der andere auf seiner Karte
 - Verbindung übers Internet, per Funk oder beides gleichzeitig
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
-- Übersicht in einem einzigen Widget (Beta): zeigt immer das Wichtigste, also SOS, fehlenden Kontakt, neue Nachricht oder die Entfernung. Antippen öffnet große Knöpfe für Nachrichten und SOS
+- Übersicht in einem einzigen Widget (Beta): zeigt immer das Wichtigste, also SOS, fehlenden Kontakt, neue Nachricht oder die Entfernung. Antippen öffnet große Knöpfe für Nachrichten und SOS und einen, der die Karte zum anderen springen lässt
 - Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar
 - Warnung, wenn ihr zu weit auseinander seid
 - Hinweis, wenn der Kontakt abreißt: ein rotes Warndreieck im OsmAnd-Widget für die letzte Meldung und eine Benachrichtigung mit einem Knopf zur letzten bekannten Position
@@ -53,8 +53,8 @@ Die Bilder zeigen den Testfahrer aus der Simulation an einem erfundenen Ort. Kar
 Auf beiden Handys:
 
 1. Die neueste APK unter [Releases](https://github.com/P-Dog1873/konvoi/releases) herunterladen und installieren. Android fragt dabei, ob du Apps aus dieser Quelle erlauben willst.
-2. Eigenen Namen eintragen, Symbol und Farbe aussuchen, Verbindung wählen und dasselbe Kennwort eingeben. Die vier Ziffern, die danach erscheinen, müssen auf beiden Handys gleich sein.
-3. Ganz unten auf „Fahrt starten“ tippen.
+2. Eigenen Namen eintragen, Verbindung wählen und dasselbe Kennwort eingeben, weiter unten bei „OsmAnd“ Symbol und Farbe aussuchen. Die vier Ziffern, die danach erscheinen, müssen auf beiden Handys gleich sein.
+3. Weiter unten auf „Fahrt starten“ tippen.
 4. Nur beim ersten Mal: Konvoi in OsmAnd unter Menü → Erweiterungen einschalten. Der Eintrag ist nur da, solange eine Fahrt läuft. Ab OsmAnd 5.5 gibt es dort einzelne [Freigaben](#freigaben).
 5. Wenn du magst, in OsmAnd unter „Anzeige konfigurieren“ die Konvoi-Widgets hinzufügen, ebenfalls während der Fahrt.
 
@@ -66,7 +66,7 @@ Ab Version 5.5 fragt OsmAnd einzeln ab, was Konvoi darf. Nötig sind drei Freiga
 
 | Freigabe in OsmAnd | Wofür Konvoi sie braucht |
 |---|---|
-| Karte | Zeigt den anderen, seine Spur und die Widgets. Ohne sie geht nichts. |
+| Karte | Zeigt den anderen, die Widgets und auf Wunsch seine Spur. Ohne sie geht nichts. |
 | Meine Position | Liest Ziel und Restzeit deiner Route, damit ihr seht, wer zuerst ankommt. |
 | Einstellungen | Liest Kartenausrichtung, Profil und Einheiten, damit zum Beispiel der Pfeil auf der Karte richtig zeigt. Konvoi ändert dort nichts. |
 
@@ -81,6 +81,10 @@ Android selbst fragt nach dem genauen Standort und nach Benachrichtigungen, mit 
 - **SOS ersetzt keinen Notruf.** Es braucht eine laufende Fahrt und eine Verbindung zum anderen. Im Notfall immer die örtliche Notrufnummer wählen, in der EU die 112.
 - **Datenschutz:** Übers Internet laufen eure Positionen verschlüsselt. Lesen kann sie nur, wer euer gemeinsames Kennwort hat. Nehmt deshalb ein langes, das ihr sonst nirgends benutzt. Wer den Server betreibt, sieht trotzdem eure IP-Adresse und wann ihr sendet.
 - **Die öffentlichen Server sind nur zum Testen gedacht.** Ab Werk nutzt Konvoi `broker.emqx.io` und `broker.hivemq.com`. Beide sind kostenlos, können jederzeit ausfallen, und die Betreiber raten von privaten oder sensiblen Daten ab. Für mehr als zum Ausprobieren tragt unter „Erweitert“ einen eigenen Server ein.
+
+### Wenn etwas nicht klappt
+
+Schalte in Konvoi unter „Hilfe“ das Protokoll ein (ab 0.9-beta2) und fahr noch mal, zum Ausprobieren reicht die Simulation. Danach kannst du es mit „Protokoll senden“ verschicken oder an ein [Issue](https://github.com/P-Dog1873/konvoi/issues) hängen. Drin steht nur Technisches, zum Beispiel Verbindungsabbrüche, GPS-Empfang, Akkustand, Handymodell und Uhrzeiten. Standort, Namen, Kennwort und der Inhalt von Nachrichten stehen nicht drin.
 
 ## Selbst bauen
 

@@ -96,10 +96,15 @@ class MainActivity : Activity() {
 		}
 		createIntervalChoice()
 		createWarningChoice()
-		val contactSound = findViewById<Switch>(R.id.contact_sound)
-		contactSound.isSaveEnabled = false // the preference knows better
-		contactSound.isChecked = preferences.hasContactSound
-		contactSound.setOnCheckedChangeListener { _, isOn -> preferences.hasContactSound = isOn }
+		createSwitch(R.id.contact_sound, preferences.hasContactSound) { preferences.hasContactSound = it }
+		createSwitch(R.id.trail, preferences.showsTrail) { preferences.showsTrail = it }
+		findViewById<Button>(R.id.show_companion).setOnClickListener { showCompanionOnMap() }
+		createSwitch(R.id.log, preferences.writesLog) { setLog(it) }
+		findViewById<Button>(R.id.log_send).setOnClickListener { startActivity(RideLog.sendIntent(this)) }
+		findViewById<Button>(R.id.log_delete).setOnClickListener {
+			RideLog.file(this).delete()
+			showLog()
+		}
 		showSettings()
 	}
 
@@ -131,6 +136,25 @@ class MainActivity : Activity() {
 			override fun onTextChanged(text: CharSequence, start: Int, before: Int, count: Int) = Unit
 		})
 	}
+
+	private fun createSwitch(id: Int, isOn: Boolean, onChanged: (Boolean) -> Unit) {
+		val switch = findViewById<Switch>(id)
+		switch.isSaveEnabled = false // the preference knows better
+		switch.isChecked = isOn
+		switch.setOnCheckedChangeListener { _, isNowOn -> onChanged(isNowOn) }
+	}
+
+	private fun setLog(isOn: Boolean) {
+		preferences.writesLog = isOn
+		if (!isOn) {
+			RideLog.close()
+		} else if (CompanionStatus.isRunning) {
+			RideLog.open(this, preferences)
+		}
+		showLog()
+	}
+
+	private fun showLog() = showIf(findViewById(R.id.log_buttons), RideLog.file(this).length() > 0)
 
 	private fun createIntervalChoice() = createSlider(
 		R.id.interval, R.id.interval_value, UpdatePace.CHOICES, preferences.updateSeconds, { preferences.updateSeconds = it }
@@ -164,7 +188,7 @@ class MainActivity : Activity() {
 		val group = findViewById<RadioGroup>(R.id.osmand)
 		group.removeAllViews()
 		val installed = OsmAndMap.installedPackages(this)
-		showIf(findViewById(R.id.osmand_settings), installed.size != 1) // nothing to choose
+		showOsmandChoice()
 		if (installed.isEmpty()) {
 			group.addView(TextView(this).apply { setText(R.string.osmand_missing) })
 			return
@@ -185,11 +209,16 @@ class MainActivity : Activity() {
 		}
 	}
 
+	/** Hidden if there is nothing to choose. A change counts from the next ride on. */
+	private fun showOsmandChoice() =
+		showIf(findViewById(R.id.osmand_settings), !CompanionStatus.isRunning && OsmAndMap.installedPackages(this).size != 1)
+
 	private fun showStatus() {
 		val status = CompanionStatus
 		findViewById<Button>(R.id.start_stop).setText(if (status.isRunning) R.string.stop else R.string.start)
 		showIf(findViewById(R.id.ride), status.isRunning)
 		showIf(findViewById(R.id.setup), !status.isRunning)
+		showIf(findViewById(R.id.look_settings), !status.isRunning)
 		showServer()
 		if (status.isRunning != wasRunning) {
 			wasRunning = status.isRunning
@@ -200,6 +229,9 @@ class MainActivity : Activity() {
 		showText(R.id.status_link, status.link)
 		showText(R.id.status_osmand, status.osmand)
 		showIf(findViewById(R.id.unlock), status.isLocked)
+		showIf(findViewById(R.id.show_companion), status.isRunning && status.place != null)
+		showOsmandChoice()
+		showLog()
 	}
 
 	private fun unlock() {
@@ -242,7 +274,6 @@ class MainActivity : Activity() {
 		findViewById<LookPicker>(R.id.look).show(preferences.ownLook, preferences.ownName)
 		showIf(findViewById(R.id.heltec_settings), type.usesHeltec)
 		showIf(findViewById(R.id.password_settings), type != LinkType.SIMULATION)
-		findViewById<TextView>(R.id.osmand_title).text = getString(R.string.section_osmand, if (type == LinkType.SIMULATION) 3 else 4)
 		val heltec = preferences.heltecName
 		findViewById<TextView>(R.id.heltec_state).text =
 			if (heltec == null) getString(R.string.heltec_none) else getString(R.string.heltec_selected, heltec)

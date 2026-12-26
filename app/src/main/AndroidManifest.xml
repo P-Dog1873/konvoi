@@ -89,5 +89,12 @@
 			android:name=".PinImages"
 			android:authorities="io.github.p_dog1873.konvoi.images"
 			android:exported="true" />
+
+		<!-- Gives the log file to the app the rider picks for sending it, to nobody else. -->
+		<provider
+			android:name=".LogProvider"
+			android:authorities="io.github.p_dog1873.konvoi.log"
+			android:exported="false"
+			android:grantUriPermissions="true" />
 	</application>
 </manifest>

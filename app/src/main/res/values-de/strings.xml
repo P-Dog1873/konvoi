@@ -54,7 +54,7 @@
 	<string name="warning_off">Aus</string>
 	<string name="warning_value">Ab %1$s</string>
 	<string name="warning_note">Ein kurzer Ton, wenn ihr weiter auseinander seid (Luftlinie). Er kommt erst wieder, wenn ihr euch zwischendurch nähergekommen seid.</string>
-	<string name="section_osmand">%1$d. Karte anzeigen in</string>
+	<string name="section_osmand">Karte anzeigen in</string>
 	<string name="osmand_missing">OsmAnd ist nicht installiert</string>
 	<string name="unlock">In OsmAnd freischalten</string>
 	<string name="widget_note">Tipp: In OsmAnd unter Menü → Anzeige konfigurieren gibt es während der Fahrt die Gruppe „Konvoi“ mit einem Feld für die Übersicht und einzelnen für Entfernung und Richtung, Tempo, Vorsprung am Ziel, letzte Meldung, SOS, Nachricht und Akku.</string>
@@ -63,7 +63,8 @@
 	<string name="need_heltec">Bitte zuerst den Heltec suchen und auswählen</string>
 	<string name="need_password">Bitte zuerst das gemeinsame Kennwort speichern</string>
 	<string name="name_note">So heißt du auf der Karte deines Mitfahrers. Den Namen des anderen bekommst du automatisch.</string>
-	<string name="look_note">So siehst du auf der Karte des anderen aus:</string>
+	<string name="section_look">Dein Symbol und deine Farbe</string>
+	<string name="look_note">So sieht dich der andere auf seiner Karte. Auch der Pfeil, der ihm zeigt, wo du bist, hat deine Farbe.</string>
 	<string name="symbol_arrow">Pfeil</string>
 	<string name="symbol_double_arrow">Doppelpfeil</string>
 	<string name="symbol_helmet">Helm</string>
@@ -87,6 +88,18 @@
 	<string name="section_contact">Kein Kontakt</string>
 	<string name="contact_sound">Mit Ton</string>
 	<string name="contact_note">Kommt etwa 3 Minuten lang nichts mehr vom anderen an, erscheint ein Hinweis mit einem Knopf zur letzten bekannten Position. Beendet er seine Fahrt, erfährst du das ohne Ton.</string>
+	<string name="trail_switch">Spur anzeigen</string>
+	<string name="trail_note">Kleine Punkte zeigen, wo der andere zuletzt gefahren ist, höchstens die letzten 5 Minuten.</string>
+	<string name="group_konvoi_note">Du, der andere und eure Verbindung</string>
+	<string name="group_osmand">OsmAnd</string>
+	<string name="group_osmand_note">Was auf euren Karten zu sehen ist</string>
+	<string name="group_help">Hilfe</string>
+	<string name="show_on_map">Auf Karte zeigen</string>
+	<string name="show_failed">OsmAnd konnte die Karte nicht öffnen</string>
+	<string name="log_switch">Protokoll mitschreiben</string>
+	<string name="log_note">Notiert während der Fahrt im Hintergrund Technisches: Verbindung, Funk, GPS-Empfang, OsmAnd, Akku, Handymodell. Standort, Namen, Kennwort und der Inhalt von Nachrichten stehen nicht drin. Klappt etwas nicht, kannst du es dem Entwickler schicken. Vorher bleibt es auf deinem Handy.</string>
+	<string name="log_send">Protokoll senden</string>
+	<string name="log_delete">Löschen</string>
 	<string name="contact_lost">Kein Kontakt zu %1$s seit %2$d Minuten</string>
 	<string name="contact_ended">%1$s hat die Fahrt beendet</string>
 	<string name="missing_osmand">OsmAnd installieren</string>

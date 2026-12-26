@@ -32,6 +32,11 @@ class OverviewActivity : Activity() {
 			onHeld = { setSos(true) }
 		}
 		onClick(R.id.overview_route) { rideToCompanion() }
+		onClick(R.id.overview_show) {
+			if (showCompanionOnMap()) {
+				finish()
+			}
+		}
 		onClick(R.id.overview_dismiss) {
 			if (CompanionStatus.isRunning) {
 				CompanionService.dismissAlarm(this)
@@ -100,6 +105,7 @@ class OverviewActivity : Activity() {
 		route.text = getString(R.string.sos_route, name)
 		val needsRoute = sos.companion || topic == Topic.LOST || topic == Topic.RECEIVED
 		showIf(route, isRunning && needsRoute && CompanionStatus.place != null)
+		showIf(findViewById(R.id.overview_show), isRunning && CompanionStatus.place != null)
 		showIf(findViewById(R.id.overview_dismiss), sos.isAlarm)
 		showIf(findViewById(R.id.overview_end), sos.own)
 		showIf(findViewById(R.id.overview_note), sos.own)

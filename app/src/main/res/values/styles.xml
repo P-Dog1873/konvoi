@@ -17,6 +17,17 @@
 		<item name="android:textSize">18sp</item>
 		<item name="android:textAllCaps">false</item>
 	</style>
+	<style name="Group">
+		<item name="android:layout_width">match_parent</item>
+		<item name="android:layout_height">wrap_content</item>
+		<item name="android:layout_marginTop">36dp</item>
+		<item name="android:textAppearance">?android:textAppearanceLarge</item>
+	</style>
+	<style name="GroupNote">
+		<item name="android:layout_width">match_parent</item>
+		<item name="android:layout_height">wrap_content</item>
+		<item name="android:textColor">?android:textColorSecondary</item>
+	</style>
 	<style name="Section">
 		<item name="android:layout_width">match_parent</item>
 		<item name="android:layout_height">wrap_content</item>

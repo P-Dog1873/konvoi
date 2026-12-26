@@ -77,6 +77,7 @@ class InternetLink(
 		sendPlan.onSent(own, now)
 		val packet = codec.encode(own, preferences.nextStamp(now), now)
 		connections.forEach { it.send(packet) }
+		RideLog.count("internet sent")
 	}
 
 	override fun onConnectionChanged() {
@@ -91,7 +92,10 @@ class InternetLink(
 		val now = System.currentTimeMillis()
 		val received = codec.decode(packet, now) ?: return
 		if (filter.isNew(received.sender, received.stamp, now)) {
+			RideLog.count("internet received")
 			listener?.onReport(received.report)
+		} else {
+			RideLog.count("internet repeated")
 		}
 	}
 
@@ -107,6 +111,8 @@ class InternetLink(
 				null -> R.string.internet_connecting
 			}
 		}
+		val states = connections.joinToString { if (it.isConnected) "connected" else it.failure?.name ?: "connecting" }
+		RideLog.change("internet", "${context.resources.getResourceEntryName(text)} ($states)")
 		val server = if (hasNetwork && ownServer != null) " (${ownServer.address})" else ""
 		listener?.onStatus(context.getString(text) + server)
 	}

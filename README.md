@@ -23,11 +23,11 @@ Konvoi is meant to keep that from happening again: you see where the other rider
 
 ## What it does
 
-- Shows the other rider live on the OsmAnd map
+- Shows the other rider live on the OsmAnd map, with their trail of the last minutes if you like
 - Lets you choose your own symbol and color, which is how the other rider sees you on their map
 - Connects over the internet, by radio, or both at once
 - Adds widgets to OsmAnd, for example the other rider's distance and direction, speed and battery level
-- Puts everything into a single overview widget (beta): it always shows what matters most, which is an SOS, lost contact, a new message or the distance. Tap it for big message and SOS buttons
+- Puts everything into a single overview widget (beta): it always shows what matters most, which is an SOS, lost contact, a new message or the distance. Tap it for big message and SOS buttons, and one that moves the map to the other rider
 - Sends short messages: break, fuel, wait for me, let's go, all fine
 - Warns you when you get too far apart
 - Tells you when contact is lost: a red warning sign in the OsmAnd widget for the last report, and a notification with a button that takes you to the last known position
@@ -53,8 +53,8 @@ The screenshots show the German version with the simulated rider at a made-up lo
 On both phones:
 
 1. Download the latest APK from [Releases](https://github.com/P-Dog1873/konvoi/releases) and install it. Android asks whether you want to allow apps from this source.
-2. Enter your name, pick a symbol and a color, choose the connection and type the same password. The four digits shown afterwards must match on both phones.
-3. Tap "Start ride" at the bottom.
+2. Enter your name, choose the connection and type the same password, then pick a symbol and a color further down under “OsmAnd”. The four digits shown afterwards must match on both phones.
+3. Tap "Start ride" further down.
 4. The first time only: turn on Konvoi in OsmAnd under Menu → Plugins. The entry is only there while a ride is running. OsmAnd 5.5 and newer list separate [permissions](#permissions) there.
 5. If you like, add the Konvoi widgets in OsmAnd under "Configure screen", also while a ride is running.
 
@@ -66,7 +66,7 @@ From version 5.5 on, OsmAnd asks separately for each thing Konvoi may do. It nee
 
 | Permission in OsmAnd | What Konvoi needs it for |
 |---|---|
-| Map | Shows the other rider, their trail and the widgets. Nothing works without it. |
+| Map | Shows the other rider, the widgets and, if you want it, their trail. Nothing works without it. |
 | My Position | Reads the destination and remaining time of your route, so you can see who gets there first. |
 | Settings | Reads map orientation, profile and units, for example to point the arrow on the map the right way. Konvoi does not change anything there. |
 
@@ -81,6 +81,10 @@ Android itself asks for your precise location and for notifications and, with a 
 - **SOS does not replace an emergency call.** It needs a running ride and a connection to the other phone. In an emergency, always call the local emergency number, 112 in the EU.
 - **Privacy:** Over the internet, your positions travel encrypted. Only someone with your shared password can read them, so choose a long one that you use nowhere else. Whoever runs the server still sees your IP address and when you send.
 - **The public servers are only meant for testing.** By default Konvoi uses `broker.emqx.io` and `broker.hivemq.com`. Both are free, may be down at any time, and their operators advise against sending private or sensitive data. For anything beyond trying it out, use your own server under "Advanced".
+
+### If something does not work
+
+Turn on the log under “Help” in Konvoi (from 0.9-beta2 on) and ride again, the simulation is enough for a try. Then share it with “Send log” or attach it to an [issue](https://github.com/P-Dog1873/konvoi/issues). It holds technical notes only, for example lost connections, GPS reception, battery level, phone model and times. Your location, names, password and the content of messages are not in it.
 
 ## Building
 

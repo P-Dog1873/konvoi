@@ -60,6 +60,7 @@ class HeltecLink(
 		}
 		plan.onSent(own, now)
 		ask(MeshCoreFrame.sendRawData(codec.encode(own, preferences.nextStamp(now), now)))
+		RideLog.count("heltec sent")
 		showReady() // the rider may have changed the interval
 	}
 
@@ -67,6 +68,7 @@ class HeltecLink(
 		val adapter = context.getSystemService(BluetoothManager::class.java)?.adapter
 		if (adapter == null || !adapter.isEnabled) {
 			listener?.onStatus(context.getString(R.string.heltec_bluetooth_off))
+			RideLog.change("heltec", "Bluetooth off")
 			handler.postDelayed(retry, RETRY_MAX)
 			return
 		}
@@ -88,6 +90,7 @@ class HeltecLink(
 
 	override fun onPairing() {
 		listener?.onStatus(context.getString(R.string.heltec_pin))
+		RideLog.change("heltec", "pairing")
 	}
 
 	override fun onOpen() {
@@ -97,6 +100,8 @@ class HeltecLink(
 	override fun onClosed(reason: String) {
 		disconnect()
 		failures++
+		RideLog.note("heltec closed: $reason, failure $failures")
+		RideLog.change("heltec", "retrying")
 		listener?.onStatus(context.getString(R.string.heltec_retry, boardName, reason))
 		handler.postDelayed(retry, (RETRY_MIN shl (failures - 1).coerceAtMost(4)).coerceAtMost(RETRY_MAX))
 	}
@@ -116,6 +121,7 @@ class HeltecLink(
 		failures = 0
 		radio = info
 		sendPlan = SendPlan(LONGEST_PAUSE) { sendInterval(info) }
+		RideLog.change("heltec", "ready, ${info.radio}, every ${sendInterval(info) / 1000} s")
 		showReady()
 	}
 
@@ -135,8 +141,10 @@ class HeltecLink(
 		val now = System.currentTimeMillis()
 		val received = codec.decode(data.payload, now) ?: return
 		if (!filter.isNew(received.sender, received.stamp, now)) {
+			RideLog.count("heltec repeated")
 			return
 		}
+		RideLog.note("heltec received, ${data.rssi} dBm, SNR ${data.snr}")
 		signalText = "\n" + context.getString(R.string.heltec_signal, data.rssi, data.snr)
 		showReady()
 		listener?.onReport(received.report)
@@ -157,6 +165,7 @@ class HeltecLink(
 	private fun onNoAnswer() {
 		isWaiting = false
 		unanswered++
+		RideLog.count("heltec unanswered")
 		if (unanswered >= MAX_UNANSWERED) {
 			onClosed(context.getString(R.string.ble_no_answer))
 		} else if (sendPlan == null) {

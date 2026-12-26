@@ -12,7 +12,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.widget.LinearLayout
 
-/** One row with the symbols in the chosen color and one with the colors for the chosen symbol. */
+/** One row with the symbols, always black, and one with the chosen symbol in every color, the way the other rider sees it. */
 class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(context, attributes) {
 
 	var onPicked: (Look) -> Unit = {}
@@ -36,7 +36,7 @@ class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(con
 	fun show(look: Look, name: String) {
 		this.look = look
 		this.name = name
-		symbols.forEach { (symbol, tile) -> tile.show(look.copy(symbol = symbol), symbol == look.symbol) }
+		symbols.forEach { (symbol, tile) -> tile.show(Look(PinColor.BLACK, symbol), symbol == look.symbol) }
 		colors.forEach { (color, tile) -> tile.show(look.copy(color = color), color == look.color) }
 	}
 

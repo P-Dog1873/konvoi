@@ -284,7 +284,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	private fun drawWidget(osmand: IOsmAndAidlInterface, scene: Scene, widget: CompanionWidget): Boolean {
 		val content = widget.content(scene, surroundings.arrival, texts)
 		val image = when (widget) {
-			CompanionWidget.DISTANCE -> PinImages.pointer(context, directionToCompanion(scene))
+			CompanionWidget.DISTANCE -> PinImages.pointer(context, scene.look, directionToCompanion(scene))
 			CompanionWidget.SPEED -> PinImages.speed(context)
 			CompanionWidget.LEAD -> PinImages.flag(context)
 			CompanionWidget.AGE -> if (scene.lostMinutes == null) PinImages.clock(context) else PinImages.lost(context)
@@ -295,7 +295,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 				Topic.SOS, Topic.SOS_RUNNING -> PinImages.sos(context, scene.sos, scene.isBright)
 				Topic.LOST -> PinImages.lost(context)
 				Topic.RECEIVED, Topic.SENT -> PinImages.message(context)
-				Topic.NONE -> PinImages.pointer(context, directionToCompanion(scene))
+				Topic.NONE -> PinImages.pointer(context, scene.look, directionToCompanion(scene))
 			}
 		}
 		val drawn = "$content|$image"
@@ -374,6 +374,15 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 				.appendQueryParameter("dest_lon", place.longitude.toString())
 				.appendQueryParameter("dest_name", name)
 				.appendQueryParameter("profile", profile?.takeIf { it.isNotEmpty() && it != BROWSE_PROFILE } ?: CAR_PROFILE)
+				.build()
+			return Intent(Intent.ACTION_VIEW, uri).setPackage(packageName)
+		}
+
+		/** Moves the map of OsmAnd to a place, where it stays until the rider goes back to the own one. */
+		fun showPlace(packageName: String, place: Position): Intent {
+			val uri = Uri.Builder().scheme("osmand.api").authority("show_location")
+				.appendQueryParameter("lat", place.latitude.toString())
+				.appendQueryParameter("lon", place.longitude.toString())
 				.build()
 			return Intent(Intent.ACTION_VIEW, uri).setPackage(packageName)
 		}

@@ -55,7 +55,7 @@
 	<string name="warning_off">Off</string>
 	<string name="warning_value">From %1$s</string>
 	<string name="warning_note">A short sound when you are further apart (as the crow flies). It comes again only after you were closer in between.</string>
-	<string name="section_osmand">%1$d. Show the map in</string>
+	<string name="section_osmand">Show the map in</string>
 	<string name="osmand_missing">OsmAnd is not installed</string>
 	<string name="unlock">Turn on in OsmAnd</string>
 	<string name="widget_note">Tip: During the ride OsmAnd has a group “Konvoi” under Menu → Configure screen, with an overview field and single ones for distance and direction, speed, lead at the destination, last report, SOS, message and battery.</string>
@@ -64,7 +64,8 @@
 	<string name="need_heltec">Please search and select the Heltec first</string>
 	<string name="need_password">Please save the shared password first</string>
 	<string name="name_note">This is your name on the map of your companion. You get theirs automatically.</string>
-	<string name="look_note">This is how you look on the map of the other rider:</string>
+	<string name="section_look">Your symbol and color</string>
+	<string name="look_note">This is how the other rider sees you on their map. The arrow that shows them where you are has your color too.</string>
 	<string name="symbol_arrow">Arrow</string>
 	<string name="symbol_double_arrow">Double arrow</string>
 	<string name="symbol_helmet">Helmet</string>
@@ -88,6 +89,18 @@
 	<string name="section_contact">No contact</string>
 	<string name="contact_sound">With sound</string>
 	<string name="contact_note">If nothing arrives from the other one for about 3 minutes, a hint appears with a button to the last known position. If they end their ride, you are told without a sound.</string>
+	<string name="trail_switch">Show trail</string>
+	<string name="trail_note">Small dots show where the other one has ridden lately, up to the last 5 minutes.</string>
+	<string name="group_konvoi_note">You, the other rider and your connection</string>
+	<string name="group_osmand">OsmAnd</string>
+	<string name="group_osmand_note">What your maps show</string>
+	<string name="group_help">Help</string>
+	<string name="show_on_map">Show on map</string>
+	<string name="show_failed">OsmAnd could not open the map</string>
+	<string name="log_switch">Write a log</string>
+	<string name="log_note">Takes technical notes in the background during a ride: connection, radio, GPS reception, OsmAnd, battery, phone model. Your location, names, password and the content of messages are not in it. If something goes wrong, you can send it to the developer. Until then it stays on your phone.</string>
+	<string name="log_send">Send log</string>
+	<string name="log_delete">Delete</string>
 	<string name="contact_lost">No contact with %1$s for %2$d minutes</string>
 	<string name="contact_ended">%1$s has ended the ride</string>
 	<string name="missing_osmand">install OsmAnd</string>
