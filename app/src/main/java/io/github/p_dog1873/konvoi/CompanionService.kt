@@ -34,7 +34,6 @@ import android.os.SystemClock
 class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	private val handler = Handler(Looper.getMainLooper())
-	private val track = CompanionTrack()
 	private val pace = UpdatePace()
 	private lateinit var preferences: Preferences
 	private lateinit var texts: Texts
@@ -49,9 +48,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private val filter = StampFilter()
 	private var reportedProblem: StampFilter.Problem? = null
 
-	private var companionName = ""
-	private var hasCompanionName = false
-	private var companionLook = Look()
+	private var rider = Rider("", Look())
 	private var own: Position? = null
 	private var ownBearing: Float? = null
 	private var surroundings = Surroundings()
@@ -59,15 +56,10 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private var isUpdating = false
 	private var sos = Sos()
 	private val messages = MessageBox()
-	private val distanceGuard = DistanceGuard()
-	private val contactGuard = ContactGuard()
-	private var contactText: String? = null
 	private var isLeaving = false
 	private var newsTime: Long? = null
 	private var notificationText = ""
 	private var checks = 0
-	private var reportTime: Long? = null
-	private var longestGap = 0L
 	private var drawDuration = 0L
 
 	private val update = Runnable { update() }
@@ -119,10 +111,12 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			return
 		}
 		this.link = link
-		val knownName = if (preferences.linkType == LinkType.SIMULATION) null else preferences.companionName
-		companionName = knownName ?: getString(R.string.companion)
-		companionLook = if (preferences.linkType == LinkType.SIMULATION) preferences.ownLook else preferences.companionLook
-		CompanionStatus.companionName = companionName
+		val isSimulation = preferences.linkType == LinkType.SIMULATION
+		rider = Rider(
+			(if (isSimulation) null else preferences.companionName) ?: getString(R.string.companion),
+			if (isSimulation) preferences.ownLook else preferences.companionLook
+		)
+		CompanionStatus.companionName = rider.name
 		CompanionStatus.isRunning = true
 		CompanionStatus.companion = getString(R.string.no_position)
 		keepAwake()
@@ -256,7 +250,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		val report = Report(
 			position, surroundings.arrival, sos.own, sos.companion,
 			messages.outgoing(System.currentTimeMillis()), messages.seen, battery(), sos.number,
-			preferences.ownName, hasCompanionName, isLeaving, preferences.ownLook
+			preferences.ownName, rider.hasToldName, isLeaving, preferences.ownLook
 		)
 		link?.offer(report)
 	}
@@ -325,18 +319,18 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	override fun onProviderDisabled(provider: String) = Unit
 
 	override fun onReport(report: Report) {
-		track.add(report)
-		val arrival = SystemClock.elapsedRealtime()
-		reportTime?.let { longestGap = maxOf(longestGap, arrival - it) }
-		reportTime = arrival
-		CompanionStatus.place = track.latest?.position
-		report.name?.let { learnName(it) }
-		report.look?.let { learnLook(it) }
-		onContact(report)
+		val hasJustLeft = rider.onReport(report, SystemClock.elapsedRealtime())
+		CompanionStatus.place = rider.place
+		CompanionStatus.companionName = rider.name
+		if (preferences.linkType != LinkType.SIMULATION) {
+			report.name?.let { preferences.companionName = it }
+			report.look?.let { preferences.companionLook = it }
+		}
+		showWhetherThere(report, hasJustLeft)
 		val now = System.currentTimeMillis()
 		messages.onReport(report, now)?.let {
 			RideLog.note("message received")
-			showHint(MESSAGE, "${companionName}: ${getString(it.text)}", MessageActivity::class.java)
+			showHint(MESSAGE, "${rider.name}: ${getString(it.text)}", MessageActivity::class.java)
 			spreadNews()
 		}
 		if (messages.state.received == null) {
@@ -350,35 +344,18 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		}
 	}
 
-	private fun learnName(name: String) {
-		hasCompanionName = true
-		companionName = name
-		CompanionStatus.companionName = name
-		if (preferences.linkType != LinkType.SIMULATION) {
-			preferences.companionName = name
-		}
-	}
-
-	private fun learnLook(look: Look) {
-		companionLook = look
-		if (preferences.linkType != LinkType.SIMULATION) {
-			preferences.companionLook = look
-		}
-	}
-
-	private fun onContact(report: Report) {
+	private fun showWhetherThere(report: Report, hasJustLeft: Boolean) {
 		if (!report.isLeaving) {
-			contactGuard.onContact(SystemClock.elapsedRealtime())
 			RideLog.change("companion", "there")
-			if (contactText != null) {
-				contactText = null
+			if (rider.contactText != null) {
+				rider.contactText = null
 				notifications().cancel(CONTACT)
 			}
 		} else {
 			filter.release()
 			RideLog.change("companion", "ended the ride")
-			if (contactGuard.onFarewell()) {
-				showContact(getString(R.string.contact_ended, companionName), null, false)
+			if (hasJustLeft) {
+				showContact(getString(R.string.contact_ended, rider.name), null, false)
 			}
 		}
 	}
@@ -391,11 +368,11 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		if (++checks % CHECKS_PER_MINUTE == 0) {
 			RideLog.summarize(describeState())
 		}
-		val minutes = contactGuard.lostMinutes(SystemClock.elapsedRealtime(), link.longestPause) ?: return
+		val minutes = rider.lostMinutes(SystemClock.elapsedRealtime(), link.longestPause) ?: return
 		RideLog.change("companion", "lost")
-		val text = getString(R.string.contact_lost, companionName, minutes)
-		val wasRemoved = contactText != null && notifications().activeNotifications.none { it.id == CONTACT }
-		if (text != contactText && !wasRemoved) {
+		val text = getString(R.string.contact_lost, rider.name, minutes)
+		val wasRemoved = rider.contactText != null && notifications().activeNotifications.none { it.id == CONTACT }
+		if (text != rider.contactText && !wasRemoved) {
 			showContact(text, routeToCompanion(), preferences.hasContactSound)
 		}
 	}
@@ -419,12 +396,11 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			"screen ${if (powerManager.isInteractive) "on" else "off"}",
 			"power save ${powerManager.isPowerSaveMode}",
 			"location ${if (!hasLocation) "off" else own?.let { "${(now - it.time) / 1000} s old" } ?: "missing"}",
-			"last report ${track.latest?.let { "${(now - it.position.time) / 1000} s old" } ?: "missing"}",
-			"longest gap ${longestGap / 1000} s",
+			"last report ${rider.place?.let { "${(now - it.time) / 1000} s old" } ?: "missing"}",
+			"longest gap ${rider.takeLongestGap() / 1000} s",
 			"map visible ${surroundings.mapVisible}",
 			"drawing $drawDuration ms"
 		)
-		longestGap = 0
 		return state.joinToString(", ")
 	}
 
@@ -439,7 +415,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		return when {
 			Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !locationManager.isLocationEnabled -> getString(R.string.location_off)
 			own == null -> getString(R.string.location_missing)
-			now - own.time > CompanionWidget.STALE_AGE -> getString(R.string.location_old, companionName)
+			now - own.time > CompanionWidget.STALE_AGE -> getString(R.string.location_old, rider.name)
 			else -> null
 		}
 	}
@@ -448,22 +424,16 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private fun staleAge(): Long = maxOf(CompanionWidget.STALE_AGE, (link?.longestPause ?: 0) * 3 / 2)
 
 	private fun routeToCompanion(): PendingIntent? {
-		val place = track.latest?.position ?: return null
+		val place = rider.place ?: return null
 		val target = OsmAndMap.targetPackage(this, preferences.osmandPackage) ?: return null
-		val route = OsmAndMap.routeTo(target, place, companionName, surroundings.profile).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+		val route = OsmAndMap.routeTo(target, place, rider.name, surroundings.profile).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 		return PendingIntent.getActivity(this, ROUTE_REQUEST, route, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 	}
 
 	private fun checkDistance(now: Long) {
 		val own = own ?: return
-		val companion = track.latest?.position ?: return
-		if (now - minOf(own.time, companion.time) > staleAge()) {
-			return // nobody knows where they are by now
-		}
-		val distance = own.distanceTo(companion)
-		if (distanceGuard.isLosing(distance, preferences.warnDistance)) {
-			showHint(DISTANCE, getString(R.string.distance_lost, companionName, texts.distance(distance)), MainActivity::class.java)
-		}
+		val distance = rider.losingDistance(own, now, staleAge(), preferences.warnDistance) ?: return
+		showHint(DISTANCE, getString(R.string.distance_lost, rider.name, texts.distance(distance)), MainActivity::class.java)
 	}
 
 	override fun onStatus(text: String) {
@@ -488,9 +458,9 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		}
 		val now = System.currentTimeMillis()
 		val scene = Scene(
-			companionName, track.latest, if (preferences.showsTrail) track.trail(now) else emptyMap(), own, ownBearing, now,
+			rider.name, rider.report, if (preferences.showsTrail) rider.trail(now) else emptyMap(), own, ownBearing, now,
 			sos, messages.state, updates % 2 == 0, staleAge(),
-			link?.let { contactGuard.lostMinutes(SystemClock.elapsedRealtime(), it.longestPause) }, companionLook
+			link?.let { rider.lostMinutes(SystemClock.elapsedRealtime(), it.longestPause) }, rider.look
 		)
 		// a hidden map is checked every time, so the normal pace is back soon after it is shown again
 		val every = if (preferences.updateSeconds > LONG_PAUSE) 1 else SURROUNDINGS_EVERY
@@ -592,7 +562,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	/** Appears over the map. Later changes of the text stay silent. */
 	private fun showContact(text: String, route: PendingIntent?, hasSound: Boolean) {
-		contactText = text
+		rider.contactText = text
 		// Android does not let an app change the sound of a channel later
 		val channel = if (hasSound) {
 			NotificationChannel(CONTACT_CHANNEL, getString(R.string.channel_contact), NotificationManager.IMPORTANCE_HIGH)
@@ -613,7 +583,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			.setContentIntent(open)
 			.setOnlyAlertOnce(true)
 		if (route != null) {
-			hint.addAction(Notification.Action.Builder(null as Icon?, getString(R.string.sos_route, companionName), route).build())
+			hint.addAction(Notification.Action.Builder(null as Icon?, getString(R.string.sos_route, rider.name), route).build())
 		}
 		notifications().notify(CONTACT, hint.build())
 	}
@@ -639,7 +609,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			.setSmallIcon(R.drawable.ic_companion)
 			.setColor(PinImages.SOS_COLOR)
 			.setCategory(Notification.CATEGORY_ALARM)
-			.setContentTitle(getString(R.string.needs_help, companionName))
+			.setContentTitle(getString(R.string.needs_help, rider.name))
 			.setContentText(getString(R.string.alarm_details))
 			.setContentIntent(open)
 			.addAction(Notification.Action.Builder(null as Icon?, getString(R.string.sos_mute), mute).build())

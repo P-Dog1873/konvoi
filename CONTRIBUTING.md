@@ -28,6 +28,7 @@ All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
 | File | Task |
 |---|---|
 | `CompanionService` | keeps the ride running and brings everything together |
+| `Rider` | what is known about the other rider |
 | `InternetLink`, `HeltecLink`, `CombinedLink`, `SimulatedLink` | ways to the other phone |
 | `Report`, `ReportCodec` | what is sent and how it is packed and encrypted |
 | `SendPlan`, `LoraSettings` | when something may be sent |
