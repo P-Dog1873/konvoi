@@ -37,11 +37,11 @@
 			android:text="@string/sos_dismiss"
 			android:visibility="gone" />
 
-		<Button
-			android:id="@+id/overview_route"
-			style="@style/OverviewButton"
+		<LinearLayout
+			android:id="@+id/overview_actions"
 			android:layout_width="match_parent"
-			android:layout_height="64dp"
+			android:layout_height="wrap_content"
+			android:orientation="vertical"
 			android:visibility="gone" />
 
 		<Button
@@ -82,6 +82,22 @@
 			android:layout_height="wrap_content"
 			android:layout_marginVertical="8dp"
 			android:text="@string/sos_note"
+			android:textColor="?android:textColorSecondary"
+			android:visibility="gone" />
+
+		<LinearLayout
+			android:id="@+id/overview_riders"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical"
+			android:visibility="gone" />
+
+		<TextView
+			android:id="@+id/overview_tap"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginBottom="8dp"
+			android:text="@string/overview_tap"
 			android:textColor="?android:textColorSecondary"
 			android:visibility="gone" />
 

@@ -44,6 +44,16 @@ class Preferences(context: Context) {
 		get() = store.getString("link", null).let { name -> LinkType.entries.find { it.name == name } ?: LinkType.INTERNET }
 		set(value) = store.edit().putString("link", value.name).apply()
 
+	/** Rides with the riders of the [storedRoom] instead of a single companion. */
+	var ridesInGroup: Boolean
+		get() = linkType.usesInternet && store.getBoolean("group", false) // the radio cannot do that yet
+		set(value) = store.edit().putBoolean("group", value).apply()
+
+	/** One of [SimulatedLink.COUNTS]. */
+	var simulatedRiders: Int
+		get() = store.getInt("simulated_riders", 1).takeIf { it in SimulatedLink.COUNTS } ?: 1
+		set(value) = store.edit().putInt("simulated_riders", value).apply()
+
 	/** Pause between two updates in seconds, one of [UpdatePace.CHOICES]. */
 	var updateSeconds: Int
 		get() = store.getInt("update_seconds", UpdatePace.DEFAULT).takeIf { it in UpdatePace.CHOICES } ?: UpdatePace.DEFAULT
@@ -129,12 +139,20 @@ class Preferences(context: Context) {
 			return if (room == null || key == null || number !in room.members.indices) null else StoredRoom(room, number, key)
 		}
 
-	/** On disk when it returns. */
+	/**
+	 * The room if this phone can ride with it. After [forgetFutureStamps] it cannot, because stamps
+	 * might come twice in the same room.
+	 */
+	val usableRoom: StoredRoom?
+		get() = storedRoom?.takeIf { it.room.numberOf(senderId) == it.ownNumber }
+
+	/** On disk when it returns. The next ride will be with this group. */
 	fun storeRoom(room: StoredRoom) {
 		val editor = store.edit()
 			.putString("room", Base64.encodeToString(RoomCodec.pack(room.room), Base64.NO_WRAP))
 			.putString("room_key", Base64.encodeToString(room.key, Base64.NO_WRAP))
 			.putInt("room_number", room.ownNumber)
+			.putBoolean("group", true)
 		check(editor.commit()) { "Room not stored" }
 	}
 

@@ -8,18 +8,17 @@ import android.os.Handler
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
-/** Exchanges encrypted positions with the companion over [InternetServers]. */
+/** Exchanges encrypted positions with the other riders over [InternetServers]. */
 class InternetLink(
 	context: Context,
 	handler: Handler,
 	private val preferences: Preferences,
-	key: ByteArray,
-	private val filter: StampFilter
+	topic: String,
+	private val packets: Packets
 ) : CompanionLink, InternetServers.Listener {
 
-	private val codec = ReportCodec(key, preferences.senderId)
 	private val sendPlan = SendPlan(LONGEST_PAUSE, { 0.0 }) { preferences.updateSeconds * 1000 - GPS_TOLERANCE }
-	private val servers = InternetServers(context, handler, preferences.server, topicOf(key), this)
+	private val servers = InternetServers(context, handler, preferences.server, topic, this)
 	private var listener: CompanionLink.Listener? = null
 
 	override fun start(listener: CompanionLink.Listener) {
@@ -40,16 +39,15 @@ class InternetLink(
 			return
 		}
 		sendPlan.onSent(own, now)
-		servers.send(codec.encode(own, preferences.nextStamp(now), now))
+		servers.send(packets.pack(own, now))
 		RideLog.count("internet sent")
 	}
 
 	override fun onPacket(packet: ByteArray) {
-		val now = System.currentTimeMillis()
-		val received = codec.decode(packet, now) ?: return
-		if (filter.isNew(received.sender, received.stamp, now)) {
+		val arrived = packets.unpack(packet, System.currentTimeMillis()) ?: return
+		if (arrived.isNew) {
 			RideLog.count("internet received")
-			listener?.onReport(received.report)
+			listener?.onReport(arrived.report, arrived.number)
 		} else {
 			RideLog.count("internet repeated")
 		}

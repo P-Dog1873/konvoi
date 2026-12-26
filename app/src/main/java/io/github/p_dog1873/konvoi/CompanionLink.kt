@@ -18,7 +18,8 @@ interface CompanionLink {
 
 	interface Listener {
 
-		fun onReport(report: Report)
+		/** @param number of the rider, see [Rider.number] */
+		fun onReport(report: Report, number: Int = 0)
 
 		fun onStatus(text: String)
 	}

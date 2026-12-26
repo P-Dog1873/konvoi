@@ -53,6 +53,7 @@ class SendPlan(
 		report.isLeaving != (last?.isLeaving ?: false) || report.sos != (last?.sos ?: false) || report.hasSeenSos != (last?.hasSeenSos ?: false)
 				|| report.sos && report.sosNumber != last?.sosNumber
 				|| report.message != 0 && report.message != last?.message
+				|| report.seen != (last?.seen ?: report.seen)
 				|| report.seenMessage != 0 && report.seenMessage != last?.seenMessage
 
 	private companion object {

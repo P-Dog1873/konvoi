@@ -14,15 +14,8 @@ object CompanionStatus {
 	var link = ""
 	var companion = ""
 
-	var companionName = ""
-	var sos = Sos()
-	var messages = MessageState()
-
-	/** Minutes without contact, null as long as everything is fine. */
-	var lostMinutes: Int? = null
-
-	/** Last known place of the companion. */
-	var place: Position? = null
+	/** All other riders, null without a ride. */
+	var convoy: Convoy? = null
 
 	/** Profile in use in OsmAnd, null if OsmAnd does not share it. */
 	var profile: String? = null

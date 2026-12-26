@@ -18,6 +18,8 @@ import kotlin.math.floor
  * @property look chosen by the rider, comes together with the name
  * @property knowsName the phone of the rider has got the name of the other one
  * @property isLeaving the rider ends the ride, nothing will follow
+ * @property seenSosNumber which call for help of the other one [hasSeenSos] is about, null if that is not transmitted
+ * @property seen what this phone has got from every rider of a group by their number, empty for two riders
  */
 data class Report(
 	val position: Position,
@@ -31,8 +33,19 @@ data class Report(
 	val name: String? = null,
 	val knowsName: Boolean = false,
 	val isLeaving: Boolean = false,
-	val look: Look? = null
+	val look: Look? = null,
+	val seenSosNumber: Int? = null,
+	val seen: Map<Int, Seen> = emptyMap()
 )
+
+/**
+ * What one rider of a group has got from another one.
+ *
+ * @property message last message, 0 for none
+ * @property call number of the call for help that is going on, null without one
+ * @property hasLeft the end of the ride
+ */
+data class Seen(val message: Int = 0, val call: Int? = null, val hasLeft: Boolean = false)
 
 /** Remaining riding time to the destination of the active navigation. */
 data class Arrival(val secondsLeft: Int, val destination: DestinationMark)

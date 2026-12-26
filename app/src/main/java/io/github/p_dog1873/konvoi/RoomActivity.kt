@@ -4,11 +4,6 @@
 package io.github.p_dog1873.konvoi
 
 import android.app.Activity
-import android.graphics.Bitmap
-import android.graphics.BitmapShader
-import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.os.Handler
@@ -222,19 +217,10 @@ class RoomActivity : Activity(), InternetServers.Listener {
 			val name = if (member.sender == preferences.senderId) getString(R.string.room_you, member.name) else member.name
 			val row = TextView(this, null, 0, R.style.RoomMember)
 			row.text = if (hasMarks && member.hasStored) getString(R.string.room_has_stored, name) else name
-			val picture = BitmapDrawable(resources, picture(member, (PICTURE * density).toInt()))
+			val picture = BitmapDrawable(resources, PinPainter.round(member.look, member.name, PICTURE_DIRECTION, (PICTURE * density).toInt()))
 			row.setCompoundDrawablesRelativeWithIntrinsicBounds(picture, null, null, null)
 			list.addView(row)
 		}
-	}
-
-	/** Round like on the map. */
-	private fun picture(member: Room.Member, size: Int): Bitmap {
-		val square = PinPainter.draw(member.look, PinPainter.letter(member.look, member.name), PICTURE_DIRECTION, size)
-		val round = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
-		Canvas(round).drawCircle(size / 2f, size / 2f, size / 2f, paint)
-		return round
 	}
 
 	private fun showText(id: Int, text: String?) {

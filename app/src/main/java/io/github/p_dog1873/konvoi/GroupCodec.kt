@@ -18,15 +18,6 @@ import java.nio.ByteBuffer
 class GroupCodec(key: ByteArray, private val roomId: Int, private val ownNumber: Int) {
 
 	/**
-	 * What one rider has got from another one.
-	 *
-	 * @property message last message, 0 for none
-	 * @property call number of the call for help that is going on, null without one
-	 * @property hasLeft the end of the ride
-	 */
-	data class Seen(val message: Int = 0, val call: Int? = null, val hasLeft: Boolean = false)
-
-	/**
 	 * @property number place of the sender in the room
 	 * @property seen what the sender has got from this phone
 	 */
@@ -34,13 +25,12 @@ class GroupCodec(key: ByteArray, private val roomId: Int, private val ownNumber:
 
 	private val cipher = PacketCipher(key)
 
-	/** [seen] has the numbers of the riders, those without news may be missing. */
-	fun encode(report: Report, seen: Map<Int, Seen>, stamp: Int, now: Long): ByteArray {
+	fun encode(report: Report, stamp: Int, now: Long): ByteArray {
 		val plain = ByteBuffer.allocate(PLAIN_SIZE)
 		RideFields.write(plain, report, if (report.isLeaving) FLAG_LEAVING else 0, now)
 		plain.put(report.message.toByte())
 		plain.put((report.battery ?: NO_BATTERY).toByte())
-		val others = (0 until Room.MAX_SIZE).filter { it != ownNumber }.map { seen[it] ?: Seen() }
+		val others = (0 until Room.MAX_SIZE).filter { it != ownNumber }.map { report.seen[it] ?: Seen() }
 		others.chunked(2) { (first, second) -> plain.put((mark(first) shl 4 or mark(second)).toByte()) }
 		others.forEach { plain.put(it.message.toByte()) }
 		return cipher.seal(PacketCipher.head((KIND + ownNumber).toByte(), roomId, stamp), plain.array())
@@ -78,9 +68,22 @@ class GroupCodec(key: ByteArray, private val roomId: Int, private val ownNumber:
 			seenMessage = seen.message,
 			battery = battery.takeIf { it <= 100 },
 			sosNumber = ride.sosNumber,
-			isLeaving = ride.flags and FLAG_LEAVING != 0
+			isLeaving = ride.flags and FLAG_LEAVING != 0,
+			seenSosNumber = seen.call
 		)
 		return Received(number, stamp, report, seen)
+	}
+
+	/** Stamp of a packet that somebody with the same password sent into another room, otherwise null. */
+	fun stampFromOtherRoom(packet: ByteArray): Int? {
+		if (packet.size < PACKET_SIZE) {
+			return null
+		}
+		val head = ByteBuffer.wrap(packet)
+		if (head.get() - KIND !in 0 until Room.MAX_SIZE || head.getInt() == roomId || cipher.open(packet) == null) {
+			return null
+		}
+		return head.getInt()
 	}
 
 	private fun mark(seen: Seen): Int = when {

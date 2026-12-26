@@ -125,6 +125,29 @@
 			</RadioGroup>
 
 			<LinearLayout
+				android:id="@+id/simulation_settings"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical">
+
+				<TextView style="@style/Section" android:labelFor="@id/simulated" android:text="@string/section_simulated" />
+
+				<TextView
+					android:id="@+id/simulated_value"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:layout_marginTop="4dp"
+					android:accessibilityLiveRegion="polite"
+					android:textColor="?android:textColorPrimary" />
+
+				<SeekBar
+					android:id="@+id/simulated"
+					style="@android:style/Widget.Material.SeekBar.Discrete"
+					android:layout_width="match_parent"
+					android:layout_height="48dp" />
+			</LinearLayout>
+
+			<LinearLayout
 				android:id="@+id/heltec_settings"
 				android:layout_width="match_parent"
 				android:layout_height="wrap_content"
@@ -186,17 +209,49 @@
 
 				<TextView style="@style/Section" android:text="@string/room_section" />
 
-				<TextView
+				<RadioGroup
+					android:id="@+id/party"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content">
+
+					<RadioButton
+						android:id="@+id/party_two"
+						android:layout_width="match_parent"
+						android:layout_height="48dp"
+						android:text="@string/party_two" />
+
+					<RadioButton
+						android:id="@+id/party_group"
+						android:layout_width="match_parent"
+						android:layout_height="48dp"
+						android:text="@string/party_group" />
+				</RadioGroup>
+
+				<LinearLayout
+					android:id="@+id/party_settings"
 					android:layout_width="match_parent"
 					android:layout_height="wrap_content"
-					android:text="@string/room_section_note"
-					android:textColor="?android:textColorSecondary" />
+					android:orientation="vertical">
 
-				<Button
-					android:id="@+id/room"
-					android:layout_width="wrap_content"
-					android:layout_height="wrap_content"
-					android:text="@string/room_title" />
+					<TextView
+						android:id="@+id/party_members"
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:textColor="?android:textColorPrimary" />
+
+					<TextView
+						android:layout_width="match_parent"
+						android:layout_height="wrap_content"
+						android:layout_marginTop="4dp"
+						android:text="@string/room_section_note"
+						android:textColor="?android:textColorSecondary" />
+
+					<Button
+						android:id="@+id/room"
+						android:layout_width="wrap_content"
+						android:layout_height="wrap_content"
+						android:text="@string/room_title" />
+				</LinearLayout>
 			</LinearLayout>
 		</LinearLayout>
 

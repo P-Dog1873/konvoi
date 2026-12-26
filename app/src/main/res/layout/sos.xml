@@ -33,11 +33,12 @@
 			android:textSize="20sp"
 			android:visibility="gone" />
 
-		<Button
-			android:id="@+id/sos_route"
+		<LinearLayout
+			android:id="@+id/sos_routes"
 			android:layout_width="match_parent"
-			android:layout_height="64dp"
+			android:layout_height="wrap_content"
 			android:layout_marginBottom="12dp"
+			android:orientation="vertical"
 			android:visibility="gone" />
 
 		<TextView

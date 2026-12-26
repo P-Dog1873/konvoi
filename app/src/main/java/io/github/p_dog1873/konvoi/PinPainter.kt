@@ -4,9 +4,11 @@
 package io.github.p_dog1873.konvoi
 
 import android.graphics.Bitmap
+import android.graphics.BitmapShader
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.Shader
 import android.graphics.Typeface
 
 /** Draws riders the way they look on the map. OsmAnd cuts a circle out of the picture. */
@@ -52,6 +54,15 @@ object PinPainter {
 			}
 		}
 		return bitmap
+	}
+
+	/** Round like on the map. */
+	fun round(look: Look, name: String, direction: Float?, size: Int): Bitmap {
+		val square = draw(look, letter(look, name), direction, size)
+		val round = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
+		Canvas(round).drawCircle(size / 2f, size / 2f, size / 2f, paint)
+		return round
 	}
 
 	/** Arrow upwards around the origin. */

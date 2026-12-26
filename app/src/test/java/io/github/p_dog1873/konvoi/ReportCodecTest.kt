@@ -100,8 +100,8 @@ class ReportCodecTest {
 			assertEquals(look, received.look)
 			assertEquals("Alex", received.name)
 		}
-		assertEquals(16, PinColor.entries.size * PinSymbol.entries.size)
-		for (code in listOf(-1, 0, 17, 31)) {
+		assertEquals(20, PinColor.entries.size * PinSymbol.entries.size)
+		for (code in listOf(-1, 0, 21, 31)) {
 			assertNull(Look.of(code))
 		}
 	}

@@ -5,13 +5,14 @@ package io.github.p_dog1873.konvoi
 
 /**
  * What this phone knows about one other rider during a ride. It only keeps and judges the news,
- * [CompanionService] shows them. Calls for help and messages are not in here, because they belong
- * to both sides, see [Sos] and [MessageBox].
+ * [CompanionService] shows them.
  *
  * A parameter called clock is the time since the phone started, as the time of day may be corrected
  * during a ride. All times are in milliseconds.
+ *
+ * @property number place in the [Room], always 0 if only two ride together
  */
-class Rider(name: String, look: Look) {
+class Rider(name: String, look: Look, val number: Int = 0) {
 
 	var name = name
 		private set
@@ -22,6 +23,20 @@ class Rider(name: String, look: Look) {
 	/** The rider told the name during this ride and need not repeat it so often. */
 	var hasToldName = false
 		private set
+
+	/** The rider ended the ride, or this rider does not expect them any more. */
+	var hasLeft = false
+		private set
+
+	/** The phone of the rider told that the ride is over. */
+	var hasSaidGoodbye = false
+		private set
+
+	/** Calls for help between this rider and the other one. */
+	var sos = Sos()
+
+	/** Messages between this rider and the other one. */
+	val messages = MessageBox()
 
 	/** Text of the notification about lost contact or the end of the ride, null if there is none. */
 	var contactText: String? = null
@@ -48,11 +63,19 @@ class Rider(name: String, look: Look) {
 			hasToldName = true
 		}
 		report.look?.let { look = it }
+		hasSaidGoodbye = report.isLeaving
 		if (report.isLeaving) {
-			return contactGuard.onFarewell()
+			return leave()
 		}
+		hasLeft = false
 		contactGuard.onContact(clock)
 		return false
+	}
+
+	/** Silence is fine from now on, until the next report. Returns false if that was known already. */
+	fun leave(): Boolean {
+		hasLeft = true
+		return contactGuard.onFarewell()
 	}
 
 	/** See [CompanionTrack.trail]. */
@@ -62,18 +85,13 @@ class Rider(name: String, look: Look) {
 	fun lostMinutes(clock: Long, longestPause: Long): Int? = contactGuard.lostMinutes(clock, longestPause)
 
 	/**
-	 * Distance in meters if it is time to warn that the riders lose each other, otherwise null.
+	 * Distance to the nearest of the [others] in meters if it is time to warn that this rider loses
+	 * them, otherwise null.
 	 *
-	 * @param staleAge with older positions nobody knows where the riders are by now
 	 * @param limit see [DistanceGuard.isLosing]
 	 */
-	fun losingDistance(own: Position, now: Long, staleAge: Long, limit: Int): Double? {
-		val place = place ?: return null
-		if (now - minOf(own.time, place.time) > staleAge) {
-			return null
-		}
-		return own.distanceTo(place).takeIf { distanceGuard.isLosing(it, limit) }
-	}
+	fun losingDistance(others: List<Position>, now: Long, staleAge: Long, limit: Int): Double? =
+		place?.let { distanceGuard.losingDistance(it, others, now, staleAge, limit) }
 
 	/** Longest time between two reports since the last call. */
 	fun takeLongestGap(): Long = longestGap.also { longestGap = 0 }

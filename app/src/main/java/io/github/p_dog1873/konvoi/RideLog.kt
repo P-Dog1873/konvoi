@@ -64,11 +64,17 @@ object RideLog {
 		return listOf(
 			"Konvoi ${versionOf(context, context.packageName)}, Android ${Build.VERSION.RELEASE}, ${Build.MANUFACTURER} ${Build.MODEL}",
 			if (osmand == null) "no OsmAnd" else "$osmand ${versionOf(context, osmand)}",
-			"connection ${preferences.linkType}, own server ${onOff(preferences.server != null)}, every ${preferences.updateSeconds} s, " +
+			"connection ${preferences.linkType}, ${describeParty(preferences)}, own server ${onOff(preferences.server != null)}, every ${preferences.updateSeconds} s, " +
 					"distance warning ${onOff(preferences.warnDistance != 0)}, contact sound ${onOff(preferences.hasContactSound)}, " +
 					"trail ${onOff(preferences.showsTrail)}",
 			"notifications ${onOff(notifications)}, battery optimization ${onOff(!isUnrestricted)}"
 		)
+	}
+
+	private fun describeParty(preferences: Preferences): String = when {
+		preferences.ridesInGroup -> "group of ${preferences.usableRoom?.room?.members?.size}"
+		preferences.linkType == LinkType.SIMULATION -> "simulated ${preferences.simulatedRiders}"
+		else -> "two riders"
 	}
 
 	private fun versionOf(context: Context, name: String): String? = context.packageManager.getPackageInfo(name, 0).versionName

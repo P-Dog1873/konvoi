@@ -131,7 +131,7 @@ class MessageTest {
 		var reports = 0
 		var status = ""
 		link.start(object : CompanionLink.Listener {
-			override fun onReport(report: Report) { reports++ }
+			override fun onReport(report: Report, number: Int) { reports++ }
 			override fun onStatus(text: String) { status = text }
 		})
 		heltec.listener!!.onStatus("verbunden")

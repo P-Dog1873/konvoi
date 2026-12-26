@@ -17,16 +17,18 @@ class MessageActivity : Activity() {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.message)
 		val list = findViewById<LinearLayout>(R.id.messages)
-		if (!CompanionStatus.isRunning) {
+		val convoy = CompanionStatus.convoy
+		if (convoy == null) {
 			list.addView(TextView(this).apply { setText(R.string.no_ride) })
 			return
 		}
-		title = getString(R.string.message_title, CompanionStatus.companionName)
-		val last = CompanionStatus.messages.received
-		if (last != null) {
-			val age = Texts(this).age(System.currentTimeMillis() - CompanionStatus.messages.receivedTime)
+		title = getString(R.string.message_title, if (convoy.isGroup) getString(R.string.everybody) else convoy.present.first().name)
+		val texts = Texts(this)
+		val now = System.currentTimeMillis()
+		val received = convoy.present.filter { it.messages.received != null }.sortedByDescending { it.messages.receivedTime }
+		if (received.isNotEmpty()) {
 			list.addView(TextView(this).apply {
-				text = getString(R.string.message_last, CompanionStatus.companionName, getString(last.text), age)
+				text = received.joinToString("\n") { it.lastMessage(texts, now).orEmpty() }
 				textSize = 18f
 			})
 		}

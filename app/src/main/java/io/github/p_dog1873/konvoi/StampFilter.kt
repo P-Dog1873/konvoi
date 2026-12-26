@@ -12,7 +12,7 @@ import kotlin.math.abs
  */
 class StampFilter {
 
-	enum class Problem { CLOCK, THIRD_PHONE }
+	enum class Problem { CLOCK, THIRD_PHONE, OTHER_ROOM }
 
 	/** Set while the companion needs help, then nobody may take their place. */
 	var isHeld = false

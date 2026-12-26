@@ -27,6 +27,18 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 	/** Large value and small note next to it. */
 	data class Content(val value: String, val note: String)
 
+	fun content(convoy: Convoy, ownArrival: Arrival?, texts: Texts): Content = when {
+		!convoy.isGroup -> content(convoy.present.first(), ownArrival, texts)
+		this == SOS -> groupSos(convoy, texts)
+		this == MESSAGE -> groupMessage(convoy, texts)
+		this == OVERVIEW -> groupOverview(convoy, texts)
+		else -> {
+			val scene = convoy.shown
+			if (scene == null) Content(NOTHING, texts.get(R.string.group_nobody))
+			else content(scene, ownArrival, texts).let { if (it.note == scene.name) it else it.copy(note = note(scene.name, it.note)) }
+		}
+	}
+
 	fun content(scene: Scene, ownArrival: Arrival?, texts: Texts): Content {
 		if (this == SOS) {
 			return sos(scene, texts)
@@ -62,11 +74,39 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 		else -> Content(NOTHING, texts.get(R.string.field_tap))
 	}
 
+	private fun groupSos(convoy: Convoy, texts: Texts): Content = when {
+		convoy.sos.isAlarm -> Content("SOS", Convoy.names(convoy.alarms))
+		convoy.sos.own -> Content("SOS", convoy.sosProgress(texts))
+		convoy.sos.companion -> Content("SOS", texts.get(R.string.field_running))
+		else -> Content("SOS", texts.get(R.string.field_tap))
+	}
+
+	private fun groupMessage(convoy: Convoy, texts: Texts): Content {
+		val state = convoy.messages
+		val content = message(state, convoy.now, texts)
+		return when {
+			state.isSentShown(convoy.now) -> content.copy(note = convoy.messageProgress(texts))
+			state.isReceivedShown(convoy.now) -> content.copy(note = note(convoy.writer?.name, content.note))
+			else -> content
+		}
+	}
+
+	private fun groupOverview(convoy: Convoy, texts: Texts): Content = when (convoy.topic) {
+		Topic.SOS -> convoy.alarms.singleOrNull()?.let { overview(it, texts) } ?: groupSos(convoy, texts)
+		Topic.LOST -> convoy.lost.singleOrNull()?.let { Content(texts.get(R.string.field_missing), note(it.name, "${it.lostMinutes} min")) }
+			?: Content(texts.get(R.string.field_missing_many), Convoy.names(convoy.lost))
+		Topic.SOS_RUNNING -> Content("SOS", note(Convoy.names(convoy.callers), texts.get(R.string.field_running)))
+		Topic.RECEIVED, Topic.SENT -> groupMessage(convoy, texts)
+		Topic.NONE -> convoy.attendance(texts).let { (count, note) -> Content(count, note) }
+	}
+
+	private fun note(vararg parts: String?) = parts.filterNotNull().joinToString(Scene.SEPARATOR)
+
 	/** The value tells what is going on, the note who it is about. */
 	private fun overview(scene: Scene, texts: Texts): Content {
 		val position = scene.companion?.position
 		val distance = position?.let { scene.own?.distanceTo(it) }?.let { texts.distance(it) }
-		fun note(detail: String?) = listOfNotNull(scene.name, detail).joinToString(SEPARATOR)
+		fun note(detail: String?) = note(scene.name, detail)
 		return when (scene.topic) {
 			Topic.SOS -> if (scene.sos.isAlarm) Content("SOS", note(distance)) else sos(scene, texts)
 			Topic.LOST -> Content(texts.get(R.string.field_missing), note("${scene.lostMinutes} min"))
@@ -91,7 +131,6 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 
 	companion object {
 		const val STALE_AGE = 60_000L
-		private const val SEPARATOR = " · "
 		private const val NOTHING = "–"
 	}
 }

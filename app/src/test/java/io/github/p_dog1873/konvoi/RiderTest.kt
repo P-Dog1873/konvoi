@@ -54,13 +54,13 @@ class RiderTest {
 	@Test
 	fun `distance counts only while both places are fresh`() {
 		val own = start.copy(time = 100_000)
-		assertNull(rider.losingDistance(own, 100_000, 60_000, 2_000)) // nobody there yet
+		assertNull(rider.losingDistance(listOf(own), 100_000, 60_000, 2_000)) // nobody there yet
 		rider.onReport(report(100.0, 100_000), 0)
-		assertNull(rider.losingDistance(own, 100_000, 60_000, 2_000))
+		assertNull(rider.losingDistance(listOf(own), 100_000, 60_000, 2_000))
 		rider.onReport(report(3_000.0, 110_000), 0)
-		assertNull(rider.losingDistance(own, 160_001, 60_000, 2_000)) // the own place is too old
-		assertEquals(3_000.0, rider.losingDistance(own, 160_000, 60_000, 2_000)!!, 5.0)
-		assertNull(rider.losingDistance(own, 160_000, 60_000, 2_000)) // warned already
+		assertNull(rider.losingDistance(listOf(own), 160_001, 60_000, 2_000)) // the own place is too old
+		assertEquals(3_000.0, rider.losingDistance(listOf(own), 160_000, 60_000, 2_000)!!, 5.0)
+		assertNull(rider.losingDistance(listOf(own), 160_000, 60_000, 2_000)) // warned already
 	}
 
 	@Test

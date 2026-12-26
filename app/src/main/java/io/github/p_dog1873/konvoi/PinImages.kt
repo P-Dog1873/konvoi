@@ -20,7 +20,7 @@ import java.io.FileNotFoundException
 import kotlin.math.roundToInt
 
 /**
- * Draws the images OsmAnd shows for the companion. OsmAnd caches them by address, so every
+ * Draws the images OsmAnd shows for the other riders. OsmAnd caches them by address, so every
  * direction has its own one.
  */
 class PinImages : ContentProvider() {
@@ -48,6 +48,7 @@ class PinImages : ContentProvider() {
 					LOST -> drawLost()
 					MESSAGE -> drawMessage()
 					BATTERY -> drawBattery()
+					RIDERS -> drawRiders()
 					SOS_READY -> drawSos(GREY, null)
 					SOS_BRIGHT -> drawSos(Color.WHITE, SOS_COLOR)
 					SOS_DARK -> drawSos(SOS_COLOR, null)
@@ -157,6 +158,17 @@ class PinImages : ContentProvider() {
 		canvas.drawLine(SIZE * 0.42f, SIZE * 0.68f, SIZE * 0.58f, SIZE * 0.68f, line)
 	}
 
+	/** Three arrows on the way together. */
+	private fun drawRiders(): Bitmap = drawSymbol { canvas, line ->
+		line.style = Paint.Style.FILL
+		for ((x, y) in listOf(0.5f to 0.28f, 0.24f to 0.68f, 0.76f to 0.68f)) {
+			canvas.save()
+			canvas.translate(SIZE * x, SIZE * y)
+			canvas.drawPath(PinPainter.arrow(SIZE * 0.48f), line)
+			canvas.restore()
+		}
+	}
+
 	/** Badge for the widget, only an outline without [background]. */
 	private fun drawSos(foreground: Int, background: Int?): Bitmap = drawSymbol { canvas, line ->
 		val inset = SIZE * 0.06f
@@ -228,6 +240,7 @@ class PinImages : ContentProvider() {
 		private const val LOST = "lost1"
 		private const val MESSAGE = "message1"
 		private const val BATTERY = "battery1"
+		private const val RIDERS = "riders1"
 		private const val SOS_READY = "sos_ready1"
 		private const val SOS_BRIGHT = "sos_bright1"
 		private const val SOS_DARK = "sos_dark1"
@@ -256,6 +269,8 @@ class PinImages : ContentProvider() {
 		fun message(context: Context): String = address(context, MESSAGE, null)
 
 		fun battery(context: Context): String = address(context, BATTERY, null)
+
+		fun riders(context: Context): String = address(context, RIDERS, null)
 
 		/** Steady for the own call for help, blinking for the one of the companion. */
 		fun sos(context: Context, sos: Sos, isBright: Boolean): String {

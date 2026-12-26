@@ -11,7 +11,8 @@ enum class PinColor(val background: Int, val foreground: Int, val title: Int) {
 	MAGENTA(0xFFC2185B.toInt(), 0xFFFFFFFF.toInt(), R.string.color_magenta),
 	VIOLET(0xFF6A1B9A.toInt(), 0xFFFFFFFF.toInt(), R.string.color_violet),
 	TEAL(0xFF00707F.toInt(), 0xFFFFFFFF.toInt(), R.string.color_teal),
-	BLACK(0xFF212121.toInt(), 0xFFFFD600.toInt(), R.string.color_black)
+	BLACK(0xFF212121.toInt(), 0xFFFFD600.toInt(), R.string.color_black),
+	ORANGE(0xFFFF8F00.toInt(), 0xFF212121.toInt(), R.string.color_orange)
 }
 
 /** Symbols a rider can choose, see [PinPainter]. */
@@ -25,7 +26,7 @@ enum class PinSymbol(val title: Int) {
 /** How a rider appears on the map of the other one. */
 data class Look(val color: PinColor = PinColor.MAGENTA, val symbol: PinSymbol = PinSymbol.ARROW) {
 
-	/** Number from 1 to 16 for transmitting and storing. */
+	/** Number from 1 to 20 for transmitting and storing. */
 	val code: Int
 		get() = 1 + color.ordinal * SYMBOLS + symbol.ordinal
 

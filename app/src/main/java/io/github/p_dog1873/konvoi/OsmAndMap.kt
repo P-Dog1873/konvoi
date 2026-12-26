@@ -27,28 +27,6 @@ import net.osmand.aidlapi.mapwidget.RemoveWidgetGroupParams
 import net.osmand.aidlapi.mapwidget.UpdateMapWidgetParams
 import kotlin.math.abs
 
-/** What should be visible on the map. */
-class Scene(
-	val name: String,
-	val companion: Report?,
-	val trail: Map<Int, Position>,
-	val own: Position?,
-	/** Last known own direction of travel, also while standing. */
-	val ownBearing: Float?,
-	val now: Long,
-	val sos: Sos = Sos(),
-	val messages: MessageState = MessageState(),
-	/** Changes with every drawing to let a call for help blink. */
-	val isBright: Boolean = false,
-	/** Older positions are shown as outdated. */
-	val staleAge: Long = CompanionWidget.STALE_AGE,
-	/** Minutes without contact, null as long as everything is fine. */
-	val lostMinutes: Int? = null,
-	val look: Look = Look()
-) {
-	val topic: Topic = Topic.of(sos, lostMinutes, messages, now)
-}
-
 /** What OsmAnd tells about itself. Values are null if OsmAnd does not share them. */
 class Surroundings(
 	val mapVisible: Boolean? = null,
@@ -59,7 +37,7 @@ class Surroundings(
 )
 
 /**
- * Draws the companion in an installed OsmAnd through its interface for other apps. It works with
+ * Draws the other riders in an installed OsmAnd through its interface for other apps. It works with
  * the calls of OsmAnd 5.4, so older and newer versions understand them as well.
  *
  * All methods except [connect] and [close] block and must be called on one background thread.
@@ -81,12 +59,19 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	private var isForgotten = true
 
 	private var surroundings = Surroundings()
-	private val drawnTrail = HashMap<Int, Position>()
-	private var drawnTrailColor: PinColor? = null
-	private var drawnPin: AMapPoint? = null
-	private var drawnPinText = ""
+	private val drawnRiders = HashMap<Int, Drawn>()
 	private val drawnWidgets = HashMap<CompanionWidget, String>()
-	private var skipped = 0
+
+	/** What OsmAnd shows of one rider. Every rider has layers of their own. */
+	private class Drawn(number: Int) {
+		val pinLayer = pinLayer(number)
+		val trailLayer = trailLayer(number)
+		val trail = HashMap<Int, Position>()
+		var trailColor: PinColor? = null
+		var pin: AMapPoint? = null
+		var pinText = ""
+		var skipped = 0
+	}
 
 	fun connect(): Boolean =
 		context.bindService(Intent(SERVICE).setPackage(packageName), this, Context.BIND_AUTO_CREATE)
@@ -127,14 +112,19 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		return surroundings
 	}
 
-	fun draw(scene: Scene): State {
+	fun draw(convoy: Convoy): State {
 		val osmand = osmand ?: return State.CONNECTING
 		return try {
 			if (isForgotten) {
 				isForgotten = false
 				clear() // the last ride may have ended without cleaning up
 			}
-			if (drawTrail(osmand, scene) && drawPin(osmand, scene) && drawWidgets(osmand, scene)) {
+			removeLeft(osmand, convoy)
+			val hasDrawnRiders = convoy.present.all { scene ->
+				val drawn = drawnRiders.getOrPut(scene.number) { Drawn(scene.number) }
+				drawTrail(osmand, scene, drawn) && drawPin(osmand, scene, drawn)
+			}
+			if (hasDrawnRiders && drawWidgets(osmand, convoy)) {
 				State.READY
 			} else {
 				forgetDrawn()
@@ -148,8 +138,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 
 	fun clear() {
 		try {
-			osmand?.removeMapLayer(RemoveMapLayerParams(PIN_LAYER))
-			osmand?.removeMapLayer(RemoveMapLayerParams(TRAIL_LAYER))
+			osmand?.let { osmand -> repeat(Room.MAX_SIZE) { removeRider(osmand, it) } }
 			CompanionWidget.entries.forEach { osmand?.removeMapWidget(RemoveMapWidgetParams(it.id)) }
 			osmand?.removeWidgetGroup(RemoveWidgetGroupParams(WIDGET_GROUP))
 		} catch (e: Exception) {
@@ -159,48 +148,58 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	}
 
 	private fun forgetDrawn() {
-		drawnTrail.clear()
-		drawnPin = null
-		drawnPinText = ""
+		drawnRiders.clear()
 		drawnWidgets.clear()
 	}
 
-	private fun drawTrail(osmand: IOsmAndAidlInterface, scene: Scene): Boolean {
-		if (scene.look.color != drawnTrailColor) { // OsmAnd keeps the color of points it knows
-			if (drawnTrail.isNotEmpty()) {
-				osmand.removeMapLayer(RemoveMapLayerParams(TRAIL_LAYER))
-				drawnTrail.clear()
+	private fun removeLeft(osmand: IOsmAndAidlInterface, convoy: Convoy) {
+		for (number in drawnRiders.keys - convoy.present.map { it.number }.toSet()) {
+			removeRider(osmand, number)
+			drawnRiders.remove(number)
+		}
+	}
+
+	private fun removeRider(osmand: IOsmAndAidlInterface, number: Int) {
+		osmand.removeMapLayer(RemoveMapLayerParams(pinLayer(number)))
+		osmand.removeMapLayer(RemoveMapLayerParams(trailLayer(number)))
+	}
+
+	private fun drawTrail(osmand: IOsmAndAidlInterface, scene: Scene, drawn: Drawn): Boolean {
+		if (scene.look.color != drawn.trailColor) { // OsmAnd keeps the color of points it knows
+			if (drawn.trail.isNotEmpty()) {
+				osmand.removeMapLayer(RemoveMapLayerParams(drawn.trailLayer))
+				drawn.trail.clear()
 			}
-			drawnTrailColor = scene.look.color
+			drawn.trailColor = scene.look.color
 		}
-		for (slot in drawnTrail.keys - scene.trail.keys) {
-			osmand.removeMapPoint(RemoveMapPointParams(TRAIL_LAYER, trailId(slot)))
-			drawnTrail.remove(slot)
+		for (slot in drawn.trail.keys - scene.trail.keys) {
+			osmand.removeMapPoint(RemoveMapPointParams(drawn.trailLayer, trailId(slot)))
+			drawn.trail.remove(slot)
 		}
-		val changed = scene.trail.filter { drawnTrail[it.key] != it.value }
+		val changed = scene.trail.filter { drawn.trail[it.key] != it.value }
 		if (changed.isEmpty()) {
 			return true
 		}
 		val points = changed.map { (slot, position) ->
 			AMapPoint(
-				trailId(slot), "", scene.name, texts.get(R.string.trail), TRAIL_LAYER, scene.look.color.background,
+				trailId(slot), "", scene.name, texts.get(R.string.trail), drawn.trailLayer, scene.look.color.background,
 				ALatLon(position.latitude, position.longitude), null, null
 			)
 		}
-		val layer = AMapLayer(TRAIL_LAYER, "${scene.name}: ${texts.get(R.string.trail)}", TRAIL_ORDER, points).apply {
+		val layer = AMapLayer(drawn.trailLayer, "${scene.name}: ${texts.get(R.string.trail)}", TRAIL_ORDER, points).apply {
 			isImagePoints = true
 			setCirclePointZoomBounds(9, 22)
 			setSmallPointZoomBounds(NEVER, NEVER)
 			setBigPointZoomBounds(NEVER, NEVER)
 		}
-		if (!putLayer(osmand, layer, drawnTrail.isEmpty())) {
+		if (!putLayer(osmand, layer, drawn.trail.isEmpty())) {
 			return false
 		}
-		drawnTrail.putAll(changed)
+		drawn.trail.putAll(changed)
 		return true
 	}
 
-	private fun drawPin(osmand: IOsmAndAidlInterface, scene: Scene): Boolean {
+	private fun drawPin(osmand: IOsmAndAidlInterface, scene: Scene, drawn: Drawn): Boolean {
 		val report = scene.companion ?: return true
 		val position = report.position
 		val age = scene.now - position.time
@@ -216,14 +215,14 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		).joinToString(" ") { it.replace(' ', NO_BREAK_SPACE) }
 		val text = "$caption|$image|$isStale"
 
-		val previous = drawnPin
-		if (previous != null && text == drawnPinText && isSamePlace(previous.location, position)) {
+		val previous = drawn.pin
+		if (previous != null && text == drawn.pinText && isSamePlace(previous.location, position)) {
 			// repeated from time to time to notice when the user switches the extension off
-			if (++skipped < REPEAT_AFTER) {
+			if (++drawn.skipped < REPEAT_AFTER) {
 				return true
 			}
 		}
-		skipped = 0
+		drawn.skipped = 0
 
 		val details = listOfNotNull(
 			if (scene.sos.isAlarm) texts.get(R.string.needs_help, scene.name) else null,
@@ -235,14 +234,14 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 			texts.arrival(scene.name, surroundings.arrival, report.arrival)
 		)
 		val point = AMapPoint(
-			PIN, caption, scene.name, texts.get(R.string.companion), PIN_LAYER, scene.look.color.background,
+			PIN, caption, scene.name, texts.get(R.string.companion), drawn.pinLayer, scene.look.color.background,
 			pinLocation(previous?.location, position), details,
 			mapOf(
 				AMapPoint.POINT_IMAGE_URI_PARAM to image,
 				AMapPoint.POINT_STALE_LOC_PARAM to isStale.toString()
 			)
 		)
-		val layer = AMapLayer(PIN_LAYER, scene.name, PIN_ORDER, listOf(point)).apply {
+		val layer = AMapLayer(drawn.pinLayer, scene.name, PIN_ORDER, listOf(point)).apply {
 			isImagePoints = true
 			setCirclePointZoomBounds(0, 5)
 			setSmallPointZoomBounds(6, 8)
@@ -251,8 +250,8 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		if (!putLayer(osmand, layer, previous == null)) {
 			return false
 		}
-		drawnPin = point
-		drawnPinText = text
+		drawn.pin = point
+		drawn.pinText = text
 		return true
 	}
 
@@ -272,30 +271,30 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	private fun isSamePlace(drawn: ALatLon, position: Position): Boolean =
 		abs(drawn.latitude - position.latitude) < REDRAW_STEP && abs(drawn.longitude - position.longitude) < REDRAW_STEP / 2
 
-	private fun drawWidgets(osmand: IOsmAndAidlInterface, scene: Scene): Boolean {
+	private fun drawWidgets(osmand: IOsmAndAidlInterface, convoy: Convoy): Boolean {
 		if (drawnWidgets.isEmpty()) {
 			val group = AWidgetGroup(WIDGET_GROUP, texts.get(R.string.app_name), texts.get(R.string.widget_group))
 			group.setIconNames(WIDGET_GROUP_ICON, WIDGET_GROUP_ICON)
 			osmand.addWidgetGroup(AddWidgetGroupParams(group)) // versions without groups list the fields one by one
 		}
-		return CompanionWidget.entries.all { drawWidget(osmand, scene, it) }
+		return CompanionWidget.entries.all { drawWidget(osmand, convoy, it) }
 	}
 
-	private fun drawWidget(osmand: IOsmAndAidlInterface, scene: Scene, widget: CompanionWidget): Boolean {
-		val content = widget.content(scene, surroundings.arrival, texts)
+	private fun drawWidget(osmand: IOsmAndAidlInterface, convoy: Convoy, widget: CompanionWidget): Boolean {
+		val content = widget.content(convoy, surroundings.arrival, texts)
 		val image = when (widget) {
-			CompanionWidget.DISTANCE -> PinImages.pointer(context, scene.look, directionToCompanion(scene))
+			CompanionWidget.DISTANCE -> pointer(convoy.shown)
 			CompanionWidget.SPEED -> PinImages.speed(context)
 			CompanionWidget.LEAD -> PinImages.flag(context)
-			CompanionWidget.AGE -> if (scene.lostMinutes == null) PinImages.clock(context) else PinImages.lost(context)
+			CompanionWidget.AGE -> if (convoy.shown?.lostMinutes == null) PinImages.clock(context) else PinImages.lost(context)
 			CompanionWidget.MESSAGE -> PinImages.message(context)
 			CompanionWidget.BATTERY -> PinImages.battery(context)
-			CompanionWidget.SOS -> PinImages.sos(context, scene.sos, scene.isBright)
-			CompanionWidget.OVERVIEW -> when (scene.topic) {
-				Topic.SOS, Topic.SOS_RUNNING -> PinImages.sos(context, scene.sos, scene.isBright)
+			CompanionWidget.SOS -> PinImages.sos(context, convoy.sos, convoy.isBright)
+			CompanionWidget.OVERVIEW -> when (convoy.topic) {
+				Topic.SOS, Topic.SOS_RUNNING -> PinImages.sos(context, convoy.sos, convoy.isBright)
 				Topic.LOST -> PinImages.lost(context)
 				Topic.RECEIVED, Topic.SENT -> PinImages.message(context)
-				Topic.NONE -> PinImages.pointer(context, scene.look, directionToCompanion(scene))
+				Topic.NONE -> if (convoy.isGroup) PinImages.riders(context) else pointer(convoy.shown)
 			}
 		}
 		val drawn = "$content|$image"
@@ -307,7 +306,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 			CompanionWidget.SOS -> SosActivity::class.java
 			CompanionWidget.MESSAGE -> MessageActivity::class.java
 			CompanionWidget.OVERVIEW -> OverviewActivity::class.java
-			else -> MainActivity::class.java
+			else -> if (convoy.isGroup) NextRiderActivity::class.java else MainActivity::class.java
 		}
 		val open = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 		val field = AMapWidget(
@@ -324,6 +323,9 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		return isShown
 	}
 
+	private fun pointer(scene: Scene?): String =
+		PinImages.pointer(context, scene?.look ?: Look(), scene?.let { directionToCompanion(it) })
+
 	private fun directionToCompanion(scene: Scene): Float? {
 		val position = scene.companion?.position
 		return if (position == null || scene.own == null) null
@@ -339,8 +341,6 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		private const val SERVICE = "net.osmand.aidl.OsmandAidlServiceV2"
 		private const val REQUEST_PERMISSIONS = "net.osmand.aidl.REQUEST_PERMISSIONS"
 
-		private const val PIN_LAYER = "konvoi_pin"
-		private const val TRAIL_LAYER = "konvoi_trail"
 		private const val PIN = "companion"
 		private const val WIDGET_GROUP = "konvoi_group"
 		private const val WIDGET_GROUP_ICON = "ic_action_motorcycle_dark"
@@ -359,6 +359,10 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 
 		/** OsmAnd apps this extension can draw in, preferred one first. */
 		private val PACKAGES = listOf("net.osmand.plus", "net.osmand", "net.osmand.huawei", "net.osmand.dev")
+
+		private fun pinLayer(number: Int) = "konvoi_pin_$number"
+
+		private fun trailLayer(number: Int) = "konvoi_trail_$number"
 
 		fun installedPackages(context: Context): List<String> =
 			PACKAGES.filter { context.packageManager.getLaunchIntentForPackage(it) != null }

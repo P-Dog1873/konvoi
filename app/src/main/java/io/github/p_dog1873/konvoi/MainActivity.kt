@@ -55,7 +55,7 @@ class MainActivity : Activity() {
 		createField(R.id.server_user, preferences.serverUser) { preferences.serverUser = it }
 		createField(R.id.server_password, preferences.serverPassword) { preferences.serverPassword = it }
 		findViewById<Button>(R.id.start_stop).setOnClickListener {
-			if (CompanionStatus.isRunning) CompanionService.stop(this) else start()
+			if (CompanionStatus.isRunning) stop() else start()
 		}
 		findViewById<Button>(R.id.unlock).setOnClickListener { unlock() }
 		findViewById<Button>(R.id.heltec_search).setOnClickListener { searchHeltec() }
@@ -95,11 +95,20 @@ class MainActivity : Activity() {
 			}
 			showSettings()
 		}
+		findViewById<RadioButton>(R.id.party_two).setOnClickListener { setGroup(false) }
+		findViewById<RadioButton>(R.id.party_group).setOnClickListener { setGroup(true) }
+		createSlider(
+			R.id.simulated, R.id.simulated_value, SimulatedLink.COUNTS, preferences.simulatedRiders, { preferences.simulatedRiders = it }
+		) { "$it" }
 		createIntervalChoice()
 		createWarningChoice()
 		createSwitch(R.id.contact_sound, preferences.hasContactSound) { preferences.hasContactSound = it }
 		createSwitch(R.id.trail, preferences.showsTrail) { preferences.showsTrail = it }
-		findViewById<Button>(R.id.show_companion).setOnClickListener { showCompanionOnMap() }
+		findViewById<Button>(R.id.show_companion).setOnClickListener {
+			val convoy = CompanionStatus.convoy
+			if (convoy?.isGroup == true) startActivity(Intent(this, OverviewActivity::class.java))
+			else convoy?.shown?.let { showOnMap(it) }
+		}
 		createSwitch(R.id.log, preferences.writesLog) { setLog(it) }
 		findViewById<Button>(R.id.log_send).setOnClickListener { startActivity(RideLog.sendIntent(this)) }
 		findViewById<Button>(R.id.log_delete).setOnClickListener {
@@ -112,7 +121,7 @@ class MainActivity : Activity() {
 	override fun onStart() {
 		super.onStart()
 		createOsmandChoice() // OsmAnd may have been installed in the meantime
-		showBoards()
+		showSettings() // a room may have been stored in the meantime
 		CompanionStatus.listeners.add(statusListener)
 		showStatus()
 	}
@@ -262,7 +271,9 @@ class MainActivity : Activity() {
 		showText(R.id.status_link, status.link)
 		showText(R.id.status_osmand, status.osmand)
 		showIf(findViewById(R.id.unlock), status.isLocked)
-		showIf(findViewById(R.id.show_companion), status.isRunning && status.place != null)
+		val isGroup = status.convoy?.isGroup == true
+		showIf(findViewById(R.id.show_companion), isGroup || status.convoy?.shown?.place != null)
+		findViewById<Button>(R.id.show_companion).setText(if (isGroup) R.string.open_overview else R.string.show_on_map)
 		showOsmandChoice()
 		showLog()
 	}
@@ -280,10 +291,12 @@ class MainActivity : Activity() {
 	/** Tells above the start button what is left to do. */
 	private fun showMissing() {
 		val type = preferences.linkType
+		val isGroup = preferences.ridesInGroup
 		val missing = listOfNotNull(
 			if (preferences.ownName.isEmpty()) getString(R.string.missing_name) else null,
-			if (type.usesHeltec && preferences.heltecAddress == null) getString(R.string.missing_heltec) else null,
+			if (usesHeltec() && preferences.heltecAddress == null) getString(R.string.missing_heltec) else null,
 			if (type != LinkType.SIMULATION && preferences.key == null) getString(R.string.missing_password) else null,
+			if (isGroup && preferences.usableRoom == null) getString(R.string.missing_room) else null,
 			if (type.usesInternet && preferences.hasWrongServer) getString(R.string.missing_server) else null,
 			if (OsmAndMap.installedPackages(this).isEmpty()) getString(R.string.missing_osmand) else null
 		)
@@ -305,9 +318,11 @@ class MainActivity : Activity() {
 	private fun showSettings() {
 		val type = preferences.linkType
 		findViewById<LookPicker>(R.id.look).show(preferences.ownLook, preferences.ownName)
-		showIf(findViewById(R.id.heltec_settings), type.usesHeltec)
+		showIf(findViewById(R.id.heltec_settings), usesHeltec())
+		showIf(findViewById(R.id.simulation_settings), type == LinkType.SIMULATION)
 		showIf(findViewById(R.id.password_settings), type != LinkType.SIMULATION)
 		showIf(findViewById(R.id.room_settings), type.usesInternet)
+		showParty()
 		showBoards()
 		val server = if (type.usesInternet) preferences.server else null
 		showServer()
@@ -341,13 +356,16 @@ class MainActivity : Activity() {
 			savePassword { start() } // typed, but not saved yet
 			return
 		}
-		val usesHeltec = preferences.linkType.usesHeltec
+		val usesHeltec = usesHeltec()
+		preferences.forgetFutureStamps(System.currentTimeMillis())
 		if (preferences.ownName.isEmpty()) {
 			toast(R.string.need_name)
 		} else if (usesHeltec && preferences.heltecAddress == null) {
 			toast(R.string.need_heltec)
 		} else if (preferences.linkType != LinkType.SIMULATION && preferences.key == null) {
 			toast(R.string.need_password)
+		} else if (preferences.ridesInGroup && preferences.usableRoom == null) {
+			toast(R.string.need_room)
 		} else if (preferences.linkType.usesInternet && preferences.hasWrongServer) {
 			toast(R.string.server_wrong)
 		} else if (OsmAndMap.installedPackages(this).isEmpty()) {
@@ -365,6 +383,38 @@ class MainActivity : Activity() {
 			}
 			requestOrRun(wanted, REQUEST_START)
 		}
+	}
+
+	/** Somebody else may count on this rider. */
+	private fun stop() {
+		val callers = CompanionStatus.convoy?.takeIf { it.isGroup }?.callers.orEmpty()
+		if (callers.isEmpty()) {
+			CompanionService.stop(this)
+			return
+		}
+		AlertDialog.Builder(this)
+			.setTitle(getString(if (callers.size > 1) R.string.needs_help_many else R.string.needs_help, Convoy.names(callers)))
+			.setMessage(R.string.stop_during_sos)
+			.setPositiveButton(R.string.stop) { _, _ -> CompanionService.stop(this) }
+			.setNegativeButton(android.R.string.cancel, null)
+			.show()
+	}
+
+	/** A group cannot use the radio yet. */
+	private fun usesHeltec() = preferences.linkType.usesHeltec && !preferences.ridesInGroup
+
+	private fun setGroup(isGroup: Boolean) {
+		preferences.ridesInGroup = isGroup
+		showSettings()
+	}
+
+	private fun showParty() {
+		val isGroup = preferences.ridesInGroup
+		findViewById<RadioGroup>(R.id.party).check(if (isGroup) R.id.party_group else R.id.party_two)
+		showIf(findViewById(R.id.party_settings), isGroup)
+		val room = preferences.usableRoom?.room
+		findViewById<TextView>(R.id.party_members).text =
+			if (room == null) getString(R.string.party_no_room) else getString(R.string.party_members, room.members.joinToString { it.name })
 	}
 
 	private fun openRoom() {
@@ -424,7 +474,7 @@ class MainActivity : Activity() {
 			}
 		} else if (!hasLocation) {
 			askForSettings(R.string.need_location)
-		} else if (preferences.linkType.usesHeltec && !hasBluetooth) {
+		} else if (usesHeltec() && !hasBluetooth) {
 			askForSettings(R.string.need_bluetooth)
 		} else if (!getSystemService(NotificationManager::class.java).areNotificationsEnabled()) {
 			askForNotifications()

@@ -37,7 +37,7 @@ data class Sos(
 	fun after(report: Report): Sos {
 		val isSameCall = companion && report.sos && report.sosNumber == companionNumber
 		return copy(
-			isReceived = own && report.hasSeenSos,
+			isReceived = own && report.hasSeenSos && (report.seenSosNumber ?: number) == number,
 			companion = report.sos,
 			companionNumber = report.sosNumber,
 			isDismissed = isDismissed && isSameCall

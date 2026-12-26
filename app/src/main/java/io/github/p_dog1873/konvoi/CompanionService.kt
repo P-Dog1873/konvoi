@@ -30,7 +30,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 
-/** Keeps the own GPS, the link to the companion and the drawing in OsmAnd going during a ride. */
+/** Keeps the own GPS, the link to the other riders and the drawing in OsmAnd going during a ride. */
 class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	private val handler = Handler(Looper.getMainLooper())
@@ -48,14 +48,16 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private val filter = StampFilter()
 	private var reportedProblem: StampFilter.Problem? = null
 
-	private var rider = Rider("", Look())
+	private var groupPackets: GroupPackets? = null
+	private var riders = Riders(listOf(Rider("", Look())))
+
+	/** Number of the rider whose values the fields show. */
+	private var picked = 0
 	private var own: Position? = null
 	private var ownBearing: Float? = null
 	private var surroundings = Surroundings()
 	private var updates = 0
 	private var isUpdating = false
-	private var sos = Sos()
-	private val messages = MessageBox()
 	private var isLeaving = false
 	private var newsTime: Long? = null
 	private var notificationText = ""
@@ -70,24 +72,26 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
 		when (intent?.action) {
 			ACTION_STOP -> end()
-			ACTION_SOS_ON -> if (link == null) stopSelf() else changeSos(sos.called())
-			ACTION_SOS_OFF -> if (link == null) stopSelf() else changeSos(sos.ended())
-			ACTION_SOS_DISMISS -> if (link == null) stopSelf() else changeSos(sos.dismissed())
+			ACTION_SOS_ON -> if (link == null) stopSelf() else changeSos { it.called() }
+			ACTION_SOS_OFF -> if (link == null) stopSelf() else changeSos { it.ended() }
+			ACTION_SOS_DISMISS -> if (link == null) stopSelf() else changeSos { it.dismissed() }
 			ACTION_MUTE -> if (link == null) stopSelf() else notifications().cancel(ALARM)
 			ACTION_READ -> if (link == null) stopSelf() else markRead()
 			ACTION_MESSAGE -> if (link == null) stopSelf() else sendMessage(intent.getIntExtra(EXTRA_CODE, 0))
+			ACTION_NEXT -> if (link == null) stopSelf() else showNext()
+			ACTION_OUT -> if (link == null) stopSelf() else giveUp(intent.getIntExtra(EXTRA_CODE, 0))
 			else -> if (link == null) begin()
 		}
 		return START_NOT_STICKY
 	}
 
-	/** Says goodbye first, otherwise the companion gets a warning or a call for help goes on there. */
+	/** Says goodbye first, otherwise the others get a warning or a call for help goes on there. */
 	private fun end() {
 		if (link == null || own == null) {
 			stopSelf()
 		} else if (!isLeaving) {
 			isLeaving = true
-			changeSos(sos.ended())
+			changeSos { it.ended() }
 			offer()
 			handler.postDelayed({ offer() }, FAREWELL_REPEAT) // the first one may come too early for the link
 			handler.postDelayed({ stopSelf() }, FAREWELL_DURATION)
@@ -104,19 +108,17 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			RideLog.open(this, preferences)
 		}
 
-		val link = createLink()
-		showInForeground(preferences.linkType.usesHeltec && hasBluetoothPermission(this))
+		val room = if (preferences.ridesInGroup) preferences.usableRoom else null
+		riders = createRiders(room)
+		picked = riders.all.first().number
+		val link = createLink(room)
+		showInForeground(preferences.linkType.usesHeltec && !preferences.ridesInGroup && hasBluetoothPermission(this))
 		if (link == null) {
 			stopSelf()
 			return
 		}
 		this.link = link
-		val isSimulation = preferences.linkType == LinkType.SIMULATION
-		rider = Rider(
-			(if (isSimulation) null else preferences.companionName) ?: getString(R.string.companion),
-			if (isSimulation) preferences.ownLook else preferences.companionLook
-		)
-		CompanionStatus.companionName = rider.name
+		showRiders()
 		CompanionStatus.isRunning = true
 		CompanionStatus.companion = getString(R.string.no_position)
 		keepAwake()
@@ -144,19 +146,41 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		wakeLock = powerManager.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "konvoi:ride").also { it.acquire() }
 	}
 
-	private fun createLink(): CompanionLink? {
+	private fun createRiders(room: StoredRoom?): Riders {
+		if (room != null) {
+			val members = room.room.members.mapIndexed { number, member -> Rider(member.name, member.look, number) }
+			return Riders(members.filter { it.number != room.ownNumber }, true)
+		}
+		if (preferences.linkType != LinkType.SIMULATION) {
+			return Riders(listOf(Rider(preferences.companionName ?: getString(R.string.companion), preferences.companionLook)))
+		}
+		val count = preferences.simulatedRiders
+		return if (count == 1) Riders(listOf(Rider(getString(R.string.companion), preferences.ownLook)))
+		else Riders(SimulatedLink.group(count, preferences.ownLook), true)
+	}
+
+	private fun createLink(room: StoredRoom?): CompanionLink? {
 		val type = preferences.linkType
 		if (type == LinkType.SIMULATION) {
-			return SimulatedLink(this, handler, preferences)
+			return SimulatedLink(this, handler, preferences, riders.all)
 		}
 		// the main screen asks for everything needed before it starts the service
+		if (preferences.ridesInGroup) {
+			if (room == null || preferences.hasWrongServer) {
+				return null
+			}
+			val packets = GroupPackets(room.key, room.room.id, room.ownNumber, preferences::nextStamp)
+			groupPackets = packets
+			return InternetLink(this, handler, preferences, InternetLink.topicOf(room.key), packets)
+		}
 		val key = preferences.key ?: return null
 		val links = LinkedHashMap<String, CompanionLink>()
 		if (type.usesInternet) {
 			if (preferences.hasWrongServer) {
 				return null
 			}
-			links["Internet"] = InternetLink(this, handler, preferences, key, filter)
+			val packets = PairPackets(key, preferences.senderId, preferences::nextStamp, filter)
+			links["Internet"] = InternetLink(this, handler, preferences, InternetLink.topicOf(key), packets)
 		}
 		if (type.usesHeltec) {
 			val address = preferences.heltecAddress
@@ -189,14 +213,14 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			map?.close()
 		}
 		worker?.quitSafely()
-		for (id in listOf(ALARM, MESSAGE, DISTANCE, CONTACT, PROBLEM)) {
+		for (id in listOf(ALARM, OWN_DISTANCE, PROBLEM)) {
 			notifications().cancel(id)
 		}
+		for (rider in riders.all) {
+			listOf(MESSAGE, DISTANCE, CONTACT).forEach { notifications().cancel(idFor(it, rider)) }
+		}
 		CompanionStatus.isRunning = false
-		CompanionStatus.sos = Sos()
-		CompanionStatus.place = null
-		CompanionStatus.messages = MessageState()
-		CompanionStatus.lostMinutes = null
+		CompanionStatus.convoy = null
 		CompanionStatus.isLocked = false
 		CompanionStatus.osmand = ""
 		CompanionStatus.link = ""
@@ -247,12 +271,10 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	private fun offer() {
 		val position = own ?: return
-		val report = Report(
-			position, surroundings.arrival, sos.own, sos.companion,
-			messages.outgoing(System.currentTimeMillis()), messages.seen, battery(), sos.number,
-			preferences.ownName, rider.hasToldName, isLeaving, preferences.ownLook
+		val own = Report(
+			position, surroundings.arrival, battery = battery(), name = preferences.ownName, isLeaving = isLeaving, look = preferences.ownLook
 		)
-		link?.offer(report)
+		link?.offer(riders.complete(own, System.currentTimeMillis()))
 	}
 
 	private fun battery(): Int? =
@@ -261,8 +283,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private fun isUrgent(): Boolean =
 		isCalling() || newsTime?.let { SystemClock.elapsedRealtime() - it < NEWS_DURATION } ?: false
 
-	/** Something is on its way that the companion has not confirmed yet. */
-	private fun isCalling(): Boolean = sos.own || messages.outgoing(System.currentTimeMillis()) != 0
+	/** Something is on its way that not everybody has confirmed yet. */
+	private fun isCalling(): Boolean = riders.isCalling || riders.outgoing(System.currentTimeMillis()) != 0
 
 	/** Sends the news at once and keeps repeating them for a while. */
 	private fun spreadNews() {
@@ -273,40 +295,78 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	private fun sendMessage(code: Int) {
 		val message = QuickMessage.of(code)
+		riders.send(message, System.currentTimeMillis())
 		if (message == null) {
-			messages.reset(System.currentTimeMillis())
-			notifications().cancel(MESSAGE)
+			riders.all.forEach { notifications().cancel(idFor(MESSAGE, it)) }
 		} else {
-			messages.send(message, System.currentTimeMillis())
 			RideLog.note("message sent")
 		}
-		CompanionStatus.messages = messages.state
+		showRiders()
 		spreadNews()
 	}
 
 	private fun markRead() {
-		messages.markRead()
-		notifications().cancel(MESSAGE)
-		CompanionStatus.messages = messages.state
+		riders.markRead()
+		riders.all.forEach { notifications().cancel(idFor(MESSAGE, it)) }
+		showRiders()
 		requestUpdate()
 	}
 
-	private fun changeSos(new: Sos) {
-		if (new == sos) {
+	/** Lets the fields show the next rider. */
+	private fun showNext() {
+		picked = riders.after(picked)?.number ?: return
+		showRiders()
+		requestUpdate()
+	}
+
+	/** This rider does not expect somebody any more who disappeared without a farewell. */
+	private fun giveUp(number: Int) {
+		val rider = riders[number] ?: return
+		rider.leave()
+		rider.contactText = null
+		notifications().cancel(idFor(CONTACT, rider))
+		changeSos(listOf(rider)) { it.copy(companion = false, isDismissed = false) }
+		RideLog.change(logName(rider), "given up")
+		showRiders()
+		requestUpdate()
+	}
+
+	/** @param change what happens to the calls for help between this rider and the [affected] ones */
+	private fun changeSos(affected: List<Rider> = riders.all, change: (Sos) -> Sos) {
+		var hasNews = false
+		var isNewAlarm = false
+		var hasChanged = false
+		val hadAlarm = riders.hasAlarm
+		for (rider in affected) {
+			val old = rider.sos
+			val new = change(old)
+			rider.sos = new
+			hasChanged = hasChanged || new != old
+			hasNews = hasNews || new.own != old.own || new.companion != old.companion
+			if (new.isAlarm && (!old.isAlarm || new.companionNumber != old.companionNumber)) {
+				isNewAlarm = true
+				picked = rider.number
+			}
+		}
+		if (!hasChanged) {
 			return
 		}
-		val old = sos
-		sos = new
-		filter.isHeld = new.isAlarm
-		CompanionStatus.sos = new
-		RideLog.change("SOS", "own ${new.own}, confirmed ${new.isReceived}, companion ${new.companion}, alarm ${new.isAlarm}")
-		if (new.own != old.own || new.companion != old.companion) {
+		filter.isHeld = riders.hasAlarm
+		showRiders()
+		val all = riders.all
+		RideLog.change(
+			"SOS", "own ${riders.isCalling}, confirmed ${all.count { it.sos.isReceived }}, " +
+					"companions ${all.count { it.sos.companion }}, alarms ${all.count { it.sos.isAlarm }}"
+		)
+		if (hasNews) {
 			spreadNews()
 		}
-		if (new.isAlarm && (!old.isAlarm || new.companionNumber != old.companionNumber)) {
+		if (isNewAlarm) {
 			showAlarm()
-		} else if (!new.isAlarm) {
+		} else if (!riders.hasAlarm) {
 			notifications().cancel(ALARM)
+		} else if (hadAlarm && hasNews && notifications().activeNotifications.any { it.id == ALARM }) {
+			showAlarm() // one of several calls is over, muted ones stay silent
 		}
 		requestUpdate()
 		CompanionStatus.notifyChanged()
@@ -318,74 +378,82 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	override fun onProviderEnabled(provider: String) = Unit
 	override fun onProviderDisabled(provider: String) = Unit
 
-	override fun onReport(report: Report) {
+	override fun onReport(report: Report, number: Int) {
+		val rider = riders[number] ?: return
 		val hasJustLeft = rider.onReport(report, SystemClock.elapsedRealtime())
-		CompanionStatus.place = rider.place
-		CompanionStatus.companionName = rider.name
-		if (preferences.linkType != LinkType.SIMULATION) {
+		if (preferences.linkType != LinkType.SIMULATION && !preferences.ridesInGroup) {
 			report.name?.let { preferences.companionName = it }
 			report.look?.let { preferences.companionLook = it }
 		}
-		showWhetherThere(report, hasJustLeft)
+		showWhetherThere(rider, report, hasJustLeft)
 		val now = System.currentTimeMillis()
-		messages.onReport(report, now)?.let {
+		rider.messages.onReport(report, now)?.let {
 			RideLog.note("message received")
-			showHint(MESSAGE, "${rider.name}: ${getString(it.text)}", MessageActivity::class.java)
+			showHint(idFor(MESSAGE, rider), "${rider.name}: ${getString(it.text)}", MessageActivity::class.java)
 			spreadNews()
 		}
-		if (messages.state.received == null) {
-			notifications().cancel(MESSAGE)
+		if (rider.messages.state.received == null) {
+			notifications().cancel(idFor(MESSAGE, rider))
 		}
-		CompanionStatus.messages = messages.state
 		checkDistance(now)
-		changeSos(sos.after(report))
-		if (report.hasSeenSos && !sos.own) {
-			newsTime = SystemClock.elapsedRealtime() // the companion missed the end of the own call
+		changeSos(listOf(rider)) { it.after(report) }
+		if (report.hasSeenSos && !rider.sos.own) {
+			newsTime = SystemClock.elapsedRealtime() // the rider missed the end of the own call
 		}
+		showRiders()
 	}
 
-	private fun showWhetherThere(report: Report, hasJustLeft: Boolean) {
+	private fun showWhetherThere(rider: Rider, report: Report, hasJustLeft: Boolean) {
 		if (!report.isLeaving) {
-			RideLog.change("companion", "there")
+			RideLog.change(logName(rider), "there")
 			if (rider.contactText != null) {
 				rider.contactText = null
-				notifications().cancel(CONTACT)
+				notifications().cancel(idFor(CONTACT, rider))
 			}
 		} else {
 			filter.release()
-			RideLog.change("companion", "ended the ride")
+			RideLog.change(logName(rider), "ended the ride")
 			if (hasJustLeft) {
-				showContact(getString(R.string.contact_ended, rider.name), null, false)
+				showContact(rider, getString(R.string.contact_ended, rider.name), null, false)
 			}
 		}
 	}
+
+	private fun logName(rider: Rider) = if (riders.all.size == 1) "companion" else "rider ${rider.number}"
+
+	/** Every rider has notifications of their own. */
+	private fun idFor(notification: Int, rider: Rider) = notification + rider.number * NOTIFICATIONS_PER_RIDER
 
 	private fun checkContact() {
 		val link = link ?: return
 		handler.postDelayed(contactCheck, CONTACT_CHECK)
-		offer() // without GPS nothing else would tell the companion that this phone is still there
+		offer() // without GPS nothing else would tell the others that this phone is still there
 		checkProblem()
 		if (++checks % CHECKS_PER_MINUTE == 0) {
 			RideLog.summarize(describeState())
 		}
-		val minutes = rider.lostMinutes(SystemClock.elapsedRealtime(), link.longestPause) ?: return
-		RideLog.change("companion", "lost")
-		val text = getString(R.string.contact_lost, rider.name, minutes)
-		val wasRemoved = rider.contactText != null && notifications().activeNotifications.none { it.id == CONTACT }
-		if (text != rider.contactText && !wasRemoved) {
-			showContact(text, routeToCompanion(), preferences.hasContactSound)
+		for (rider in riders.all) {
+			val minutes = rider.lostMinutes(SystemClock.elapsedRealtime(), link.longestPause) ?: continue
+			RideLog.change(logName(rider), "lost")
+			val text = getString(R.string.contact_lost, rider.name, minutes)
+			val wasRemoved = rider.contactText != null && notifications().activeNotifications.none { it.id == idFor(CONTACT, rider) }
+			if (text != rider.contactText && !wasRemoved) {
+				showContact(rider, text, routeTo(rider), preferences.hasContactSound)
+			}
 		}
 	}
 
 	/** Sounds once for each kind of problem, the main screen shows it all the time. */
 	private fun checkProblem() {
-		val problem = filter.problem(System.currentTimeMillis()) ?: return
+		val problem = problem(System.currentTimeMillis()) ?: return
 		if (problem != reportedProblem) {
 			reportedProblem = problem
 			RideLog.note("problem: $problem")
 			showHint(PROBLEM, getString(textOf(problem)), MainActivity::class.java)
 		}
 	}
+
+	private fun problem(now: Long): StampFilter.Problem? = groupPackets?.problem(now) ?: filter.problem(now)
 
 	/** For the log, so without anything that tells where the riders are. */
 	private fun describeState(): String {
@@ -396,8 +464,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			"screen ${if (powerManager.isInteractive) "on" else "off"}",
 			"power save ${powerManager.isPowerSaveMode}",
 			"location ${if (!hasLocation) "off" else own?.let { "${(now - it.time) / 1000} s old" } ?: "missing"}",
-			"last report ${rider.place?.let { "${(now - it.time) / 1000} s old" } ?: "missing"}",
-			"longest gap ${rider.takeLongestGap() / 1000} s",
+			"last report ${riders.all.joinToString("/") { rider -> rider.place?.let { "${(now - it.time) / 1000} s old" } ?: "missing" }}",
+			"longest gap ${riders.all.joinToString("/") { "${it.takeLongestGap() / 1000}" }} s",
 			"map visible ${surroundings.mapVisible}",
 			"drawing $drawDuration ms"
 		)
@@ -405,17 +473,21 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	}
 
 	private fun textOf(problem: StampFilter.Problem): Int = when (problem) {
-		StampFilter.Problem.CLOCK -> R.string.problem_clock
+		StampFilter.Problem.CLOCK -> if (preferences.ridesInGroup) R.string.room_clock else R.string.problem_clock
+		StampFilter.Problem.OTHER_ROOM -> R.string.problem_other_room
 		StampFilter.Problem.THIRD_PHONE -> R.string.problem_third_phone
 	}
 
-	/** Why the companion does not see this rider, null if everything is fine. */
+	/** Why the others do not see this rider, null if everything is fine. */
 	private fun locationProblem(now: Long): String? {
 		val own = own
+		val isGroup = riders.all.size > 1
 		return when {
-			Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !locationManager.isLocationEnabled -> getString(R.string.location_off)
+			Build.VERSION.SDK_INT >= Build.VERSION_CODES.P && !locationManager.isLocationEnabled ->
+				getString(if (isGroup) R.string.location_off_group else R.string.location_off)
 			own == null -> getString(R.string.location_missing)
-			now - own.time > CompanionWidget.STALE_AGE -> getString(R.string.location_old, rider.name)
+			now - own.time > CompanionWidget.STALE_AGE ->
+				if (isGroup) getString(R.string.location_old_group) else getString(R.string.location_old, riders.all.first().name)
 			else -> null
 		}
 	}
@@ -423,17 +495,24 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	/** Slow radio settings bring a report only every few minutes, that is no reason to doubt it. */
 	private fun staleAge(): Long = maxOf(CompanionWidget.STALE_AGE, (link?.longestPause ?: 0) * 3 / 2)
 
-	private fun routeToCompanion(): PendingIntent? {
+	private fun routeTo(rider: Rider): PendingIntent? {
 		val place = rider.place ?: return null
 		val target = OsmAndMap.targetPackage(this, preferences.osmandPackage) ?: return null
 		val route = OsmAndMap.routeTo(target, place, rider.name, surroundings.profile).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-		return PendingIntent.getActivity(this, ROUTE_REQUEST, route, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+		return PendingIntent.getActivity(this, ROUTE_REQUEST + rider.number, route, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 	}
 
 	private fun checkDistance(now: Long) {
-		val own = own ?: return
-		val distance = rider.losingDistance(own, now, staleAge(), preferences.warnDistance) ?: return
-		showHint(DISTANCE, getString(R.string.distance_lost, rider.name, texts.distance(distance)), MainActivity::class.java)
+		for (loss in riders.losses(own ?: return, now, staleAge(), preferences.warnDistance)) {
+			val distance = texts.distance(loss.distance)
+			val rider = loss.rider
+			val text = when {
+				rider == null -> getString(R.string.distance_lost_own, distance)
+				riders.present.size > 1 -> getString(R.string.distance_lost_group, rider.name, distance)
+				else -> getString(R.string.distance_lost, rider.name, distance)
+			}
+			showHint(if (rider == null) OWN_DISTANCE else idFor(DISTANCE, rider), text, MainActivity::class.java)
+		}
 	}
 
 	override fun onStatus(text: String) {
@@ -450,6 +529,24 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		}
 	}
 
+	private fun convoy(now: Long, isBright: Boolean): Convoy {
+		val clock = SystemClock.elapsedRealtime()
+		val staleAge = staleAge()
+		val scenes = riders.all.map { rider ->
+			Scene(
+				rider.name, rider.report, if (preferences.showsTrail) rider.trail(now) else emptyMap(), own, ownBearing, now,
+				rider.sos, rider.messages.state, isBright, staleAge,
+				link?.let { rider.lostMinutes(clock, it.longestPause) }, rider.look, rider.number, rider.hasLeft
+			)
+		}
+		return Convoy(scenes, picked)
+	}
+
+	/** For the windows, whenever something changes. */
+	private fun showRiders() {
+		CompanionStatus.convoy = convoy(System.currentTimeMillis(), false)
+	}
+
 	private fun update() {
 		val map = map ?: return
 		isUpdating = true
@@ -457,24 +554,20 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			offer() // without GPS nothing else would repeat the call
 		}
 		val now = System.currentTimeMillis()
-		val scene = Scene(
-			rider.name, rider.report, if (preferences.showsTrail) rider.trail(now) else emptyMap(), own, ownBearing, now,
-			sos, messages.state, updates % 2 == 0, staleAge(),
-			link?.let { rider.lostMinutes(SystemClock.elapsedRealtime(), it.longestPause) }, rider.look
-		)
+		val convoy = convoy(now, updates % 2 == 0)
 		// a hidden map is checked every time, so the normal pace is back soon after it is shown again
 		val every = if (preferences.updateSeconds > LONG_PAUSE) 1 else SURROUNDINGS_EVERY
 		val readsSurroundings = updates++ % every == 0 || surroundings.mapVisible == false
 		workerHandler?.post {
 			val start = SystemClock.elapsedRealtime()
-			val state = map.draw(scene)
+			val state = map.draw(convoy)
 			val duration = SystemClock.elapsedRealtime() - start
 			val newSurroundings = if (readsSurroundings) map.readSurroundings() else null
-			handler.post { onUpdated(scene, state, duration, newSurroundings) }
+			handler.post { onUpdated(convoy, state, duration, newSurroundings) }
 		}
 	}
 
-	private fun onUpdated(scene: Scene, state: OsmAndMap.State, duration: Long, newSurroundings: Surroundings?) {
+	private fun onUpdated(convoy: Convoy, state: OsmAndMap.State, duration: Long, newSurroundings: Surroundings?) {
 		isUpdating = false
 		if (link == null) {
 			return // stopped in the meantime
@@ -490,11 +583,11 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		drawDuration = duration
 		RideLog.count("drawn")
 		RideLog.change("OsmAnd", "$state, rotation ${surroundings.rotation}")
-		if (messages.state.sent != null) {
-			RideLog.change("own message", resources.getResourceEntryName(messages.state.progress(scene.now)))
+		if (convoy.messages.sent != null) {
+			RideLog.change("own message", resources.getResourceEntryName(convoy.messages.progress(convoy.now)))
 		}
 		val heat = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) powerManager.currentThermalStatus else 0
-		val isBlinking = sos.isAlarm && powerManager.isInteractive && surroundings.mapVisible != false
+		val isBlinking = riders.hasAlarm && powerManager.isInteractive && surroundings.mapVisible != false
 		val normal = pace.interval(
 			preferences.updateSeconds * 1000L, powerManager.isInteractive, surroundings.mapVisible,
 			powerManager.isPowerSaveMode, heat
@@ -512,20 +605,24 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			OsmAndMap.State.READY -> getString(R.string.osmand_ready, interval / 1000, duration)
 		}
 		CompanionStatus.isLocked = state == OsmAndMap.State.LOCKED
-		CompanionStatus.companion = describe(scene)
-		CompanionStatus.lostMinutes = scene.lostMinutes
+		CompanionStatus.companion = describe(convoy)
+		CompanionStatus.convoy = convoy
 		CompanionStatus.notifyChanged()
 		updateNotification()
 	}
 
-	private fun describe(scene: Scene): String {
-		val problem = listOfNotNull(locationProblem(scene.now), filter.problem(scene.now)?.let { getString(textOf(it)) })
-		val report = scene.companion ?: return (problem + getString(R.string.no_position)).joinToString("\n")
+	private fun describe(convoy: Convoy): String {
+		val problems = listOfNotNull(locationProblem(convoy.now), problem(convoy.now)?.let { getString(textOf(it)) })
+		if (convoy.isGroup) {
+			val calls = convoy.alarms.map { getString(R.string.needs_help, it.name) }
+			val attendance = convoy.attendance(texts).toList().joinToString(Scene.SEPARATOR)
+			return (calls + attendance + convoy.present.map { it.line(texts) } + problems).joinToString("\n")
+		}
+		val scene = convoy.present.first()
+		val report = scene.companion ?: return (problems + getString(R.string.no_position)).joinToString("\n")
 		val call = if (scene.sos.isAlarm) getString(R.string.needs_help, scene.name) else null
-		val distance = scene.own?.distanceTo(report.position)?.let { texts.distance(it) }
-		val summary = listOfNotNull(scene.name, distance, texts.age(scene.now - report.position.time)).joinToString(" · ")
 		val arrival = texts.arrival(scene.name, surroundings.arrival, report.arrival)
-		return (listOfNotNull(call, summary, arrival) + problem).joinToString("\n")
+		return (listOfNotNull(call, scene.line(texts), arrival) + problems).joinToString("\n")
 	}
 
 	private fun showInForeground(usesBluetooth: Boolean) {
@@ -561,7 +658,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	}
 
 	/** Appears over the map. Later changes of the text stay silent. */
-	private fun showContact(text: String, route: PendingIntent?, hasSound: Boolean) {
+	private fun showContact(rider: Rider, text: String, route: PendingIntent?, hasSound: Boolean) {
 		rider.contactText = text
 		// Android does not let an app change the sound of a channel later
 		val channel = if (hasSound) {
@@ -573,7 +670,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		}
 		notifications().createNotificationChannel(channel)
 		val open = PendingIntent.getActivity(
-			this, HINT_REQUEST + CONTACT, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+			this, HINT_REQUEST + idFor(CONTACT, rider), Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
 			PendingIntent.FLAG_IMMUTABLE
 		)
 		val hint = Notification.Builder(this, channel.id)
@@ -585,7 +682,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		if (route != null) {
 			hint.addAction(Notification.Action.Builder(null as Icon?, getString(R.string.sos_route, rider.name), route).build())
 		}
-		notifications().notify(CONTACT, hint.build())
+		notifications().notify(idFor(CONTACT, rider), hint.build())
 	}
 
 	/** Sounds and vibrates until it is muted, because a phone on the handlebar is easily overlooked. */
@@ -605,11 +702,13 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		val mute = PendingIntent.getService(
 			this, 3, Intent(this, CompanionService::class.java).setAction(ACTION_MUTE), PendingIntent.FLAG_IMMUTABLE
 		)
+		val callers = riders.all.filter { it.sos.isAlarm }.map { it.name }
+		val title = getString(if (callers.size > 1) R.string.needs_help_many else R.string.needs_help, callers.joinToString())
 		val alarm = Notification.Builder(this, ALARM_CHANNEL)
 			.setSmallIcon(R.drawable.ic_companion)
 			.setColor(PinImages.SOS_COLOR)
 			.setCategory(Notification.CATEGORY_ALARM)
-			.setContentTitle(getString(R.string.needs_help, rider.name))
+			.setContentTitle(title)
 			.setContentText(getString(R.string.alarm_details))
 			.setContentIntent(open)
 			.addAction(Notification.Action.Builder(null as Icon?, getString(R.string.sos_mute), mute).build())
@@ -652,6 +751,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val ACTION_MUTE = "io.github.p_dog1873.konvoi.MUTE"
 		private const val ACTION_READ = "io.github.p_dog1873.konvoi.READ"
 		private const val ACTION_MESSAGE = "io.github.p_dog1873.konvoi.MESSAGE"
+		private const val ACTION_NEXT = "io.github.p_dog1873.konvoi.NEXT"
+		private const val ACTION_OUT = "io.github.p_dog1873.konvoi.OUT"
 		private const val EXTRA_CODE = "code"
 		private const val CHANNEL = "ride"
 		private const val HINT_CHANNEL = "hints"
@@ -664,8 +765,10 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val DISTANCE = 4
 		private const val CONTACT = 5
 		private const val PROBLEM = 6
+		private const val OWN_DISTANCE = 7
+		private const val NOTIFICATIONS_PER_RIDER = 10
 		private const val HINT_REQUEST = 10
-		private const val ROUTE_REQUEST = 20
+		private const val ROUTE_REQUEST = 100
 		private const val HINT_DURATION = 10 * 60_000L
 		private const val BLINK_INTERVAL = 1_000L
 		private const val CALL_INTERVAL = 3_000L
@@ -693,16 +796,22 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		/** Starts or ends the own call for help during a ride. */
 		fun setSos(context: Context, isOn: Boolean) = send(context, if (isOn) ACTION_SOS_ON else ACTION_SOS_OFF)
 
-		/** Ends the alarm about the call of the companion on this phone. */
+		/** Ends the alarm about the calls of the others on this phone. */
 		fun dismissAlarm(context: Context) = send(context, ACTION_SOS_DISMISS)
 
 		fun muteAlarm(context: Context) = send(context, ACTION_MUTE)
 
-		/** Takes the last message of the companion out of the overview on this phone. */
+		/** Takes the last messages of the others out of the overview on this phone. */
 		fun markRead(context: Context) = send(context, ACTION_READ)
 
-		/** Without a [message] the fields for messages are emptied on both phones. */
+		/** Without a [message] the fields for messages are emptied on all phones. */
 		fun sendMessage(context: Context, message: QuickMessage?) = send(context, ACTION_MESSAGE, message?.code ?: 0)
+
+		/** Lets the fields show the next rider of the group. */
+		fun showNext(context: Context) = send(context, ACTION_NEXT)
+
+		/** Forgets somebody who disappeared, until something arrives from them again. */
+		fun giveUp(context: Context, rider: Scene) = send(context, ACTION_OUT, rider.number)
 
 		private fun send(context: Context, action: String, code: Int = 0) {
 			context.startService(Intent(context, CompanionService::class.java).setAction(action).putExtra(EXTRA_CODE, code))

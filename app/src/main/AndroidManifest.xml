@@ -85,6 +85,15 @@
 			android:taskAffinity="io.github.p_dog1873.konvoi.overview"
 			android:theme="@style/OverMap" />
 
+		<!-- Opened by OsmAnd with a tap on a field during a ride with a group. It stays invisible. -->
+		<activity
+			android:name=".NextRiderActivity"
+			android:excludeFromRecents="true"
+			android:exported="true"
+			android:noHistory="true"
+			android:taskAffinity="io.github.p_dog1873.konvoi.next"
+			android:theme="@android:style/Theme.NoDisplay" />
+
 		<service
 			android:name=".CompanionService"
 			android:exported="false"

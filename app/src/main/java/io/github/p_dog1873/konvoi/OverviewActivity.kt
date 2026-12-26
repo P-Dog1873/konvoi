@@ -4,9 +4,11 @@
 package io.github.p_dog1873.konvoi
 
 import android.app.Activity
+import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
 import android.view.View
 import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
@@ -31,11 +33,8 @@ class OverviewActivity : Activity() {
 			contentDescription = "SOS, $text"
 			onHeld = { setSos(true) }
 		}
-		onClick(R.id.overview_route) { rideToCompanion() }
 		onClick(R.id.overview_show) {
-			if (showCompanionOnMap()) {
-				finish()
-			}
+			CompanionStatus.convoy?.shown?.let { show(it) }
 		}
 		onClick(R.id.overview_dismiss) {
 			if (CompanionStatus.isRunning) {
@@ -56,7 +55,7 @@ class OverviewActivity : Activity() {
 	override fun onStart() {
 		super.onStart()
 		CompanionStatus.listeners.add(statusListener)
-		if (CompanionStatus.sos.companion) {
+		if (CompanionStatus.convoy?.sos?.companion == true) {
 			CompanionService.muteAlarm(this)
 		}
 		show()
@@ -80,62 +79,118 @@ class OverviewActivity : Activity() {
 		}
 	}
 
+	private fun show(rider: Scene) {
+		if (showOnMap(rider)) {
+			finish()
+		}
+	}
+
 	private fun show() {
-		val isRunning = CompanionStatus.isRunning
-		val sos = CompanionStatus.sos
-		val name = CompanionStatus.companionName
-		val now = System.currentTimeMillis()
-		val topic = Topic.of(sos, CompanionStatus.lostMinutes, CompanionStatus.messages, now)
+		val convoy = CompanionStatus.convoy
+		val sos = convoy?.sos ?: Sos()
+		val topic = convoy?.topic
 
 		val headline = findViewById<TextView>(R.id.overview_headline)
-		headline.text = if (isRunning) headline(topic, now) else getString(R.string.no_ride)
+		headline.text = if (convoy == null) getString(R.string.no_ride) else headline(convoy, System.currentTimeMillis())
 		showIf(headline, headline.text.isNotEmpty())
-		val isAlert = isRunning && (topic == Topic.SOS || topic == Topic.LOST)
+		val isAlert = topic == Topic.SOS || topic == Topic.LOST
 		if (isAlert) headline.setBackgroundResource(R.color.sos) else headline.background = null
 		val padding = if (isAlert) (ALERT_PADDING * resources.displayMetrics.density).toInt() else 0
 		headline.setPadding(padding, padding, padding, padding)
 		headline.setTextColor(if (isAlert) getColor(android.R.color.white) else findViewById<TextView>(R.id.overview_companion).currentTextColor)
 
 		// the alarm shows it already
+		val isPair = convoy?.isGroup == false
 		val companion = findViewById<TextView>(R.id.overview_companion)
 		companion.text = CompanionStatus.companion
-		showIf(companion, isRunning && !sos.isAlarm)
+		showIf(companion, isPair && !sos.isAlarm)
+		showIf(findViewById(R.id.overview_show), isPair && convoy?.shown?.place != null)
+		showRiders(if (isPair) null else convoy)
+		showActions(convoy)
 
-		val route = findViewById<Button>(R.id.overview_route)
-		route.text = getString(R.string.sos_route, name)
-		val needsRoute = sos.companion || topic == Topic.LOST || topic == Topic.RECEIVED
-		showIf(route, isRunning && needsRoute && CompanionStatus.place != null)
-		showIf(findViewById(R.id.overview_show), isRunning && CompanionStatus.place != null)
 		showIf(findViewById(R.id.overview_dismiss), sos.isAlarm)
 		showIf(findViewById(R.id.overview_end), sos.own)
 		showIf(findViewById(R.id.overview_note), sos.own)
-		showIf(findViewById(R.id.overview_read), isRunning && topic == Topic.RECEIVED)
-		showIf(findViewById(R.id.overview_reset), isRunning && topic == Topic.SENT)
+		showIf(findViewById(R.id.overview_read), topic == Topic.RECEIVED)
+		showIf(findViewById(R.id.overview_reset), topic == Topic.SENT)
 
-		showIf(findViewById(R.id.overview_messages), isRunning)
+		showIf(findViewById(R.id.overview_messages), convoy != null)
 		// next to an alarm it would look like the way to switch it off, but call for help as well
 		findViewById<View>(R.id.overview_sos).visibility = if (sos.own || sos.isAlarm) View.INVISIBLE else View.VISIBLE
 	}
 
-	private fun headline(topic: Topic, now: Long): String {
-		val sos = CompanionStatus.sos
-		val messages = CompanionStatus.messages
-		val name = CompanionStatus.companionName
-		return when (topic) {
-			Topic.SOS -> listOfNotNull(
-				if (sos.isAlarm) CompanionStatus.companion else null,
-				if (sos.own) getString(if (sos.isReceived) R.string.sos_received else R.string.sos_sending, name) else null
-			).joinToString("\n")
-			Topic.LOST -> getString(R.string.contact_lost, name, CompanionStatus.lostMinutes)
-			Topic.SOS_RUNNING -> getString(R.string.sos_dismissed, name)
-			Topic.RECEIVED -> messages.received?.let {
-				getString(R.string.message_last, name, getString(it.text), Texts(this).age(now - messages.receivedTime))
-			}.orEmpty()
-			Topic.SENT -> messages.sent?.let {
-				getString(R.string.message_sent, getString(it.text), getString(messages.progress(now)))
-			}.orEmpty()
-			Topic.NONE -> ""
+	/** Everybody with distance, a tap shows them on the map. */
+	private fun showRiders(convoy: Convoy?) {
+		val riders = convoy?.present.orEmpty()
+		val texts = Texts(this)
+		val density = resources.displayMetrics.density
+		val list = findViewById<LinearLayout>(R.id.overview_riders)
+		list.showEntries(riders.map { Triple(it.number, it.name, it.look) }) { (number, name, look) ->
+			TextView(this, null, 0, R.style.RoomMember).apply {
+				val picture = PinPainter.round(look, name, PICTURE_DIRECTION, (PICTURE * density).toInt())
+				setCompoundDrawablesRelativeWithIntrinsicBounds(BitmapDrawable(resources, picture), null, null, null)
+				setOnClickListener { find(number)?.let { show(it) } }
+			}
 		}
+		riders.forEachIndexed { index, rider -> (list.getChildAt(index) as TextView).text = rider.line(texts) }
+		showIf(findViewById(R.id.overview_tap), riders.isNotEmpty())
+	}
+
+	/** Buttons to the riders it is about now. */
+	private fun showActions(convoy: Convoy?) {
+		val riders = when {
+			convoy == null -> emptyList()
+			convoy.callers.isNotEmpty() -> convoy.callers
+			convoy.topic == Topic.LOST -> convoy.lost
+			convoy.topic == Topic.RECEIVED -> convoy.unread
+			else -> emptyList()
+		}
+		val routes = riders.filter { it.place != null }.map { Triple(it.number, R.string.sos_route, it.name) }
+		val farewells = if (convoy?.isGroup == true && convoy.topic == Topic.LOST) convoy.lost else emptyList()
+		val height = (ACTION_HEIGHT * resources.displayMetrics.density).toInt()
+		findViewById<LinearLayout>(R.id.overview_actions)
+			.showEntries(routes + farewells.map { Triple(it.number, R.string.rider_out, it.name) }) { (number, text, name) ->
+				Button(this, null, 0, R.style.OverviewButton).apply {
+					this.text = getString(text, name)
+					layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, height)
+					setOnClickListener {
+						val rider = find(number)
+						if (rider != null && text == R.string.sos_route) {
+							rideTo(rider)
+						} else if (rider != null) {
+							CompanionService.giveUp(this@OverviewActivity, rider)
+						}
+					}
+				}
+			}
+	}
+
+	private fun find(number: Int): Scene? = CompanionStatus.convoy?.present?.find { it.number == number }
+
+	private fun headline(convoy: Convoy, now: Long): String {
+		val texts = Texts(this)
+		val messages = convoy.messages
+		return when (convoy.topic) {
+			Topic.SOS -> (describeAlarms(convoy) + if (convoy.sos.own) listOf(describeOwnCall(convoy, texts)) else emptyList()).joinToString("\n")
+			Topic.LOST -> convoy.lost.joinToString("\n") { getString(R.string.contact_lost, it.name, it.lostMinutes) }
+			Topic.SOS_RUNNING -> getString(R.string.sos_dismissed, Convoy.names(convoy.callers))
+			Topic.RECEIVED -> convoy.unread.mapNotNull { it.lastMessage(texts, now) }.joinToString("\n")
+			Topic.SENT -> messages.sent?.let {
+				getString(R.string.message_sent, getString(it.text), convoy.messageProgress(texts, now))
+			}.orEmpty()
+			Topic.NONE -> if (convoy.isGroup) convoy.attendance(texts).toList().joinToString(Scene.SEPARATOR) else ""
+		}
+	}
+
+	private fun describeAlarms(convoy: Convoy): List<String> = when {
+		convoy.isGroup -> convoy.alarms.map { getString(R.string.needs_help, it.name) }
+		convoy.sos.isAlarm -> listOf(CompanionStatus.companion)
+		else -> emptyList()
+	}
+
+	private fun describeOwnCall(convoy: Convoy, texts: Texts): String = when {
+		convoy.isGroup -> getString(R.string.sos_own, convoy.sosProgress(texts))
+		else -> getString(if (convoy.sos.isReceived) R.string.sos_received else R.string.sos_sending, convoy.present.first().name)
 	}
 
 	private fun onClick(id: Int, action: () -> Unit) = findViewById<Button>(id).setOnClickListener { action() }
@@ -146,6 +201,9 @@ class OverviewActivity : Activity() {
 
 	private companion object {
 		const val ALERT_PADDING = 12 // dp
+		const val ACTION_HEIGHT = 64
+		const val PICTURE = 40
+		const val PICTURE_DIRECTION = 45f
 
 		val MESSAGE_BUTTONS = mapOf(
 			R.id.overview_fuel to QuickMessage.FUEL,

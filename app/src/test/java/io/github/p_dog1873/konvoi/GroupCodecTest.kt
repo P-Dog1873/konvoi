@@ -19,14 +19,14 @@ class GroupCodecTest {
 		for (sender in riders.indices) {
 			val seen = riders.indices.filter { it != sender }.associateWith {
 				when (it) {
-					0 -> GroupCodec.Seen(0x5F, 7)
-					1 -> GroupCodec.Seen(0xF1, 0)
-					2 -> GroupCodec.Seen(hasLeft = true)
-					3 -> GroupCodec.Seen()
-					else -> GroupCodec.Seen(0x21, hasLeft = true)
+					0 -> Seen(0x5F, 7)
+					1 -> Seen(0xF1, 0)
+					2 -> Seen(hasLeft = true)
+					3 -> Seen()
+					else -> Seen(0x21, hasLeft = true)
 				}
 			}
-			val packet = riders[sender].encode(Report(position), seen, 3, now)
+			val packet = riders[sender].encode(Report(position, seen = seen), 3, now)
 			assertEquals(GroupCodec.PACKET_SIZE, packet.size)
 			assertNull(riders[sender].decode(packet, now))
 			for ((number, expected) in seen) {
@@ -43,7 +43,7 @@ class GroupCodecTest {
 	@Test
 	fun `report survives the way`() {
 		val arrival = Arrival(1_230, DestinationMark.of(52.3, 13.57))
-		fun send(report: Report) = riders[4].decode(riders[1].encode(report, emptyMap(), 1, now), now)!!.report
+		fun send(report: Report) = riders[4].decode(riders[1].encode(report, 1, now), now)!!.report
 		val full = Report(position, arrival, sos = true, message = 0x35, battery = 63, sosNumber = 6, isLeaving = true)
 		val received = send(full)
 		assertEquals(position.latitude, received.position.latitude, 1e-7)
@@ -56,8 +56,11 @@ class GroupCodecTest {
 
 	@Test
 	fun `only the same room counts`() {
-		val packet = riders[0].encode(Report(position), emptyMap(), 1, now)
+		val packet = riders[0].encode(Report(position), 1, now)
 		assertNull(GroupCodec(key, 8, 1).decode(packet, now))
+		assertEquals(1, GroupCodec(key, 8, 1).stampFromOtherRoom(packet))
+		assertNull(riders[1].stampFromOtherRoom(packet))
+		assertNull(GroupCodec(ByteArray(32), 8, 1).stampFromOtherRoom(packet))
 		assertNull(GroupCodec(ByteArray(32), 7, 1).decode(packet, now))
 		assertNull(riders[1].decode(packet.clone().also { it[0] = 0x52 }, now)) // pretends to be somebody else
 		assertNull(riders[1].decode(packet.copyOf(20), now))
@@ -66,7 +69,7 @@ class GroupCodecTest {
 
 	@Test
 	fun `news a later version adds are left alone`() {
-		val packet = riders[0].encode(Report(position, battery = 50), emptyMap(), 1, now)
+		val packet = riders[0].encode(Report(position, battery = 50), 1, now)
 		val cipher = PacketCipher(key)
 		val plain = cipher.open(packet)!!
 		val longer = cipher.seal(packet.copyOf(PacketCipher.HEAD_SIZE), ByteArray(plain.remaining() + 32).also { plain.get(it, 0, plain.remaining()) })
