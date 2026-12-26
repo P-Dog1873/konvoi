@@ -54,10 +54,24 @@ Auf beiden Handys:
 1. Die neueste APK unter [Releases](https://github.com/P-Dog1873/konvoi/releases) herunterladen und installieren. Android fragt dabei, ob du Apps aus dieser Quelle erlauben willst.
 2. Eigenen Namen eintragen, Symbol und Farbe aussuchen, Verbindung wählen und dasselbe Kennwort eingeben. Die vier Ziffern, die danach erscheinen, müssen auf beiden Handys gleich sein.
 3. Ganz unten auf „Fahrt starten“ tippen.
-4. Nur beim ersten Mal: Konvoi in OsmAnd unter Menü → Erweiterungen einschalten. Der Eintrag ist nur da, solange eine Fahrt läuft.
+4. Nur beim ersten Mal: Konvoi in OsmAnd unter Menü → Erweiterungen einschalten. Der Eintrag ist nur da, solange eine Fahrt läuft. Ab OsmAnd 5.5 gibt es dort einzelne [Freigaben](#freigaben).
 5. Wenn du magst, in OsmAnd unter „Anzeige konfigurieren“ die Konvoi-Widgets hinzufügen, ebenfalls während der Fahrt.
 
 Mit der Verbindung „Simulation“ kannst du alles alleine mit einem erfundenen Mitfahrer ausprobieren.
+
+### Freigaben
+
+Ab Version 5.5 fragt OsmAnd einzeln ab, was Konvoi darf. Nötig sind drei Freigaben, die letzten beiden musst du selbst einschalten:
+
+| Freigabe in OsmAnd | Wofür Konvoi sie braucht |
+|---|---|
+| Karte | Zeigt den anderen, seine Spur und die Widgets. Ohne sie geht nichts. |
+| Meine Position | Liest Ziel und Restzeit deiner Route, damit ihr seht, wer zuerst ankommt. |
+| Einstellungen | Liest Kartenausrichtung, Profil und Einheiten, damit zum Beispiel der Pfeil auf der Karte richtig zeigt. Konvoi ändert dort nichts. |
+
+Alles andere, auch Navigation und System, kann aus bleiben. Zum anderen navigieren geht trotzdem.
+
+Android selbst fragt nach dem genauen Standort und nach Benachrichtigungen, mit einem Heltec ab Android 12 auch nach „Geräte in der Nähe“.
 
 ## Gut zu wissen
 

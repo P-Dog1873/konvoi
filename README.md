@@ -54,10 +54,24 @@ On both phones:
 1. Download the latest APK from [Releases](https://github.com/P-Dog1873/konvoi/releases) and install it. Android asks whether you want to allow apps from this source.
 2. Enter your name, pick a symbol and a color, choose the connection and type the same password. The four digits shown afterwards must match on both phones.
 3. Tap "Start ride" at the bottom.
-4. The first time only: turn on Konvoi in OsmAnd under Menu → Plugins. The entry is only there while a ride is running.
+4. The first time only: turn on Konvoi in OsmAnd under Menu → Plugins. The entry is only there while a ride is running. OsmAnd 5.5 and newer list separate [permissions](#permissions) there.
 5. If you like, add the Konvoi widgets in OsmAnd under "Configure screen", also while a ride is running.
 
 With the connection "Simulation" you can try everything on your own with a simulated rider.
+
+### Permissions
+
+From version 5.5 on, OsmAnd asks separately for each thing Konvoi may do. It needs three permissions, and you have to turn on the last two yourself:
+
+| Permission in OsmAnd | What Konvoi needs it for |
+|---|---|
+| Map | Shows the other rider, their trail and the widgets. Nothing works without it. |
+| My Position | Reads the destination and remaining time of your route, so you can see who gets there first. |
+| Settings | Reads map orientation, profile and units, for example to point the arrow on the map the right way. Konvoi does not change anything there. |
+
+Everything else, including Navigation and System, can stay off. You can still navigate to the other rider.
+
+Android itself asks for your precise location and for notifications and, with a Heltec on Android 12 or newer, also for "Nearby devices".
 
 ## Good to know
 
