@@ -54,7 +54,6 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	/** Number of the rider whose values the fields show. */
 	private var picked = 0
 	private val farthestRider = FarthestRider()
-	private val returnToFarthest = Runnable { requestUpdate() }
 	private var own: Position? = null
 	private var ownBearing: Float? = null
 	private var surroundings = Surroundings()
@@ -86,7 +85,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			ACTION_MUTE -> if (link == null) stopSelf() else notifications().cancel(ALARM)
 			ACTION_READ -> if (link == null) stopSelf() else markRead()
 			ACTION_MESSAGE -> if (link == null) stopSelf() else sendMessage(intent.getIntExtra(EXTRA_CODE, 0))
-			ACTION_NEXT -> if (link == null) stopSelf() else if (intent.getIntExtra(EXTRA_CODE, 0) == OVERVIEW) showNextInOverview() else showNext()
+			ACTION_NEXT -> if (link == null) stopSelf() else showNext()
 			ACTION_OUT -> if (link == null) stopSelf() else giveUp(intent.getIntExtra(EXTRA_CODE, 0))
 			else -> if (link == null) begin()
 		}
@@ -362,15 +361,6 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		requestUpdate()
 	}
 
-	/** Lets only the overview go on, until it returns to whoever is farthest away. */
-	private fun showNextInOverview() {
-		farthestRider.next(distances(), SystemClock.elapsedRealtime())
-		handler.removeCallbacks(returnToFarthest)
-		handler.postDelayed(returnToFarthest, FarthestRider.PAUSE)
-		showRiders()
-		requestUpdate()
-	}
-
 	private fun distances(): Map<Int, Double> {
 		val own = own ?: return emptyMap()
 		return riders.all.filter { !it.hasLeft }.mapNotNull { rider -> rider.report?.let { rider.number to own.distanceTo(it.position) } }.toMap()
@@ -596,7 +586,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 				link?.let { rider.lostMinutes(clock, it.longestPause) }, rider.look, rider.number, rider.hasLeft
 			)
 		}
-		return Convoy(scenes, picked, farthestRider.current(distances(), clock))
+		return Convoy(scenes, picked, farthestRider.current(distances()))
 	}
 
 	/** For the windows, whenever something changes. */
@@ -814,7 +804,6 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val ACTION_NEXT = "io.github.p_dog1873.konvoi.NEXT"
 		private const val ACTION_OUT = "io.github.p_dog1873.konvoi.OUT"
 		private const val EXTRA_CODE = "code"
-		private const val OVERVIEW = 1
 		private const val CHANNEL = "ride"
 		private const val HINT_CHANNEL = "hints"
 		private const val ALARM_CHANNEL = "sos"
@@ -870,8 +859,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		/** Without a [message] the fields for messages are emptied on all phones. */
 		fun sendMessage(context: Context, message: QuickMessage?) = send(context, ACTION_MESSAGE, message?.code ?: 0)
 
-		/** Lets the fields show the next rider of the group, or [onlyOverview] for a moment. */
-		fun showNext(context: Context, onlyOverview: Boolean) = send(context, ACTION_NEXT, if (onlyOverview) OVERVIEW else 0)
+		/** Lets the fields show the next rider of the group. */
+		fun showNext(context: Context) = send(context, ACTION_NEXT)
 
 		/** Forgets somebody who disappeared, until something arrives from them again. */
 		fun giveUp(context: Context, rider: Scene) = send(context, ACTION_OUT, rider.number)

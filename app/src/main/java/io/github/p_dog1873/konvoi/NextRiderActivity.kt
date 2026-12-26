@@ -8,20 +8,15 @@ import android.os.Bundle
 
 /**
  * OsmAnd can only open a window after a tap on a field. This one never becomes visible, it just lets
- * the fields, or only the overview, show the next rider of the group.
+ * the fields show the next rider of the group.
  */
 class NextRiderActivity : Activity() {
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		if (CompanionStatus.isRunning) {
-			CompanionService.showNext(this, intent.getBooleanExtra(EXTRA_OVERVIEW, false))
+			CompanionService.showNext(this)
 		}
 		finish()
-	}
-
-	companion object {
-		/** Only the overview goes on, and only for a moment. */
-		const val EXTRA_OVERVIEW = "overview"
 	}
 }

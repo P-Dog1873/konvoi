@@ -152,7 +152,7 @@
 	<string name="message_go_short">Go</string>
 	<string name="message_ok">All fine</string>
 	<string name="message_ok_short">OK</string>
-	<string name="widget_group">Values of your companions. They are there only during a ride. In a group a tap shows the next one. The overview then returns to whoever is farthest away.</string>
+	<string name="widget_group">Values of your companions. They are there only during a ride. In a group a tap shows the next one, except for the overview. It shows whoever is farthest away, and a tap opens the list of everybody.</string>
 	<string name="widget_distance">Konvoi: distance and direction</string>
 	<string name="widget_speed">Konvoi: speed</string>
 	<string name="widget_lead">Konvoi: lead at the destination</string>

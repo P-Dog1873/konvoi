@@ -335,8 +335,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 				Topic.NONE -> if (convoy.isGroup && convoy.featured == null) PinImages.riders(context) else pointer(convoy.featured ?: convoy.shown)
 			}
 		}
-		val goesOn = widget == CompanionWidget.OVERVIEW && convoy.featured != null && convoy.present.size > 1 && convoy.topic == Topic.NONE
-		val drawn = "$content|$image|$goesOn"
+		val drawn = "$content|$image"
 		val previous = drawnWidgets[widget]
 		if (drawn == previous) {
 			return true
@@ -344,10 +343,10 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		val target = when (widget) {
 			CompanionWidget.SOS -> SosActivity::class.java
 			CompanionWidget.MESSAGE -> MessageActivity::class.java
-			CompanionWidget.OVERVIEW -> if (goesOn) NextRiderActivity::class.java else OverviewActivity::class.java
+			CompanionWidget.OVERVIEW -> OverviewActivity::class.java
 			else -> if (convoy.isGroup) NextRiderActivity::class.java else MainActivity::class.java
 		}
-		val open = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(NextRiderActivity.EXTRA_OVERVIEW, goesOn)
+		val open = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
 		val field = AMapWidget(
 			widget.id, widget.menuIcon, texts.get(widget.title), widget.menuIcon, widget.menuIcon,
 			content.value, content.note, WIDGET_ORDER + widget.ordinal, open

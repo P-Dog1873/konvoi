@@ -151,7 +151,7 @@
 	<string name="message_go_short">Weiter</string>
 	<string name="message_ok">Alles klar</string>
 	<string name="message_ok_short">OK</string>
-	<string name="widget_group">Werte deiner Mitfahrer. Sie kommen nur während einer Fahrt. In einer Gruppe zeigt Antippen den Nächsten. Die Übersicht springt danach zurück auf den, der am weitesten weg ist.</string>
+	<string name="widget_group">Werte deiner Mitfahrer. Sie kommen nur während einer Fahrt. In einer Gruppe zeigt Antippen den Nächsten, außer bei der Übersicht. Sie zeigt den, der am weitesten weg ist, und Antippen öffnet die Liste mit allen.</string>
 	<string name="widget_distance">Konvoi: Entfernung und Richtung</string>
 	<string name="widget_speed">Konvoi: Tempo</string>
 	<string name="widget_lead">Konvoi: Vorsprung am Ziel</string>
