@@ -112,6 +112,7 @@ class MainActivity : Activity() {
 	override fun onStart() {
 		super.onStart()
 		createOsmandChoice() // OsmAnd may have been installed in the meantime
+		showBoards()
 		CompanionStatus.listeners.add(statusListener)
 		showStatus()
 	}
@@ -197,17 +198,48 @@ class MainActivity : Activity() {
 		val selected = OsmAndMap.targetPackage(this, preferences.osmandPackage)
 		for (name in installed) {
 			val label = packageManager.getApplicationLabel(packageManager.getApplicationInfo(name, 0))
-			val button = RadioButton(this).apply {
-				id = View.generateViewId()
-				text = label
-				minHeight = (48 * resources.displayMetrics.density).toInt()
-				setOnClickListener { preferences.osmandPackage = name }
-			}
+			val button = createChoice(label) { preferences.osmandPackage = name }
 			group.addView(button)
 			if (name == selected) {
 				group.check(button.id)
 			}
 		}
+	}
+
+	/** Known boards need no search, a tap is enough. */
+	private fun showBoards() {
+		val selected = preferences.heltecAddress
+		val boards = LinkedHashMap<String, String>()
+		if (selected != null) {
+			boards[selected] = preferences.heltecName ?: selected
+		}
+		if (bluetoothPermissions().all { isGranted(it) }) {
+			search.paired().sortedBy { it.name }.forEach { boards.putIfAbsent(it.address, it.name) }
+		}
+		findViewById<TextView>(R.id.heltec_state).setText(if (boards.isEmpty()) R.string.heltec_none else R.string.heltec_known)
+		val group = findViewById<RadioGroup>(R.id.heltec_boards)
+		if (group.tag == boards) {
+			return
+		}
+		group.tag = boards
+		group.removeAllViews()
+		for ((address, name) in boards) {
+			val button = createChoice(name) {
+				preferences.setHeltec(address, name)
+				showMissing()
+			}
+			group.addView(button)
+			if (address == selected) {
+				group.check(button.id)
+			}
+		}
+	}
+
+	private fun createChoice(label: CharSequence, onChosen: () -> Unit) = RadioButton(this).apply {
+		id = View.generateViewId()
+		text = label
+		minHeight = (48 * resources.displayMetrics.density).toInt()
+		setOnClickListener { onChosen() }
 	}
 
 	/** Hidden if there is nothing to choose. A change counts from the next ride on. */
@@ -276,9 +308,7 @@ class MainActivity : Activity() {
 		showIf(findViewById(R.id.heltec_settings), type.usesHeltec)
 		showIf(findViewById(R.id.password_settings), type != LinkType.SIMULATION)
 		showIf(findViewById(R.id.room_settings), type.usesInternet)
-		val heltec = preferences.heltecName
-		findViewById<TextView>(R.id.heltec_state).text =
-			if (heltec == null) getString(R.string.heltec_none) else getString(R.string.heltec_selected, heltec)
+		showBoards()
 		val server = if (type.usesInternet) preferences.server else null
 		showServer()
 		val key = preferences.key

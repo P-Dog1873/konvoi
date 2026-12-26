@@ -14,10 +14,10 @@
 	<string name="link_simulation">Simulation (alleine ausprobieren)</string>
 	<string name="link_internet">Internet</string>
 	<string name="link_heltec">Nur Heltec (Funk, ohne Internet)</string>
-	<string name="link_both">Internet und Heltec gleichzeitig</string>
+	<string name="link_both">Internet und Heltec gleichzeitig\n(fällt eins aus, läuft das andere weiter)</string>
 	<string name="heltec_search">Heltec suchen</string>
 	<string name="heltec_none">Noch kein Heltec ausgewählt</string>
-	<string name="heltec_selected">Ausgewählt: %1$s</string>
+	<string name="heltec_known">Tipp dein Board an. Ein neues findest du über die Suche.</string>
 	<string name="heltec_searching">Suche läuft …</string>
 	<string name="heltec_not_found">Kein Heltec gefunden. Ist er an und auf allen Handys von der MeshCore-App getrennt?</string>
 	<string name="heltec_taken">%1$s\n(hängt an einer anderen App, bitte dort trennen)</string>
