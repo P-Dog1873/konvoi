@@ -317,7 +317,7 @@ class MainActivity : Activity() {
 
 	private fun showSettings() {
 		val type = preferences.linkType
-		findViewById<LookPicker>(R.id.look).show(preferences.ownLook, preferences.ownName)
+		findViewById<LookPicker>(R.id.look).show(preferences.ownLook)
 		showIf(findViewById(R.id.heltec_settings), usesHeltec())
 		showIf(findViewById(R.id.simulation_settings), type == LinkType.SIMULATION)
 		showIf(findViewById(R.id.password_settings), type != LinkType.SIMULATION)

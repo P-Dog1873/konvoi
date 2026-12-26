@@ -19,7 +19,6 @@ class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(con
 
 	private val density = resources.displayMetrics.density
 	private var look = Look()
-	private var name = ""
 	private val symbols = PinSymbol.entries.associateWith { symbol ->
 		Tile(context, context.getString(symbol.title)) { pick(look.copy(symbol = symbol)) }
 	}
@@ -33,15 +32,14 @@ class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(con
 		addRow(colors.values)
 	}
 
-	fun show(look: Look, name: String) {
+	fun show(look: Look) {
 		this.look = look
-		this.name = name
 		symbols.forEach { (symbol, tile) -> tile.show(Look(PinColor.BLACK, symbol), symbol == look.symbol) }
 		colors.forEach { (color, tile) -> tile.show(look.copy(color = color), color == look.color) }
 	}
 
 	private fun pick(look: Look) {
-		show(look, name)
+		show(look)
 		onPicked(look)
 	}
 
@@ -74,7 +72,7 @@ class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(con
 		fun show(look: Look, isChosen: Boolean) {
 			isSelected = isChosen
 			val size = ((TILE - 2 * INSET) * density).toInt()
-			val bitmap = PinPainter.draw(look, PinPainter.letter(look, name), DIRECTION, size)
+			val bitmap = PinPainter.draw(look, DIRECTION, size)
 			picture.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
 			invalidate()
 		}

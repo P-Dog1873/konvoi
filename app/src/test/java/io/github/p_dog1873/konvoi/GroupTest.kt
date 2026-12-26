@@ -235,6 +235,5 @@ class GroupTest {
 			val looks = SimulatedLink.group(4, own).map { it.look } + own
 			assertEquals(5, looks.map { it.color }.distinct().size)
 		}
-		assertEquals(PinColor.entries.flatMap { color -> PinSymbol.entries.map { Look(color, it) } }, (1..20).map { Look.of(it) })
 	}
 }

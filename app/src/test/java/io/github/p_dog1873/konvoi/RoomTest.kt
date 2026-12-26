@@ -240,11 +240,9 @@ class RoomTest {
 
 	@Test
 	fun `riders who look the same are found`() {
-		val letter = Look(symbol = PinSymbol.LETTER)
 		fun room(vararg riders: Pair<String, Look>) = Room(1, riders.mapIndexed { index, (name, look) -> Room.Member(index, name, look) })
 		assertNull(room("Max" to Look(), "Tom" to Look(PinColor.TEAL)).lookalikes())
 		assertNotNull(room("Max" to Look(PinColor.TEAL), "Tom" to Look(), "Eva" to Look()).lookalikes())
-		assertNull(room("Max" to letter, "Tom" to letter).lookalikes())
-		assertNotNull(room("Max" to letter, "mia" to letter).lookalikes())
+		assertNull(room("Max" to Look(), "Tom" to Look(symbol = PinSymbol.MOON)).lookalikes())
 	}
 }

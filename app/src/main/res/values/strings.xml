@@ -66,10 +66,11 @@
 	<string name="name_note">This is your name on the map of your companion. You get theirs automatically.</string>
 	<string name="section_look">Your symbol and color</string>
 	<string name="look_note">This is how the other rider sees you on their map. The arrow that shows them where you are has your color too.</string>
-	<string name="symbol_arrow">Arrow</string>
-	<string name="symbol_double_arrow">Double arrow</string>
+	<string name="symbol_tree">Tree</string>
+	<string name="symbol_card">Playing card</string>
+	<string name="symbol_sun">Sun</string>
+	<string name="symbol_moon">Moon</string>
 	<string name="symbol_helmet">Helmet</string>
-	<string name="symbol_letter">First letter of your name</string>
 	<string name="color_magenta">Magenta</string>
 	<string name="color_violet">Violet</string>
 	<string name="color_teal">Teal</string>

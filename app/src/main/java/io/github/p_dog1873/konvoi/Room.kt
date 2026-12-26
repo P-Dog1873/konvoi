@@ -3,7 +3,6 @@
 
 package io.github.p_dog1873.konvoi
 
-import java.util.Locale
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
 
@@ -47,15 +46,10 @@ data class Room(
 	/** The first two riders nobody could tell apart on the map, null if everybody looks different. */
 	fun lookalikes(): Pair<Member, Member>? {
 		for ((index, first) in members.withIndex()) {
-			members.drop(index + 1).find { isAlike(first, it) }?.let { return first to it }
+			members.drop(index + 1).find { it.look == first.look }?.let { return first to it }
 		}
 		return null
 	}
-
-	private fun isAlike(first: Member, second: Member) =
-		first.look == second.look && (first.look.symbol != PinSymbol.LETTER || initial(first) == initial(second))
-
-	private fun initial(member: Member) = member.name.trim().take(1).uppercase(Locale.ROOT)
 
 	companion object {
 		const val MAX_SIZE = 5

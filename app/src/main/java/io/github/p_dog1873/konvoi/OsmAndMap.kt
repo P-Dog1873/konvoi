@@ -208,7 +208,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 
 		val direction = MapDirections(surroundings.rotation, scene.ownBearing).ridingDirection(position.bearing)
 		val image = if (scene.sos.isAlarm) PinImages.sosPin(context, scene.isBright)
-		else PinImages.pin(context, scene.look, scene.name, direction)
+		else PinImages.pin(context, scene.look, direction)
 		val caption = listOfNotNull(
 			if (scene.sos.isAlarm) "SOS" else null, scene.name, messageText(scene), distance?.let { texts.distance(it) },
 			if (age >= scene.staleAge) texts.age(age) else null

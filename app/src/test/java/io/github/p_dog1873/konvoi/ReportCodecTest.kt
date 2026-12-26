@@ -100,15 +100,29 @@ class ReportCodecTest {
 			assertEquals(look, received.look)
 			assertEquals("Alex", received.name)
 		}
-		assertEquals(20, PinColor.entries.size * PinSymbol.entries.size)
-		for (code in listOf(-1, 0, 21, 31)) {
+		assertEquals(25, PinColor.entries.size * PinSymbol.entries.size)
+		for (code in listOf(-1, 0, 26, 31)) {
 			assertNull(Look.of(code))
 		}
 	}
 
+	/** Version 0.9 has four symbols for each of the first four colors. */
+	@Test
+	fun `colors stay the same between old and new versions`() {
+		for (code in 1..16) {
+			val look = Look.of(code)!!
+			assertEquals(PinColor.entries[(code - 1) / 4], look.color)
+			assertEquals(code, look.code)
+		}
+		assertEquals(Look(PinColor.TEAL, PinSymbol.HELMET), Look.of(11))
+		assertEquals(1, Look().code)
+		val codes = PinColor.entries.flatMap { color -> PinSymbol.entries.map { Look(color, it).code } }
+		assertEquals((1..25).toList(), codes.sorted())
+	}
+
 	@Test
 	fun `look fits next to a long name and is optional`() {
-		val look = Look(PinColor.BLACK, PinSymbol.LETTER)
+		val look = Look(PinColor.BLACK, PinSymbol.SUN)
 		val name = "\u00e4".repeat(12) // 24 bytes
 		val packet = ReportCodec(key, 1).encode(Report(position, name = name, look = look), 1, now)
 		assertEquals(true, packet.size <= ReportCodec.PACKET_SIZE + 16) // more is refused by version 0.7

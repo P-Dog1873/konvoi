@@ -77,7 +77,7 @@ class GroupPeer {
 		val file = System.getenv("KONVOI_GROUP")
 		assumeTrue(file != null)
 		val key = Room.keyOf(ReportCodec.keyFromPassword(File(file!!).readText().trim()))
-		val looks = listOf(Look(PinColor.VIOLET), Look(PinColor.TEAL, PinSymbol.HELMET), Look(PinColor.ORANGE, PinSymbol.LETTER))
+		val looks = listOf(Look(PinColor.VIOLET), Look(PinColor.TEAL, PinSymbol.HELMET), Look(PinColor.ORANGE, PinSymbol.MOON))
 		val phones = listOf("Max", "Tom", "Eva").mapIndexed { index, name -> Phone(key, name, looks[index]) }
 		val waiting = System.currentTimeMillis() + 90_000
 		while (phones.any { it.received == 0 } && System.currentTimeMillis() < waiting) {
