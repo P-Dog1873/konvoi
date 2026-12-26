@@ -71,7 +71,15 @@ Ab Version 5.5 fragt OsmAnd einzeln ab, was Konvoi darf. Nötig sind drei Freiga
 
 Alles andere, auch Navigation und System, kann aus bleiben. Zum anderen navigieren geht trotzdem.
 
-Android selbst fragt nach dem genauen Standort und nach Benachrichtigungen, mit einem Heltec ab Android 12 auch nach „Geräte in der Nähe“.
+Android selbst fragt nach diesen Berechtigungen:
+
+| Berechtigung in Android | Wofür Konvoi sie braucht |
+|---|---|
+| Genauer Standort | Schickt dem anderen deine Position. Muss sein, „Während der Nutzung der App“ reicht. |
+| Benachrichtigungen (ab Android 13) | SOS-Alarm, Nachrichten und Warnungen. Konvoi läuft auch ohne, die bleiben dann aber stumm. |
+| Geräte in der Nähe (ab Android 12) | Verbindung zum Heltec. Wird nur gefragt, wenn du damit funkst. |
+
+Auf Kontakte, Fotos, Mikrofon und Kamera greift Konvoi nicht zu.
 
 ## Gut zu wissen
 

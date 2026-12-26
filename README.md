@@ -71,7 +71,15 @@ From version 5.5 on, OsmAnd asks separately for each thing Konvoi may do. It nee
 
 Everything else, including Navigation and System, can stay off. You can still navigate to the other rider.
 
-Android itself asks for your precise location and for notifications and, with a Heltec on Android 12 or newer, also for "Nearby devices".
+Android itself asks for these permissions:
+
+| Permission in Android | What Konvoi needs it for |
+|---|---|
+| Precise location | Sends your position to the other rider. Required, "While using the app" is enough. |
+| Notifications (Android 13 and newer) | SOS alarm, messages and warnings. Konvoi runs without it, but these stay silent then. |
+| Nearby devices (Android 12 and newer) | Connects to the Heltec. Only asked for if you use the radio. |
+
+Konvoi does not access contacts, photos, microphone or camera.
 
 ## Good to know
 
