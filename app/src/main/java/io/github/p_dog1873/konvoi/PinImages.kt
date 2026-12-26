@@ -12,6 +12,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -49,12 +51,13 @@ class PinImages : ContentProvider() {
 					MESSAGE -> drawMessage()
 					BATTERY -> drawBattery()
 					RIDERS -> drawRiders()
+					PEOPLE -> drawPeople()
 					SOS_READY -> drawSos(GREY, null)
 					SOS_BRIGHT -> drawSos(Color.WHITE, SOS_COLOR)
 					SOS_DARK -> drawSos(SOS_COLOR, null)
 					SOS_PIN_BRIGHT -> drawSosPin(Color.WHITE, SOS_COLOR)
 					SOS_PIN_DARK -> drawSosPin(SOS_COLOR, Color.WHITE)
-					else -> drawPointer(segments[0], step) ?: drawPin(segments[0], step) ?: throw FileNotFoundException(uri.toString())
+					else -> drawPointer(segments[0], step) ?: drawPin(segments[0]) ?: throw FileNotFoundException(uri.toString())
 				}
 				val draft = File(file.path + ".tmp")
 				draft.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -65,14 +68,14 @@ class PinImages : ContentProvider() {
 	}
 
 	/** Returns null if [kind] does not come from [pin]. */
-	private fun drawPin(kind: String, step: Int): Bitmap? {
+	private fun drawPin(kind: String): Bitmap? {
 		val parts = kind.split('-')
 		val look = parts.getOrNull(1)?.toIntOrNull()?.let { Look.of(it) }
 		val letter = parts.getOrNull(2)?.toIntOrNull()?.takeIf { Character.isValidCodePoint(it) }
 		if (parts.size != 3 || parts[0] != PIN || look == null || letter == null) {
 			return null
 		}
-		return PinPainter.draw(look, letter, if (step == NO_DIRECTION) null else degrees(step), SIZE)
+		return PinPainter.draw(look, letter, SIZE)
 	}
 
 	/** Returns null if [kind] does not come from [pointer]. The edge keeps dark colors visible at night. */
@@ -169,6 +172,27 @@ class PinImages : ContentProvider() {
 		}
 	}
 
+	/** Three persons, the ones at the sides behind the one in the middle. */
+	private fun drawPeople(): Bitmap = drawSymbol { canvas, line ->
+		fun drawPerson(x: Float, top: Float, size: Float, paint: Paint) {
+			canvas.drawCircle(SIZE * x, SIZE * (top + size * 0.25f), SIZE * size * 0.25f, paint)
+			canvas.drawArc(
+				SIZE * (x - size * 0.46f), SIZE * (top + size * 0.6f), SIZE * (x + size * 0.46f), SIZE * (top + size * 1.4f),
+				180f, 180f, true, paint
+			)
+		}
+		line.style = Paint.Style.FILL
+		drawPerson(0.2f, 0.3f, 0.42f, line)
+		drawPerson(0.8f, 0.3f, 0.42f, line)
+		val gap = Paint(line).apply {
+			style = Paint.Style.FILL_AND_STROKE
+			strokeWidth = SIZE * 0.1f
+			xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+		}
+		drawPerson(0.5f, 0.2f, 0.6f, gap)
+		drawPerson(0.5f, 0.2f, 0.6f, line)
+	}
+
 	/** Badge for the widget, only an outline without [background]. */
 	private fun drawSos(foreground: Int, background: Int?): Bitmap = drawSymbol { canvas, line ->
 		val inset = SIZE * 0.06f
@@ -241,6 +265,7 @@ class PinImages : ContentProvider() {
 		private const val MESSAGE = "message1"
 		private const val BATTERY = "battery1"
 		private const val RIDERS = "riders1"
+		private const val PEOPLE = "people1"
 		private const val SOS_READY = "sos_ready1"
 		private const val SOS_BRIGHT = "sos_bright1"
 		private const val SOS_DARK = "sos_dark1"
@@ -250,11 +275,11 @@ class PinImages : ContentProvider() {
 		private const val STEPS = 16
 		private const val NO_DIRECTION = -1
 
-		/** Pin on the map for the rider [name] heading in [direction] in degrees clockwise from the top of the screen. */
-		fun pin(context: Context, look: Look, name: String, direction: Float?): String =
-			address(context, "$PIN-${look.code}-${look.letter(name)}", direction)
+		/** Pin on the map for the rider [name]. */
+		fun pin(context: Context, look: Look, name: String): String =
+			address(context, "$PIN-${look.code}-${look.letter(name)}", null)
 
-		/** Arrow without background for the widget, in the color the companion has on the map. */
+		/** Arrow for the widget in the color the companion has on the map, [direction] in degrees clockwise from the top. */
 		fun pointer(context: Context, look: Look, direction: Float?): String =
 			address(context, "$POINTER-${look.color.ordinal}", direction)
 
@@ -271,6 +296,8 @@ class PinImages : ContentProvider() {
 		fun battery(context: Context): String = address(context, BATTERY, null)
 
 		fun riders(context: Context): String = address(context, RIDERS, null)
+
+		fun people(context: Context): String = address(context, PEOPLE, null)
 
 		/** Steady for the own call for help, blinking for the one of the companion. */
 		fun sos(context: Context, sos: Sos, isBright: Boolean): String {

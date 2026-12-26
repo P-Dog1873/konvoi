@@ -28,7 +28,7 @@ Konvoi is meant to keep that from happening again: you see where the other rider
 - Lets you choose your own symbol (your first letter, for example) and color, which is how the other rider sees you on their map
 - Connects over the internet, by radio, or both at once
 - Adds widgets to OsmAnd, for example the other rider's distance and direction, speed and battery level
-- Puts everything into a single overview widget (beta): it always shows what matters most, which is an SOS, lost contact, a new message or the distance. Tap it for big message and SOS buttons, and one that moves the map to the other rider
+- Puts everything into a single overview widget (beta): it always shows what matters most, which is an SOS, lost contact, a new message or the distance, in a group to whoever is farthest away. Tap it for big message and SOS buttons, and one that moves the map to the other rider. In a group a tap goes through the riders as long as nothing more important is up
 - Sends short messages: break, fuel, wait for me, let's go, all fine
 - Warns you when you get too far apart
 - Tells you when contact is lost: a red warning sign in the OsmAnd widget for the last report, and a notification with a button that takes you to the last known position
@@ -69,7 +69,7 @@ From version 5.5 on, OsmAnd asks separately for each thing Konvoi may do. It nee
 |---|---|
 | Map | Shows the other rider, the widgets and, if you want it, their trail. Nothing works without it. |
 | My Position | Reads the destination and remaining time of your route, so you can see who gets there first. |
-| Settings | Reads map orientation, profile and units, for example to point the arrow on the map the right way. Konvoi does not change anything there. |
+| Settings | Reads map orientation, profile and units, for example to point the arrow to the other rider the right way. Konvoi does not change anything there. |
 
 Everything else, including Navigation and System, can stay off. You can still navigate to the other rider.
 

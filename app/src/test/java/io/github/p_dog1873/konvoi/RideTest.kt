@@ -68,28 +68,14 @@ class RideTest {
 	@Test
 	fun `arrows follow the rotation of the map`() {
 		val east = start.movedBy(1_000.0, 90.0)
-		val northUp = MapDirections(0, 200f, true)
-		assertEquals(271f, northUp.ridingDirection(271f)!!, 0.01f)
+		val northUp = MapDirections(0, 200f)
 		assertEquals(90f, northUp.directionTo(start, east)!!, 0.1f)
 		// riding west with the map turned that way, east is behind
-		val turned = MapDirections(1, 270f, true)
-		assertEquals(1f, turned.ridingDirection(271f)!!, 0.01f)
+		val turned = MapDirections(1, 270f)
 		assertEquals(180f, turned.directionTo(start, east)!!, 0.1f)
 		// never moved yet or turned by hand
-		assertNull(MapDirections(1, null, true).ridingDirection(271f))
-		assertNull(MapDirections(1, null, true).directionTo(start, east))
-		assertNull(MapDirections(3, 270f, true).ridingDirection(271f))
-		assertEquals(180f, MapDirections(null, 270f, true).directionTo(start, east)!!, 0.1f)
-		assertNull(northUp.ridingDirection(null))
-	}
-
-	/** At home the arrows were off by 90 degrees, because OsmAnd had turned the map another way. */
-	@Test
-	fun `no guessed arrows while standing`() {
-		assertNull(MapDirections(1, 270f, false).ridingDirection(271f))
-		assertEquals(271f, MapDirections(0, 270f, false).ridingDirection(271f)!!, 0.01f) // north up is always sure
-		// waiting at a light the rider still looks the same way
-		assertEquals(180f, MapDirections(1, 270f, false).directionTo(start, start.movedBy(1_000.0, 90.0))!!, 0.1f)
+		assertNull(MapDirections(1, null).directionTo(start, east))
+		assertEquals(180f, MapDirections(null, 270f).directionTo(start, east)!!, 0.1f)
 	}
 
 	@Test
@@ -111,16 +97,16 @@ class RideTest {
 		val own = Arrival(600, place)
 		fun fields(scene: Scene, own: Arrival?) = CompanionWidget.entries.map { it.content(scene, own, texts).run { "$value/$note" } }
 
-		assertEquals(listOf("1,2 km/jetzt", "85/km/h", "3 min/vor dir", "jetzt/Alex", "SOS/antippen", "–/antippen", "–/Alex", "1,2 km/Alex"), fields(scene, own))
-		assertEquals("4 min/hinter dir", fields(scene, Arrival(180, place))[2])
-		assertEquals("–/kein gleiches Ziel", fields(scene, null)[2])
+		assertEquals(listOf("1,2 km/Alex", "1,2 km/jetzt", "SOS/antippen", "–/antippen", "85/km/h", "3 min/vor dir", "jetzt/Alex", "–/Alex"), fields(scene, own))
+		assertEquals("4 min/hinter dir", CompanionWidget.LEAD.content(scene, Arrival(180, place), texts).run { "$value/$note" })
+		assertEquals("–/kein gleiches Ziel", CompanionWidget.LEAD.content(scene, null, texts).run { "$value/$note" })
 
 		// speed and arrival of an old report would be misleading
 		val later = Scene("Alex", scene.companion, emptyMap(), start, null, now + 120_000)
-		assertEquals(listOf("1,2 km/vor 2 min", "–/vor 2 min", "–/vor 2 min", "vor 2 min/Alex", "SOS/antippen", "–/antippen", "–/Alex", "1,2 km/Alex · vor 2 min"), fields(later, own))
+		assertEquals(listOf("1,2 km/Alex · vor 2 min", "1,2 km/vor 2 min", "SOS/antippen", "–/antippen", "–/vor 2 min", "–/vor 2 min", "vor 2 min/Alex", "–/Alex"), fields(later, own))
 
 		val waiting = Scene("Alex", null, emptyMap(), start, null, now)
-		assertEquals(List(4) { "–/wartet" } + "SOS/antippen" + "–/antippen" + "–/wartet" + "–/wartet", fields(waiting, own))
+		assertEquals(List(2) { "–/wartet" } + "SOS/antippen" + "–/antippen" + List(4) { "–/wartet" }, fields(waiting, own))
 
 		fun sosText(sos: Sos) = CompanionWidget.SOS.content(Scene("Alex", null, emptyMap(), start, null, now, sos), own, texts).note
 		assertEquals("wird gesendet", sosText(Sos(own = true)))

@@ -64,7 +64,7 @@
 	<string name="need_password">Bitte zuerst das gemeinsame Kennwort speichern</string>
 	<string name="name_note">So heißt du auf der Karte deines Mitfahrers. Den Namen des anderen bekommst du automatisch.</string>
 	<string name="section_look">Dein Symbol und deine Farbe</string>
-	<string name="look_note">So sieht dich der andere auf seiner Karte. Die kleine Spitze am Symbol zeigt, wohin du fährst, solange das sicher ist. Auch der Pfeil, der ihm zeigt, wo du bist, hat deine Farbe.</string>
+	<string name="look_note">So sieht dich der andere auf seiner Karte. Auch der Pfeil, der ihm zeigt, wo du bist, hat deine Farbe.</string>
 	<string name="symbol_tree">Baum</string>
 	<string name="symbol_card">Spielkarte</string>
 	<string name="symbol_sun">Sonne</string>
@@ -151,7 +151,7 @@
 	<string name="message_go_short">Weiter</string>
 	<string name="message_ok">Alles klar</string>
 	<string name="message_ok_short">OK</string>
-	<string name="widget_group">Werte deiner Mitfahrer. Sie kommen nur während einer Fahrt. In einer Gruppe zeigt Antippen den Nächsten.</string>
+	<string name="widget_group">Werte deiner Mitfahrer. Sie kommen nur während einer Fahrt. In einer Gruppe zeigt Antippen den Nächsten. Die Übersicht springt danach zurück auf den, der am weitesten weg ist.</string>
 	<string name="widget_distance">Konvoi: Entfernung und Richtung</string>
 	<string name="widget_speed">Konvoi: Tempo</string>
 	<string name="widget_lead">Konvoi: Vorsprung am Ziel</string>

@@ -6,23 +6,24 @@ package io.github.p_dog1873.konvoi
 /**
  * Fields the rider can pick in OsmAnd under "Configure screen". No id may begin with another one,
  * because OsmAnd finds them by their beginning. OsmAnd remembers with the id where a rider put a
- * field, so they still carry the first name of this app.
+ * field, so they still carry the first name of this app. OsmAnd lists them in this order, those that
+ * show several things at once come first.
  *
  * @property title resource
  * @property menuIcon icon of OsmAnd for its menus
  */
 enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String) {
 
-	DISTANCE("mitfahrer_widget", R.string.widget_distance, "ic_action_motorcycle_dark"),
+	/** Shows only what matters most right now and opens [OverviewActivity]. In a group see also [FarthestRider]. */
+	OVERVIEW("mitfahrer_overview", R.string.widget_overview, "ic_action_group2"),
+
+	DISTANCE("mitfahrer_widget", R.string.widget_distance, "ic_action_target_direction_on"),
+	SOS("mitfahrer_sos", R.string.widget_sos, "ic_action_alert"),
+	MESSAGE("mitfahrer_message", R.string.widget_message, "ic_action_message"),
 	SPEED("mitfahrer_speed", R.string.widget_speed, "ic_action_speed"),
 	LEAD("mitfahrer_lead", R.string.widget_lead, "ic_action_flag"),
 	AGE("mitfahrer_age", R.string.widget_age, "ic_action_time"),
-	SOS("mitfahrer_sos", R.string.widget_sos, "ic_action_alert"),
-	MESSAGE("mitfahrer_message", R.string.widget_message, "ic_action_message"),
-	BATTERY("mitfahrer_battery", R.string.widget_battery, "ic_action_battery"),
-
-	/** Shows only what matters most right now and opens [OverviewActivity]. */
-	OVERVIEW("mitfahrer_overview", R.string.widget_overview, "ic_action_info_dark");
+	BATTERY("mitfahrer_battery", R.string.widget_battery, "ic_action_battery");
 
 	/** Large value and small note next to it. */
 	data class Content(val value: String, val note: String)
@@ -97,15 +98,14 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 			?: Content(texts.get(R.string.field_missing_many), Convoy.names(convoy.lost))
 		Topic.SOS_RUNNING -> Content("SOS", note(Convoy.names(convoy.callers), texts.get(R.string.field_running)))
 		Topic.RECEIVED, Topic.SENT -> groupMessage(convoy, texts)
-		Topic.NONE -> convoy.attendance(texts).let { (count, note) -> Content(count, note) }
+		Topic.NONE -> convoy.featured?.let { place(it, texts) } ?: convoy.attendance(texts).let { (count, note) -> Content(count, note) }
 	}
 
 	private fun note(vararg parts: String?) = parts.filterNotNull().joinToString(Scene.SEPARATOR)
 
 	/** The value tells what is going on, the note who it is about. */
 	private fun overview(scene: Scene, texts: Texts): Content {
-		val position = scene.companion?.position
-		val distance = position?.let { scene.own?.distanceTo(it) }?.let { texts.distance(it) }
+		val distance = scene.place?.let { scene.own?.distanceTo(it) }?.let { texts.distance(it) }
 		fun note(detail: String?) = note(scene.name, detail)
 		return when (scene.topic) {
 			Topic.SOS -> if (scene.sos.isAlarm) Content("SOS", note(distance)) else sos(scene, texts)
@@ -113,11 +113,16 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 			Topic.SOS_RUNNING -> Content("SOS", note(texts.get(R.string.field_running)))
 			Topic.RECEIVED -> message(scene.messages, scene.now, texts).let { it.copy(note = note(it.note)) }
 			Topic.SENT -> message(scene.messages, scene.now, texts)
-			Topic.NONE -> {
-				val age = scene.now - (position ?: return Content(NOTHING, texts.get(R.string.field_waiting))).time
-				Content(distance ?: NOTHING, note(if (age >= scene.staleAge) texts.age(age) else null))
-			}
+			Topic.NONE -> place(scene, texts)
 		}
+	}
+
+	/** How far away, and how long ago if that is not fresh any more. */
+	private fun place(scene: Scene, texts: Texts): Content {
+		val place = scene.place ?: return Content(NOTHING, texts.get(R.string.field_waiting))
+		val age = scene.now - place.time
+		val distance = scene.own?.distanceTo(place)?.let { texts.distance(it) }
+		return Content(distance ?: NOTHING, note(scene.name, if (age >= scene.staleAge) texts.age(age) else null))
 	}
 
 	private fun lead(own: Arrival?, companion: Arrival?, texts: Texts): Content {

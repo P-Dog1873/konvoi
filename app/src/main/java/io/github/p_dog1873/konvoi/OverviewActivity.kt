@@ -127,7 +127,7 @@ class OverviewActivity : Activity() {
 		val list = findViewById<LinearLayout>(R.id.overview_riders)
 		list.showEntries(riders.map { Triple(it.number, it.look, it.name) }) { (number, look, name) ->
 			TextView(this, null, 0, R.style.RoomMember).apply {
-				val picture = PinPainter.round(look, name, PICTURE_DIRECTION, (PICTURE * density).toInt())
+				val picture = PinPainter.round(look, name, (PICTURE * density).toInt())
 				setCompoundDrawablesRelativeWithIntrinsicBounds(BitmapDrawable(resources, picture), null, null, null)
 				setOnClickListener { find(number)?.let { show(it) } }
 			}
@@ -203,7 +203,6 @@ class OverviewActivity : Activity() {
 		const val ALERT_PADDING = 12 // dp
 		const val ACTION_HEIGHT = 64
 		const val PICTURE = 40
-		const val PICTURE_DIRECTION = 45f
 
 		val MESSAGE_BUTTONS = mapOf(
 			R.id.overview_fuel to QuickMessage.FUEL,

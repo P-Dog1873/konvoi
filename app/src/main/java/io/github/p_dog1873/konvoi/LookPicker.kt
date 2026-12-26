@@ -75,7 +75,7 @@ class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(con
 		fun show(look: Look, isChosen: Boolean) {
 			isSelected = isChosen
 			val size = ((TILE - 2 * INSET) * density).toInt()
-			val bitmap = PinPainter.draw(look, look.letter(name), DIRECTION, size)
+			val bitmap = PinPainter.draw(look, look.letter(name), size)
 			picture.shader = BitmapShader(bitmap, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
 			invalidate()
 		}
@@ -109,6 +109,5 @@ class LookPicker(context: Context, attributes: AttributeSet?) : LinearLayout(con
 		const val INSET = 7
 		const val RING = 3
 		const val RIM = 1.5f
-		const val DIRECTION = 45f
 	}
 }

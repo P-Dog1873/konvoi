@@ -17,15 +17,14 @@ object PinPainter {
 	/** Edge of the picture in the units of the drawings, whose origin is the center. */
 	private const val EDGE = 62f
 
-	/** Without a [direction] in degrees clockwise from the top it is unknown or the rider stands still. */
-	fun draw(look: Look, letter: Int, direction: Float?, size: Int): Bitmap {
+	/** Square, OsmAnd cuts the circle out of it. */
+	fun draw(look: Look, letter: Int, size: Int): Bitmap {
 		val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
 		val canvas = Canvas(bitmap)
 		canvas.drawColor(look.color.background)
 		canvas.translate(size / 2f, size / 2f)
 		canvas.scale(size / EDGE, size / EDGE)
 		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.color.foreground }
-		direction?.let { drawTip(canvas, it, paint) }
 		when (look.symbol) {
 			PinSymbol.TREE -> drawTree(canvas, paint)
 			PinSymbol.CARD -> drawCard(canvas, paint, look.color.background)
@@ -38,8 +37,8 @@ object PinPainter {
 	}
 
 	/** Round like on the map. */
-	fun round(look: Look, name: String, direction: Float?, size: Int): Bitmap {
-		val square = draw(look, look.letter(name), direction, size)
+	fun round(look: Look, name: String, size: Int): Bitmap {
+		val square = draw(look, look.letter(name), size)
 		val round = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
 		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { shader = BitmapShader(square, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
 		Canvas(round).drawCircle(size / 2f, size / 2f, size / 2f, paint)
@@ -53,20 +52,6 @@ object PinPainter {
 		lineTo(0f, length * 0.24f)
 		lineTo(-length * 0.3f, length * 0.42f)
 		close()
-	}
-
-	/** Direction of travel, the symbol itself stays upright. */
-	private fun drawTip(canvas: Canvas, direction: Float, paint: Paint) {
-		val tip = Path().apply {
-			moveTo(0f, -29f)
-			lineTo(8f, -20f)
-			lineTo(-8f, -20f)
-			close()
-		}
-		canvas.save()
-		canvas.rotate(direction)
-		canvas.drawPath(tip, paint)
-		canvas.restore()
 	}
 
 	private fun drawTree(canvas: Canvas, paint: Paint) {

@@ -28,7 +28,7 @@ import net.osmand.aidlapi.mapwidget.UpdateMapWidgetParams
 import kotlin.math.abs
 
 /** What OsmAnd tells about itself. Values are null if OsmAnd does not share them. */
-class Surroundings(
+data class Surroundings(
 	val mapVisible: Boolean? = null,
 	val arrival: Arrival? = null,
 	val rotation: Int? = null,
@@ -58,6 +58,10 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	@Volatile
 	private var isForgotten = true
 
+	/** Set when Android gave up the connection, because OsmAnd was updated or forced to stop. */
+	@Volatile
+	private var isCut = false
+
 	private var surroundings = Surroundings()
 	private val drawnRiders = HashMap<Int, Drawn>()
 	private val drawnWidgets = HashMap<CompanionWidget, String>()
@@ -76,7 +80,27 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	fun connect(): Boolean =
 		context.bindService(Intent(SERVICE).setPackage(packageName), this, Context.BIND_AUTO_CREATE)
 
-	fun close() = context.unbindService(this)
+	fun close() {
+		try {
+			context.unbindService(this)
+		} catch (e: IllegalArgumentException) {
+			// a failed new connection leaves nothing to end
+		}
+	}
+
+	/** Android does not do this by itself after [onBindingDied]. */
+	private fun reconnect() {
+		close()
+		isCut = false
+		val isConnecting = try {
+			connect()
+		} catch (e: RuntimeException) {
+			false
+		}
+		if (!isConnecting) {
+			isCut = true // OsmAnd is still being installed, so the next drawing tries again
+		}
+	}
 
 	override fun onServiceConnected(name: ComponentName, service: IBinder) {
 		isForgotten = true
@@ -87,13 +111,16 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		osmand = null
 	}
 
+	override fun onBindingDied(name: ComponentName) {
+		osmand = null
+		isCut = true
+	}
+
 	fun readSurroundings(): Surroundings {
 		val osmand = osmand ?: return surroundings
 		surroundings = try {
 			val info = osmand.appInfo
 			val destination = info?.destinationLocation
-			val rotation = PreferenceParams("rotate_map")
-			val hasRotation = osmand.getPreference(rotation)
 			val profile = PreferenceParams("application_mode")
 			val hasProfile = osmand.getPreference(profile)
 			val units = PreferenceParams("default_metric_system")
@@ -102,7 +129,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 				mapVisible = info?.isMapVisible,
 				arrival = if (info == null || destination == null || info.leftTime <= 0) null
 				else Arrival(info.leftTime, DestinationMark.of(destination.latitude, destination.longitude)),
-				rotation = if (hasRotation) rotation.value?.toIntOrNull() else null,
+				rotation = readRotation(osmand),
 				profile = if (hasProfile) profile.value else null,
 				units = if (hasUnits) Units.ofOsmand(units.value) else null
 			)
@@ -112,13 +139,24 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		return surroundings
 	}
 
+	/** Setting of the current profile, see [MapDirections]. */
+	private fun readRotation(osmand: IOsmAndAidlInterface): Int? {
+		val rotation = PreferenceParams("rotate_map")
+		return if (osmand.getPreference(rotation)) rotation.value?.toIntOrNull() else null
+	}
+
 	fun draw(convoy: Convoy): State {
+		if (isCut) {
+			reconnect()
+		}
 		val osmand = osmand ?: return State.CONNECTING
 		return try {
 			if (isForgotten) {
 				isForgotten = false
 				clear() // the last ride may have ended without cleaning up
 			}
+			// every time, otherwise the arrows are missing or wrong for a while after the user changes it
+			surroundings = surroundings.copy(rotation = readRotation(osmand))
 			removeLeft(osmand, convoy)
 			val hasDrawnRiders = convoy.present.all { scene ->
 				val drawn = drawnRiders.getOrPut(scene.number) { Drawn(scene.number) }
@@ -206,9 +244,8 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		val isStale = age >= scene.staleAge && !scene.sos.isAlarm // a grey pin would hide the call
 		val distance = scene.own?.distanceTo(position)
 
-		val direction = directions(scene).ridingDirection(position.bearing)
 		val image = if (scene.sos.isAlarm) PinImages.sosPin(context, scene.isBright)
-		else PinImages.pin(context, scene.look, scene.name, direction)
+		else PinImages.pin(context, scene.look, scene.name)
 		val caption = listOfNotNull(
 			if (scene.sos.isAlarm) "SOS" else null, scene.name, messageText(scene), distance?.let { texts.distance(it) },
 			if (age >= scene.staleAge) texts.age(age) else null
@@ -275,6 +312,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		if (drawnWidgets.isEmpty()) {
 			val group = AWidgetGroup(WIDGET_GROUP, texts.get(R.string.app_name), texts.get(R.string.widget_group))
 			group.setIconNames(WIDGET_GROUP_ICON, WIDGET_GROUP_ICON)
+			PinImages.people(context).let { group.setIconUris(it, it) } // OsmAnd's own icon would be white on white here
 			osmand.addWidgetGroup(AddWidgetGroupParams(group)) // versions without groups list the fields one by one
 		}
 		return CompanionWidget.entries.all { drawWidget(osmand, convoy, it) }
@@ -294,10 +332,11 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 				Topic.SOS, Topic.SOS_RUNNING -> PinImages.sos(context, convoy.sos, convoy.isBright)
 				Topic.LOST -> PinImages.lost(context)
 				Topic.RECEIVED, Topic.SENT -> PinImages.message(context)
-				Topic.NONE -> if (convoy.isGroup) PinImages.riders(context) else pointer(convoy.shown)
+				Topic.NONE -> if (convoy.isGroup && convoy.featured == null) PinImages.riders(context) else pointer(convoy.featured ?: convoy.shown)
 			}
 		}
-		val drawn = "$content|$image"
+		val goesOn = widget == CompanionWidget.OVERVIEW && convoy.featured != null && convoy.present.size > 1 && convoy.topic == Topic.NONE
+		val drawn = "$content|$image|$goesOn"
 		val previous = drawnWidgets[widget]
 		if (drawn == previous) {
 			return true
@@ -305,16 +344,16 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		val target = when (widget) {
 			CompanionWidget.SOS -> SosActivity::class.java
 			CompanionWidget.MESSAGE -> MessageActivity::class.java
-			CompanionWidget.OVERVIEW -> OverviewActivity::class.java
+			CompanionWidget.OVERVIEW -> if (goesOn) NextRiderActivity::class.java else OverviewActivity::class.java
 			else -> if (convoy.isGroup) NextRiderActivity::class.java else MainActivity::class.java
 		}
-		val open = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+		val open = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK).putExtra(NextRiderActivity.EXTRA_OVERVIEW, goesOn)
 		val field = AMapWidget(
 			widget.id, widget.menuIcon, texts.get(widget.title), widget.menuIcon, widget.menuIcon,
 			content.value, content.note, WIDGET_ORDER + widget.ordinal, open
 		)
 		field.groupId = WIDGET_GROUP
-		field.setIconUris(image, image, image)
+		field.setIconUris(null, image, image) // the menus use the icon by its name
 		val isShown = previous != null && osmand.updateMapWidget(UpdateMapWidgetParams(field))
 				|| osmand.addMapWidget(AddMapWidgetParams(field))
 		if (isShown) {
@@ -329,10 +368,8 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	private fun directionToCompanion(scene: Scene): Float? {
 		val position = scene.companion?.position
 		return if (position == null || scene.own == null) null
-		else directions(scene).directionTo(scene.own, position)
+		else MapDirections(surroundings.rotation, scene.ownBearing).directionTo(scene.own, position)
 	}
-
-	private fun directions(scene: Scene) = MapDirections(surroundings.rotation, scene.ownBearing, scene.own?.bearing != null)
 
 	private fun putLayer(osmand: IOsmAndAidlInterface, layer: AMapLayer, isNew: Boolean): Boolean =
 		!isNew && osmand.updateMapLayer(UpdateMapLayerParams(layer)) || osmand.addMapLayer(AddMapLayerParams(layer))
@@ -345,7 +382,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 
 		private const val PIN = "companion"
 		private const val WIDGET_GROUP = "konvoi_group"
-		private const val WIDGET_GROUP_ICON = "ic_action_motorcycle_dark"
+		private const val WIDGET_GROUP_ICON = "ic_action_group2"
 		private const val WIDGET_ORDER = 5
 		private const val TRAIL_ORDER = 5.4f
 		private const val PIN_ORDER = 5.6f

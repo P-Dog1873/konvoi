@@ -49,7 +49,7 @@ class TextsTest {
 		val scene = Scene("Alex", Report(companion, Arrival(420, place), battery = 63), emptyMap(), start, null, now)
 		val texts = english.texts(Units.MILES_AND_FEET)
 		assertEquals(
-			listOf("0.8 mi/40 s ago", "53/mph", "3 min/ahead of you", "40 s ago/Alex", "SOS/tap", "–/tap", "63%/Alex", "0.8 mi/Alex"),
+			listOf("0.8 mi/Alex", "0.8 mi/40 s ago", "SOS/tap", "–/tap", "53/mph", "3 min/ahead of you", "40 s ago/Alex", "63%/Alex"),
 			CompanionWidget.entries.map { it.content(scene, Arrival(600, place), texts).run { "$value/$note" } }
 		)
 		assertEquals("Alex arrives about 3 min before you", texts.arrival("Alex", Arrival(600, place), Arrival(420, place)))

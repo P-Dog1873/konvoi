@@ -52,8 +52,9 @@ class Scene(
  *
  * @param all at least one
  * @param picked number of the rider whose values the fields show
+ * @param featured number of the rider the overview shows as long as all is well, see [FarthestRider]
  */
-class Convoy(all: List<Scene>, picked: Int = 0) {
+class Convoy(all: List<Scene>, picked: Int = 0, featured: Int? = null) {
 
 	val isGroup = all.size > 1
 
@@ -62,6 +63,9 @@ class Convoy(all: List<Scene>, picked: Int = 0) {
 
 	/** The rider whose values the fields show, null if everybody has left. */
 	val shown: Scene? = present.find { it.number == picked } ?: present.firstOrNull()
+
+	/** Null as long as somebody is still awaited, the overview tells that instead. */
+	val featured: Scene? = present.find { isGroup && it.number == featured }.takeIf { present.all { it.companion != null } }
 
 	val now = all.first().now
 	val isBright = all.first().isBright

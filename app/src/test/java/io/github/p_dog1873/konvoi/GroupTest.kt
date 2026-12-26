@@ -42,14 +42,17 @@ class GroupTest {
 
 		fun change(action: (Sos) -> Sos) = riders.all.forEach { it.sos = action(it.sos) }
 
-		fun convoy(picked: Int = 0) = Convoy(riders.all.map {
+		fun convoy(picked: Int = 0, featured: Int? = null) = Convoy(riders.all.map {
 			Scene(
 				it.name, it.report, emptyMap(), place, null, now, it.sos, it.messages.state,
 				lostMinutes = it.lostMinutes(now, 0), look = it.look, number = it.number, hasLeft = it.hasLeft
 			)
-		}, picked)
+		}, picked, featured)
 
 		fun field(widget: CompanionWidget, picked: Int = 0) = widget.content(convoy(picked), null, texts).run { "$value/$note" }
+
+		fun overviewOf(featured: Int?) =
+			CompanionWidget.OVERVIEW.content(convoy(featured = featured), null, texts).run { "$value/$note" }
 
 		val overview: String
 			get() = field(CompanionWidget.OVERVIEW)
@@ -83,6 +86,20 @@ class GroupTest {
 		assertEquals("SOS/antippen", alex.field(CompanionWidget.SOS))
 		repeat(60) { round(alex, max) }
 		assertEquals("fehlen/Tom, Eva", alex.overview)
+	}
+
+	@Test
+	fun `overview shows the picked rider while all is well`() {
+		round(max, tom)
+		assertEquals("2 von 3/wartet auf Eva", alex.overviewOf(2)) // whoever is missing comes first
+		round()
+		assertEquals("200 m/Tom", alex.overviewOf(2))
+		assertEquals("300 m/Eva", alex.overviewOf(3))
+		assertEquals("200 m/Tom · jetzt", alex.field(CompanionWidget.DISTANCE, 2)) // the other fields have their own choice
+		assertEquals("3 von 3/alle da", alex.overviewOf(null))
+		max.change { it.called() }
+		max.sendTo(alex)
+		assertEquals("SOS/Max · 100 m", alex.overviewOf(2))
 	}
 
 	@Test

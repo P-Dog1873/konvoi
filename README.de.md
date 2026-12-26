@@ -28,7 +28,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 - Eigenes Symbol (auch dein Anfangsbuchstabe) und eigene Farbe: So, wie du es einstellst, sieht dich der andere auf seiner Karte
 - Verbindung übers Internet, per Funk oder beides gleichzeitig
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
-- Übersicht in einem einzigen Widget (Beta): zeigt immer das Wichtigste, also SOS, fehlenden Kontakt, neue Nachricht oder die Entfernung. Antippen öffnet große Knöpfe für Nachrichten und SOS und einen, der die Karte zum anderen springen lässt
+- Übersicht in einem einzigen Widget (Beta): zeigt immer das Wichtigste, also SOS, fehlenden Kontakt, neue Nachricht oder die Entfernung, in einer Gruppe zu dem, der am weitesten weg ist. Antippen öffnet große Knöpfe für Nachrichten und SOS und einen, der die Karte zum anderen springen lässt. In einer Gruppe blättert Antippen durch die Mitfahrer, solange nichts Wichtiges anliegt
 - Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar
 - Warnung, wenn ihr zu weit auseinander seid
 - Hinweis, wenn der Kontakt abreißt: ein rotes Warndreieck im OsmAnd-Widget für die letzte Meldung und eine Benachrichtigung mit einem Knopf zur letzten bekannten Position
@@ -69,7 +69,7 @@ Ab Version 5.5 fragt OsmAnd einzeln ab, was Konvoi darf. Nötig sind drei Freiga
 |---|---|
 | Karte | Zeigt den anderen, die Widgets und auf Wunsch seine Spur. Ohne sie geht nichts. |
 | Meine Position | Liest Ziel und Restzeit deiner Route, damit ihr seht, wer zuerst ankommt. |
-| Einstellungen | Liest Kartenausrichtung, Profil und Einheiten, damit zum Beispiel der Pfeil auf der Karte richtig zeigt. Konvoi ändert dort nichts. |
+| Einstellungen | Liest Kartenausrichtung, Profil und Einheiten, damit zum Beispiel der Pfeil zum anderen richtig zeigt. Konvoi ändert dort nichts. |
 
 Alles andere, auch Navigation und System, kann aus bleiben. Zum anderen navigieren geht trotzdem.
 

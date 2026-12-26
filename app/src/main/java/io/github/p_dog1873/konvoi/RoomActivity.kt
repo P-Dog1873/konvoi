@@ -337,7 +337,7 @@ class RoomActivity : Activity(), InternetServers.Listener {
 			val name = if (member.sender == preferences.senderId) getString(R.string.room_you, member.name) else member.name
 			val row = TextView(this, null, 0, R.style.RoomMember)
 			row.text = if (hasMarks && member.hasStored) getString(R.string.room_has_stored, name) else name
-			val picture = BitmapDrawable(resources, PinPainter.round(member.look, member.name, PICTURE_DIRECTION, (PICTURE * density).toInt()))
+			val picture = BitmapDrawable(resources, PinPainter.round(member.look, member.name, (PICTURE * density).toInt()))
 			row.setCompoundDrawablesRelativeWithIntrinsicBounds(picture, null, null, null)
 			list.addView(row)
 		}
@@ -370,6 +370,5 @@ class RoomActivity : Activity(), InternetServers.Listener {
 		const val INTERNET = "Internet"
 		const val HELTEC = "Heltec"
 		const val PICTURE = 40
-		const val PICTURE_DIRECTION = 45f
 	}
 }

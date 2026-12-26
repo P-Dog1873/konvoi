@@ -65,7 +65,7 @@
 	<string name="need_password">Please save the shared password first</string>
 	<string name="name_note">This is your name on the map of your companion. You get theirs automatically.</string>
 	<string name="section_look">Your symbol and color</string>
-	<string name="look_note">This is how the other rider sees you on their map. The small tip on the symbol points where you are riding, as long as that is certain. The arrow that shows them where you are has your color too.</string>
+	<string name="look_note">This is how the other rider sees you on their map. The arrow that shows them where you are has your color too.</string>
 	<string name="symbol_tree">Tree</string>
 	<string name="symbol_card">Playing card</string>
 	<string name="symbol_sun">Sun</string>
@@ -152,7 +152,7 @@
 	<string name="message_go_short">Go</string>
 	<string name="message_ok">All fine</string>
 	<string name="message_ok_short">OK</string>
-	<string name="widget_group">Values of your companions. They are there only during a ride. In a group a tap shows the next one.</string>
+	<string name="widget_group">Values of your companions. They are there only during a ride. In a group a tap shows the next one. The overview then returns to whoever is farthest away.</string>
 	<string name="widget_distance">Konvoi: distance and direction</string>
 	<string name="widget_speed">Konvoi: speed</string>
 	<string name="widget_lead">Konvoi: lead at the destination</string>
