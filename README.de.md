@@ -24,6 +24,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 ## Was es kann
 
 - Position des anderen live auf der OsmAnd-Karte, auf Wunsch mit seiner Spur der letzten Minuten
+- Zu zweit oder als Gruppe bis fünf Leute (Beta), auch ganz ohne Netz
 - Eigenes Symbol und eigene Farbe: So, wie du es einstellst, sieht dich der andere auf seiner Karte
 - Verbindung übers Internet, per Funk oder beides gleichzeitig
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
@@ -74,9 +75,19 @@ Alles andere, auch Navigation und System, kann aus bleiben. Zum anderen navigier
 
 Android selbst fragt nach dem genauen Standort und nach Benachrichtigungen, mit einem Heltec ab Android 12 auch nach „Geräte in der Nähe“.
 
+### Als Gruppe (Beta)
+
+Dafür brauchen alle mindestens Version 0.10-beta1 und dasselbe Kennwort.
+
+1. Alle wählen bei „Wer fährt mit?“ die Gruppe und tippen auf „Raum für die Gruppe“.
+2. Einer öffnet den Raum, die anderen treten bei. Das geht übers Internet oder, wenn alle ein Heltec haben, auch per Funk.
+3. Stehen alle in der Liste, schließt der Erste den Raum. Sobald alle einen Haken haben, könnt ihr losfahren.
+
+Über Funk sendet jeder reihum, damit ihr euch nicht gegenseitig stört. Wie oft, stellt ein, wer den Raum öffnet: alle 30, 20 oder 10 Sekunden. Für 10 Sekunden braucht das Board eine andere Funkeinstellung. Konvoi stellt es dafür um und nach der Fahrt wieder zurück.
+
 ## Gut zu wissen
 
-- **Bisher nur für zwei Personen.**
+- **Gruppen sind ganz neu.** Die Gruppe über Funk haben wir erst mit zwei Boards im selben Raum ausprobiert, zu mehreren unterwegs noch nicht.
 - **Der Funk läuft, ist aber noch nicht ausführlich getestet.** Mit einem Heltec V3 und einem V4 hat es bei uns soweit funktioniert, aber nur nah beieinander. Kilometerweit auseinander waren wir damit noch nicht, und wir haben uns darüber auch noch nicht zueinander navigieren lassen. Die Boards müssen sich direkt erreichen, und Berge, Wald und Häuser verkürzen die Reichweite stark. Welches Funkband erlaubt ist, hängt vom Land ab.
 - **SOS ersetzt keinen Notruf.** Es braucht eine laufende Fahrt und eine Verbindung zum anderen. Im Notfall immer die örtliche Notrufnummer wählen, in der EU die 112.
 - **Datenschutz:** Übers Internet laufen eure Positionen verschlüsselt. Lesen kann sie nur, wer euer gemeinsames Kennwort hat. Nehmt deshalb ein langes, das ihr sonst nirgends benutzt. Wer den Server betreibt, sieht trotzdem eure IP-Adresse und wann ihr sendet.
