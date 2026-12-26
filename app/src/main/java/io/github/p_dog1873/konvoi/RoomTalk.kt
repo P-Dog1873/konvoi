@@ -16,7 +16,7 @@ package io.github.p_dog1873.konvoi
  */
 class RoomTalk private constructor(
 	key: ByteArray,
-	private val me: Room.Member,
+	private var me: Room.Member,
 	private val nextStamp: (Long) -> Int,
 	private val store: (Room, Int) -> Unit,
 	opened: Room?
@@ -53,6 +53,8 @@ class RoomTalk private constructor(
 	private var rivalClock: Long? = null
 
 	val isHost = opened != null
+
+	val sender = me.sender
 
 	/** The room this phone opened or found, null if there is none. */
 	var room: Room? = opened
@@ -105,6 +107,15 @@ class RoomTalk private constructor(
 	fun close() {
 		if (canClose) {
 			keep(room!!.let { it.copy(isClosed = true, members = listOf(it.members[0].copy(hasStored = true)) + it.members.drop(1)) })
+		}
+	}
+
+	/** The rider chose another name or look. Once the room is closed that is too late. */
+	fun change(name: String, look: Look) {
+		me = me.copy(name = name, look = look)
+		val room = room
+		if (isHost && room != null && !room.isClosed) {
+			this.room = room.copy(members = room.members.replaced(0, me))
 		}
 	}
 

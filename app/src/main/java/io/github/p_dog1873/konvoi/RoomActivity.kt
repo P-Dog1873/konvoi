@@ -27,7 +27,6 @@ class RoomActivity : Activity(), InternetServers.Listener {
 	private val handler = Handler(Looper.getMainLooper())
 	private lateinit var preferences: Preferences
 	private lateinit var key: ByteArray
-	private var talk: RoomTalk? = null
 	private var servers: InternetServers? = null
 
 	private val step = object : Runnable {
@@ -63,15 +62,16 @@ class RoomActivity : Activity(), InternetServers.Listener {
 			end()
 			if (isDone) finish()
 		}
-		talk = lastNonConfigurationInstance as RoomTalk?
+		if (!this.key.contentEquals(talkKey) || talk?.sender != preferences.senderId) {
+			talk = null // belongs to another password
+		}
+		talk?.change(preferences.ownName, preferences.ownLook)
 		if (talk == null) {
 			preferences.forgetFutureStamps(System.currentTimeMillis())
+			talkKey = this.key
 			talk = unfinished()?.let { openTalk(it) }
 		}
 	}
-
-	/** A turned phone must not open a second room. */
-	override fun onRetainNonConfigurationInstance(): Any? = talk
 
 	override fun onStart() {
 		super.onStart()
@@ -88,7 +88,9 @@ class RoomActivity : Activity(), InternetServers.Listener {
 	}
 
 	override fun onDestroy() {
-		handler.removeCallbacksAndMessages(null)
+		if (isFinishing && talk?.state == RoomTalk.State.DONE) {
+			talk = null
+		}
 		super.onDestroy()
 	}
 
@@ -106,15 +108,15 @@ class RoomActivity : Activity(), InternetServers.Listener {
 
 	private fun openTalk(room: Room) = RoomTalk.open(key, me(), room, preferences::nextStamp, storing())
 
-	/** Does not hold on to this page, because the talk outlives it when the phone is turned. */
+	/** Does not hold on to this page, because the talk outlives it. */
 	private fun storing(): (Room, Int) -> Unit {
 		val preferences = preferences
 		val key = key
 		return { room, ownNumber -> preferences.storeRoom(StoredRoom(room, ownNumber, key)) }
 	}
 
-	private fun begin(talk: RoomTalk) {
-		this.talk = talk
+	private fun begin(new: RoomTalk) {
+		talk = new
 		connect()
 		show()
 	}
@@ -122,7 +124,7 @@ class RoomActivity : Activity(), InternetServers.Listener {
 	private fun end() {
 		talk?.farewell(System.currentTimeMillis())?.let { servers?.send(it) }
 		talk = null
-		disconnect()
+		disconnect(FAREWELL_DURATION)
 		show()
 	}
 
@@ -132,10 +134,10 @@ class RoomActivity : Activity(), InternetServers.Listener {
 		handler.post(step)
 	}
 
-	private fun disconnect() {
+	private fun disconnect(delay: Long = 0) {
 		window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 		handler.removeCallbacks(step)
-		servers?.close()
+		servers?.let { old -> if (delay == 0L) old.close() else handler.postDelayed({ old.close() }, delay) }
 		servers = null
 	}
 
@@ -248,6 +250,15 @@ class RoomActivity : Activity(), InternetServers.Listener {
 	}
 
 	private companion object {
+		/**
+		 * Stays when the page goes away. Otherwise a rider who turns the phone, or looks at another
+		 * app and comes back with the icon of this one, would lose the open room.
+		 */
+		var talk: RoomTalk? = null
+		var talkKey: ByteArray? = null
+
+		/** The last packet needs a moment until it is out. */
+		const val FAREWELL_DURATION = 500L
 		const val PICTURE = 40
 		const val PICTURE_DIRECTION = 45f
 	}

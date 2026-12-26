@@ -147,6 +147,23 @@ class RoomTest {
 	}
 
 	@Test
+	fun `name and look may change until the room is closed`() {
+		phones[0].open()
+		phones[1].join()
+		run(phones.take(2), 6)
+		val teal = Look(PinColor.TEAL)
+		phones[0].talk.change("Pat", teal)
+		phones[1].talk.change("Maxi", teal)
+		run(phones.take(2), 6)
+		assertEquals(listOf("Pat" to teal, "Maxi" to teal), phones[1].talk.room!!.members.map { it.name to it.look })
+		phones[0].talk.close()
+		phones[0].talk.change("Florian", Look())
+		run(phones.take(2), 6)
+		assertEquals(RoomTalk.State.DONE, phones[1].talk.state)
+		assertEquals(listOf("Pat", "Maxi"), phones[1].stored!!.members.map { it.name })
+	}
+
+	@Test
 	fun `closing goes on after the app was restarted`() {
 		phones[0].open()
 		phones[1].join()

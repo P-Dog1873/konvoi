@@ -11,8 +11,8 @@ import java.util.Random
 
 /**
  * Gathers a group over the real servers. It runs only if KONVOI_ROOM names a file with the shared
- * password. Three riders join the room of a phone. If KONVOI_ROOM_HOST is set as well, no phone is
- * needed, because a fourth one opens and closes the room.
+ * password. Three riders join the room of a phone. If KONVOI_ROOM_HOST has a number, a fourth
+ * one opens the room and closes it with that many riders. So 4 needs no phone, and 5 waits for one.
  */
 class RoomPeer {
 
@@ -52,14 +52,15 @@ class RoomPeer {
 		val file = System.getenv("KONVOI_ROOM")
 		assumeTrue(file != null)
 		val key = Room.keyOf(ReportCodec.keyFromPassword(File(file!!).readText().trim()))
-		val host = if (System.getenv("KONVOI_ROOM_HOST") != null) Phone(key, "Florian", Look(), true) else null
+		val size = System.getenv("KONVOI_ROOM_HOST")?.toInt()
+		val host = if (size != null) Phone(key, "Florian", Look(), true) else null
 		val guests = listOf("Max", "Tom", "Eva").mapIndexed { index, name -> Phone(key, name, Look.of(index + 6)!!, false) }
 		val phones = listOfNotNull(host) + guests
 		val start = System.currentTimeMillis()
 		var states = ""
 		while (System.currentTimeMillis() - start < 55_000 && phones.any { it.talk.state != RoomTalk.State.DONE }) {
 			phones.forEach { it.send() }
-			if (host != null && host.talk.room!!.members.size == phones.size) {
+			if (host != null && host.talk.room!!.members.size == size) {
 				synchronized(host.talk) { host.talk.close() }
 			}
 			Thread.sleep(RoomTalk.PAUSE)
