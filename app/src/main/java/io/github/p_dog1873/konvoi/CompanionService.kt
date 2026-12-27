@@ -23,6 +23,7 @@ import android.media.AudioAttributes
 import android.media.RingtoneManager
 import android.os.BatteryManager
 import android.os.Build
+import android.os.Bundle
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.IBinder
@@ -794,7 +795,12 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		}
 	}
 
+	/**
+	 * Asks Android 16 and newer to keep it on top and to show its icon next to the clock. Without a text
+	 * and a time the icon stays alone there. Older versions ignore that.
+	 */
 	private fun notification(): Notification {
+		val text = notificationText.ifEmpty { getString(R.string.no_position) }
 		val open = PendingIntent.getActivity(
 			this, 0, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE
 		)
@@ -804,8 +810,11 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		return Notification.Builder(this, CHANNEL)
 			.setSmallIcon(R.drawable.ic_companion)
 			.setColor(PinImages.COLOR)
-			.setContentTitle(getString(R.string.app_name))
-			.setContentText(notificationText.ifEmpty { getString(R.string.no_position) })
+			.setContentTitle(getString(R.string.section_status))
+			.setContentText(text)
+			.setStyle(Notification.BigTextStyle().bigText(text))
+			.setShowWhen(false)
+			.addExtras(Bundle().apply { putBoolean(REQUEST_PROMOTED, true) })
 			.setContentIntent(open)
 			.setOngoing(true)
 			.setOnlyAlertOnce(true)
@@ -814,6 +823,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	}
 
 	companion object {
+		private const val REQUEST_PROMOTED = "android.requestPromotedOngoing" // has a constant only since API 36.1
 		private const val ACTION_STOP = "io.github.p_dog1873.konvoi.STOP"
 		private const val ACTION_SOS_ON = "io.github.p_dog1873.konvoi.SOS_ON"
 		private const val ACTION_SOS_OFF = "io.github.p_dog1873.konvoi.SOS_OFF"
