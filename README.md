@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner-en.png" alt="Konvoi: See each other live on the OsmAnd map, even without a mobile network."></p>
+<p align="center"><img src="docs/banner-en.png" alt="Konvoi: Nobody gets lost. Everyone on the OsmAnd map, even with no signal."></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/status-test_version-c2185b" alt="Status: test version">
