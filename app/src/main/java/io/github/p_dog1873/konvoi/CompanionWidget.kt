@@ -17,6 +17,7 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 	/** Shows only what matters most right now and opens [OverviewActivity]. In a group see also [FarthestRider]. */
 	OVERVIEW("mitfahrer_overview", R.string.widget_overview, "ic_action_group2"),
 
+	/** In a group the directions of all riders at once, see [GroupDirections]. A tap shows them one by one. */
 	DISTANCE("mitfahrer_widget", R.string.widget_distance, "ic_action_target_direction_on"),
 	SOS("mitfahrer_sos", R.string.widget_sos, "ic_action_alert"),
 	MESSAGE("mitfahrer_message", R.string.widget_message, "ic_action_message"),
@@ -28,11 +29,14 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 	/** Large value and small note next to it. */
 	data class Content(val value: String, val note: String)
 
-	fun content(convoy: Convoy, ownArrival: Arrival?, texts: Texts): Content = when {
+	/** @param directions of all riders, for the group */
+	fun content(convoy: Convoy, ownArrival: Arrival?, texts: Texts, directions: GroupDirections? = null): Content = when {
 		!convoy.isGroup -> content(convoy.present.first(), ownArrival, texts)
 		this == SOS -> groupSos(convoy, texts)
 		this == MESSAGE -> groupMessage(convoy, texts)
 		this == OVERVIEW -> groupOverview(convoy, texts)
+		this == DISTANCE && convoy.showsDirections && directions != null ->
+			Content(directions.value, directions.details ?: texts.get(R.string.field_direction))
 		else -> {
 			val scene = convoy.shown
 			if (scene == null) Content(NOTHING, texts.get(R.string.group_nobody))
@@ -98,8 +102,12 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 			?: Content(texts.get(R.string.field_missing_many), Convoy.names(convoy.lost))
 		Topic.SOS_RUNNING -> Content("SOS", note(Convoy.names(convoy.callers), texts.get(R.string.field_running)))
 		Topic.RECEIVED, Topic.SENT -> groupMessage(convoy, texts)
-		Topic.NONE -> convoy.featured?.let { place(it, texts) } ?: convoy.attendance(texts).let { (count, note) -> Content(count, note) }
+		Topic.NONE -> convoy.featured?.let { farthest(it, texts) } ?: convoy.attendance(texts).let { (count, note) -> Content(count, note) }
 	}
+
+	/** Says why it is this rider, unless the age of the position is more important. */
+	private fun farthest(scene: Scene, texts: Texts): Content =
+		place(scene, texts).let { if (it.note == scene.name) it.copy(note = texts.get(R.string.field_farthest, scene.name)) else it }
 
 	private fun note(vararg parts: String?) = parts.filterNotNull().joinToString(Scene.SEPARATOR)
 

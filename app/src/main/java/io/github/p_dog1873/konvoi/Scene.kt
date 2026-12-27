@@ -23,12 +23,18 @@ class Scene(
 	val look: Look = Look(),
 	/** See [Rider.number]. */
 	val number: Int = 0,
-	val hasLeft: Boolean = false
+	val hasLeft: Boolean = false,
+	/** See [MapDirections]. */
+	val gpsBearing: Float? = ownBearing
 ) {
 	val topic: Topic = Topic.of(sos, lostMinutes, messages, now)
 
 	val place: Position?
 		get() = companion?.position
+
+	/** Whether the position is recent and there is contact. */
+	val isFresh: Boolean
+		get() = lostMinutes == null && place?.let { now - it.time < staleAge } ?: false
 
 	/** Name, distance and age of the position in one line. */
 	fun line(texts: Texts): String {
@@ -53,8 +59,9 @@ class Scene(
  * @param all at least one
  * @param picked number of the rider whose values the fields show
  * @param featured number of the rider the overview shows as long as all is well, see [FarthestRider]
+ * @param isPicking right after a tap, when the field for the direction shows only the picked rider
  */
-class Convoy(all: List<Scene>, picked: Int = 0, featured: Int? = null) {
+class Convoy(all: List<Scene>, picked: Int = 0, featured: Int? = null, val isPicking: Boolean = false) {
 
 	val isGroup = all.size > 1
 
@@ -66,6 +73,9 @@ class Convoy(all: List<Scene>, picked: Int = 0, featured: Int? = null) {
 
 	/** Null as long as somebody is still awaited, the overview tells that instead. */
 	val featured: Scene? = present.find { isGroup && it.number == featured }.takeIf { present.all { it.companion != null } }
+
+	/** Whether the field for the direction shows all riders at once. */
+	val showsDirections: Boolean = isGroup && !isPicking && present.isNotEmpty()
 
 	val now = all.first().now
 	val isBright = all.first().isBright

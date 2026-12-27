@@ -57,7 +57,7 @@ class PinImages : ContentProvider() {
 					SOS_DARK -> drawSos(SOS_COLOR, null)
 					SOS_PIN_BRIGHT -> drawSosPin(Color.WHITE, SOS_COLOR)
 					SOS_PIN_DARK -> drawSosPin(SOS_COLOR, Color.WHITE)
-					else -> drawPointer(segments[0], step) ?: drawPin(segments[0]) ?: throw FileNotFoundException(uri.toString())
+					else -> drawPointer(segments[0], step) ?: drawAround(segments[0]) ?: drawPin(segments[0]) ?: throw FileNotFoundException(uri.toString())
 				}
 				val draft = File(file.path + ".tmp")
 				draft.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -98,6 +98,41 @@ class PinImages : ContentProvider() {
 			strokeWidth = SIZE * 0.04f
 			strokeJoin = Paint.Join.ROUND
 		})
+		return bitmap
+	}
+
+	/** Returns null if [kind] does not come from [around]. Riders in the same direction stand side by side. */
+	private fun drawAround(kind: String): Bitmap? {
+		val parts = kind.split('-')
+		if (parts[0] != AROUND) {
+			return null
+		}
+		val marks = parts.drop(1).map { part ->
+			val color = part.dropLast(1).toIntOrNull()?.let { PinColor.entries.getOrNull(it) }
+			val sector = part.takeLast(1).toIntOrNull()
+			if (color == null || sector == null) return null else color to sector
+		}
+		val size = AROUND_SIZE.toFloat()
+		val bitmap = Bitmap.createBitmap(AROUND_SIZE, AROUND_SIZE, Bitmap.Config.ARGB_8888)
+		val canvas = Canvas(bitmap)
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+		paint.color = GREY
+		canvas.drawCircle(size / 2, size / 2, size * 0.1f, paint)
+		paint.style = Paint.Style.STROKE
+		paint.strokeWidth = size * 0.05f
+		canvas.drawCircle(size / 2, size / 2, size * 0.34f, paint)
+		paint.style = Paint.Style.FILL
+		for ((sector, together) in marks.groupBy { it.second }) {
+			together.forEachIndexed { index, (color, _) ->
+				canvas.save()
+				canvas.rotate(sector * 45f + (index - (together.size - 1) / 2f) * 38f, size / 2, size / 2)
+				paint.color = color.foreground
+				canvas.drawCircle(size / 2, size * 0.16f, size * 0.155f, paint)
+				paint.color = color.background
+				canvas.drawCircle(size / 2, size * 0.16f, size * 0.12f, paint)
+				canvas.restore()
+			}
+		}
 		return bitmap
 	}
 
@@ -258,6 +293,7 @@ class PinImages : ContentProvider() {
 		// a new number whenever the drawing changes, because the images are cached by name
 		private const val PIN = "pin5"
 		private const val POINTER = "pointer3"
+		private const val AROUND = "around1"
 		private const val SPEED = "speed1"
 		private const val FLAG = "flag1"
 		private const val CLOCK = "clock1"
@@ -272,6 +308,10 @@ class PinImages : ContentProvider() {
 		private const val SOS_PIN_BRIGHT = "sos_pin_bright1"
 		private const val SOS_PIN_DARK = "sos_pin_dark1"
 		private const val SIZE = 192
+
+		/** Small, because OsmAnd keeps every image until it ends and there are many combinations. */
+		private const val AROUND_SIZE = 80
+
 		private const val STEPS = 16
 		private const val NO_DIRECTION = -1
 
@@ -282,6 +322,10 @@ class PinImages : ContentProvider() {
 		/** Arrow for the widget in the color the companion has on the map, [direction] in degrees clockwise from the top. */
 		fun pointer(context: Context, look: Look, direction: Float?): String =
 			address(context, "$POINTER-${look.color.ordinal}", direction)
+
+		/** Colored dots around the own place for the riders, see [GroupDirections.marks]. */
+		fun around(context: Context, marks: List<Pair<PinColor, Int>>): String =
+			address(context, (listOf(AROUND) + marks.map { (color, sector) -> "${color.ordinal}$sector" }).joinToString("-"), null)
 
 		fun speed(context: Context): String = address(context, SPEED, null)
 

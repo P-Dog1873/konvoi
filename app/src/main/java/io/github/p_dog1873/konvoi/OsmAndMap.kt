@@ -32,6 +32,8 @@ data class Surroundings(
 	val mapVisible: Boolean? = null,
 	val arrival: Arrival? = null,
 	val rotation: Int? = null,
+	/** See [MapDirections]. */
+	val turned: Float? = null,
 	val profile: String? = null,
 	val units: Units? = null
 )
@@ -129,7 +131,8 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 				mapVisible = info?.isMapVisible,
 				arrival = if (info == null || destination == null || info.leftTime <= 0) null
 				else Arrival(info.leftTime, DestinationMark.of(destination.latitude, destination.longitude)),
-				rotation = readRotation(osmand),
+				rotation = surroundings.rotation, // read before every drawing
+				turned = surroundings.turned,
 				profile = if (hasProfile) profile.value else null,
 				units = if (hasUnits) Units.ofOsmand(units.value) else null
 			)
@@ -140,9 +143,14 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	}
 
 	/** Setting of the current profile, see [MapDirections]. */
-	private fun readRotation(osmand: IOsmAndAidlInterface): Int? {
-		val rotation = PreferenceParams("rotate_map")
-		return if (osmand.getPreference(rotation)) rotation.value?.toIntOrNull() else null
+	private fun readNumber(osmand: IOsmAndAidlInterface, name: String): Float? {
+		val preference = PreferenceParams(name)
+		return if (osmand.getPreference(preference)) preference.value?.toFloatOrNull() else null
+	}
+
+	private fun readRotation(osmand: IOsmAndAidlInterface): Surroundings {
+		val rotation = readNumber(osmand, "rotate_map")?.toInt()
+		return surroundings.copy(rotation = rotation, turned = MapDirections.angleSetting(rotation)?.let { readNumber(osmand, it) })
 	}
 
 	fun draw(convoy: Convoy): State {
@@ -156,7 +164,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 				clear() // the last ride may have ended without cleaning up
 			}
 			// every time, otherwise the arrows are missing or wrong for a while after the user changes it
-			surroundings = surroundings.copy(rotation = readRotation(osmand))
+			surroundings = readRotation(osmand)
 			removeLeft(osmand, convoy)
 			val hasDrawnRiders = convoy.present.all { scene ->
 				val drawn = drawnRiders.getOrPut(scene.number) { Drawn(scene.number) }
@@ -319,9 +327,10 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	}
 
 	private fun drawWidget(osmand: IOsmAndAidlInterface, convoy: Convoy, widget: CompanionWidget): Boolean {
-		val content = widget.content(convoy, surroundings.arrival, texts)
+		val directions = if (convoy.showsDirections) GroupDirections.of(convoy, room(), ::directionToCompanion) else null
+		val content = widget.content(convoy, surroundings.arrival, texts, directions)
 		val image = when (widget) {
-			CompanionWidget.DISTANCE -> pointer(convoy.shown)
+			CompanionWidget.DISTANCE -> if (directions == null) pointer(convoy.shown) else PinImages.around(context, directions.marks)
 			CompanionWidget.SPEED -> PinImages.speed(context)
 			CompanionWidget.LEAD -> PinImages.flag(context)
 			CompanionWidget.AGE -> if (convoy.shown?.lostMinutes == null) PinImages.clock(context) else PinImages.lost(context)
@@ -364,10 +373,14 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	private fun pointer(scene: Scene?): String =
 		PinImages.pointer(context, scene?.look ?: Look(), scene?.let { directionToCompanion(it) })
 
+	/** The screen may be turned during the ride, the narrow side is always enough. */
+	private fun room(): Float =
+		context.resources.configuration.run { GroupDirections.room(smallestScreenWidthDp, fontScale) }
+
 	private fun directionToCompanion(scene: Scene): Float? {
 		val position = scene.companion?.position
 		return if (position == null || scene.own == null) null
-		else MapDirections(surroundings.rotation, scene.ownBearing).directionTo(scene.own, position)
+		else MapDirections(surroundings.rotation, scene.ownBearing, scene.gpsBearing, surroundings.turned).directionTo(scene.own, position)
 	}
 
 	private fun putLayer(osmand: IOsmAndAidlInterface, layer: AMapLayer, isNew: Boolean): Boolean =

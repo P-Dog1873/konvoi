@@ -73,9 +73,36 @@ class RideTest {
 		// riding west with the map turned that way, east is behind
 		val turned = MapDirections(1, 270f)
 		assertEquals(180f, turned.directionTo(start, east)!!, 0.1f)
-		// never moved yet or turned by hand
+		// never moved yet
 		assertNull(MapDirections(1, null).directionTo(start, east))
+		// without any help of OsmAnd as the rider sees it
 		assertEquals(180f, MapDirections(null, 270f).directionTo(start, east)!!, 0.1f)
+	}
+
+	@Test
+	fun `arrows match what is drawn on the map`() {
+		for (top in 0 until 360 step 15) for (bearing in 0 until 360 step 15) {
+			val other = start.movedBy(800.0, bearing.toDouble())
+			val onScreen = normalizeDegrees((bearing - top).toFloat())
+			fun check(directions: MapDirections) {
+				val difference = normalizeDegrees(directions.directionTo(start, other)!! - onScreen + 180f) - 180f
+				assertEquals("top $top, bearing $bearing", 0f, difference, 0.5f)
+			}
+			check(MapDirections(1, top.toFloat())) // riding
+			check(MapDirections(1, 77f, top.toFloat())) // standing, the GPS still turns the map
+			check(MapDirections(3, 77f, 88f, normalizeDegrees(-top.toFloat()))) // turned by hand
+			check(MapDirections(3, 77f, 88f, -top.toFloat()))
+			check(MapDirections(1, null, null, -top.toFloat())) // before the first movement
+		}
+	}
+
+	@Test
+	fun `arrows ignore the direction of travel while north is up`() {
+		val west = start.movedBy(1_000.0, 270.0)
+		assertEquals(270f, MapDirections(0, 200f, 90f, 45f).directionTo(start, west)!!, 0.1f)
+		assertEquals(270f, MapDirections(0, null).directionTo(start, west)!!, 0.1f)
+		// OsmAnd has not told the angle yet
+		assertEquals(180f, MapDirections(3, 90f).directionTo(start, west)!!, 0.1f)
 	}
 
 	@Test

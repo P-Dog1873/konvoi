@@ -53,9 +53,15 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 
 	/** Number of the rider whose values the fields show. */
 	private var picked = 0
+
+	/** Right after a tap. */
+	private var isPicking = false
 	private val farthestRider = FarthestRider()
 	private var own: Position? = null
 	private var ownBearing: Float? = null
+
+	/** Also while standing, see [MapDirections]. */
+	private var gpsBearing: Float? = null
 	private var surroundings = Surroundings()
 	private var updates = 0
 	private var isUpdating = false
@@ -73,6 +79,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	private val update = Runnable { update() }
 	private val contactCheck = Runnable { checkContact() }
 	private val farewellCheck = Runnable { checkFarewell() }
+	private val pickEnd = Runnable { endPick() }
 
 	override fun onBind(intent: Intent?): IBinder? = null
 
@@ -235,6 +242,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	override fun onDestroy() {
 		handler.removeCallbacks(update)
 		handler.removeCallbacks(contactCheck)
+		handler.removeCallbacks(pickEnd)
 		handler.removeCallbacks(farewellCheck)
 		if (link != null) {
 			RideLog.summarize(describeState())
@@ -304,6 +312,9 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		own = position
 		RideLog.count("GPS")
 		position.bearing?.let { ownBearing = it }
+		if (location.hasBearing() && location.bearing != 0f) { // OsmAnd ignores zero as well
+			gpsBearing = location.bearing
+		}
 		offer()
 	}
 
@@ -354,9 +365,18 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		requestUpdate()
 	}
 
-	/** Lets the fields show the next rider. */
+	/** Lets the fields show the next rider, the one for the direction only for a moment. */
 	private fun showNext() {
 		picked = riders.after(picked)?.number ?: return
+		isPicking = true
+		handler.removeCallbacks(pickEnd)
+		handler.postDelayed(pickEnd, PICK_DURATION)
+		showRiders()
+		requestUpdate()
+	}
+
+	private fun endPick() {
+		isPicking = false
 		showRiders()
 		requestUpdate()
 	}
@@ -583,10 +603,10 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			Scene(
 				rider.name, rider.report, if (preferences.showsTrail) rider.trail(now) else emptyMap(), own, ownBearing, now,
 				rider.sos, rider.messages.state, isBright, staleAge,
-				link?.let { rider.lostMinutes(clock, it.longestPause) }, rider.look, rider.number, rider.hasLeft
+				link?.let { rider.lostMinutes(clock, it.longestPause) }, rider.look, rider.number, rider.hasLeft, gpsBearing
 			)
 		}
-		return Convoy(scenes, picked, farthestRider.current(distances()))
+		return Convoy(scenes, picked, farthestRider.current(distances()), isPicking)
 	}
 
 	/** For the windows, whenever something changes. */
@@ -836,6 +856,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val MIN_SPEED = 1.5f // m/s, below that the bearing is noise
 		private const val SURROUNDINGS_EVERY = 4
 		private const val LONG_PAUSE = 5 // seconds
+		private const val PICK_DURATION = 8_000L
 
 		fun start(context: Context) {
 			context.startForegroundService(Intent(context, CompanionService::class.java))
