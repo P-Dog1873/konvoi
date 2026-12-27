@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/banner.png" alt="Konvoi: Seht euch live auf der OsmAnd-Karte, auch ohne Handynetz."></p>
+<p align="center"><img src="docs/banner.png" alt="Konvoi: Keiner geht verloren. Alle auf der OsmAnd-Karte, auch ohne Netz."></p>
 
 <p align="center">
   <img src="https://img.shields.io/badge/Status-Testversion-c2185b" alt="Status: Testversion">
