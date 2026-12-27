@@ -121,21 +121,18 @@ class RideTest {
 		val place = DestinationMark.of(47.5, 11.1)
 		val companion = start.movedBy(1_234.0, 90.0).copy(speed = 23.6f, time = now - 5_000)
 		val scene = Scene("Alex", Report(companion, Arrival(420, place)), emptyMap(), start, null, now)
-		val own = Arrival(600, place)
-		fun fields(scene: Scene, own: Arrival?) = CompanionWidget.entries.map { it.content(scene, own, texts).run { "$value/$note" } }
+		fun fields(scene: Scene) = CompanionWidget.entries.map { it.content(scene, texts).run { "$value/$note" } }
 
-		assertEquals(listOf("1,2 km/Alex", "1,2 km/jetzt", "SOS/antippen", "–/antippen", "85/km/h", "3 min/vor dir", "jetzt/Alex", "–/Alex"), fields(scene, own))
-		assertEquals("4 min/hinter dir", CompanionWidget.LEAD.content(scene, Arrival(180, place), texts).run { "$value/$note" })
-		assertEquals("–/kein gleiches Ziel", CompanionWidget.LEAD.content(scene, null, texts).run { "$value/$note" })
+		assertEquals(listOf("1,2 km/Alex", "1,2 km/jetzt", "SOS/antippen", "–/antippen", "85/km/h", "jetzt/Alex", "–/Alex"), fields(scene))
 
-		// speed and arrival of an old report would be misleading
+		// the speed of an old report would be misleading
 		val later = Scene("Alex", scene.companion, emptyMap(), start, null, now + 120_000)
-		assertEquals(listOf("1,2 km/Alex · vor 2 min", "1,2 km/vor 2 min", "SOS/antippen", "–/antippen", "–/vor 2 min", "–/vor 2 min", "vor 2 min/Alex", "–/Alex"), fields(later, own))
+		assertEquals(listOf("1,2 km/Alex · vor 2 min", "1,2 km/vor 2 min", "SOS/antippen", "–/antippen", "–/vor 2 min", "vor 2 min/Alex", "–/Alex"), fields(later))
 
 		val waiting = Scene("Alex", null, emptyMap(), start, null, now)
-		assertEquals(List(2) { "–/wartet" } + "SOS/antippen" + "–/antippen" + List(4) { "–/wartet" }, fields(waiting, own))
+		assertEquals(List(2) { "–/wartet" } + "SOS/antippen" + "–/antippen" + List(3) { "–/wartet" }, fields(waiting))
 
-		fun sosText(sos: Sos) = CompanionWidget.SOS.content(Scene("Alex", null, emptyMap(), start, null, now, sos), own, texts).note
+		fun sosText(sos: Sos) = CompanionWidget.SOS.content(Scene("Alex", null, emptyMap(), start, null, now, sos), texts).note
 		assertEquals("wird gesendet", sosText(Sos(own = true)))
 		assertEquals("angekommen", sosText(Sos(own = true, isReceived = true)))
 		assertEquals("Alex", sosText(Sos(own = true, isReceived = true, companion = true)))
@@ -146,9 +143,18 @@ class RideTest {
 		val now = 1_000_000L
 		val report = Report(start.copy(time = now - 200_000))
 		fun field(lostMinutes: Int?) = CompanionWidget.AGE
-			.content(Scene("Alex", report, emptyMap(), start, null, now, lostMinutes = lostMinutes), null, texts).run { "$value/$note" }
+			.content(Scene("Alex", report, emptyMap(), start, null, now, lostMinutes = lostMinutes), texts).run { "$value/$note" }
 		assertEquals("vor 3 min/Alex", field(null))
 		assertEquals("3 min/kein Kontakt", field(3))
+	}
+
+	@Test
+	fun `the other one of two is always reachable by route`() {
+		val now = 1_000_000L
+		val report = Report(start.copy(time = now - 2_000))
+		fun routes(report: Report?) = Convoy(listOf(Scene("Alex", report, emptyMap(), start, null, now))).run { routes.map { it.name } to callers }
+		assertEquals(Pair(listOf("Alex"), emptyList<Scene>()), routes(report)) // nobody calls, so the SOS window has none
+		assertEquals(emptyList<String>(), routes(null).first)
 	}
 
 	@Test
@@ -158,7 +164,7 @@ class RideTest {
 		val sent = MessageState(sent = QuickMessage.OK, sentTime = now - 1_000)
 		val received = MessageState(QuickMessage.FUEL, now - 60_000)
 		fun field(sos: Sos = Sos(), lostMinutes: Int? = null, messages: MessageState = MessageState()) = CompanionWidget.OVERVIEW
-			.content(Scene("Alex", report, emptyMap(), start, null, now, sos, messages, lostMinutes = lostMinutes), null, texts)
+			.content(Scene("Alex", report, emptyMap(), start, null, now, sos, messages, lostMinutes = lostMinutes), texts)
 			.run { "$value/$note" }
 
 		assertEquals("SOS/Alex · 900 m", field(Sos(companion = true), 4, received))

@@ -22,7 +22,6 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 	SOS("mitfahrer_sos", R.string.widget_sos, "ic_action_alert"),
 	MESSAGE("mitfahrer_message", R.string.widget_message, "ic_action_message"),
 	SPEED("mitfahrer_speed", R.string.widget_speed, "ic_action_speed"),
-	LEAD("mitfahrer_lead", R.string.widget_lead, "ic_action_flag"),
 	AGE("mitfahrer_age", R.string.widget_age, "ic_action_time"),
 	BATTERY("mitfahrer_battery", R.string.widget_battery, "ic_action_battery");
 
@@ -30,8 +29,8 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 	data class Content(val value: String, val note: String)
 
 	/** @param directions of all riders, for the group */
-	fun content(convoy: Convoy, ownArrival: Arrival?, texts: Texts, directions: GroupDirections? = null): Content = when {
-		!convoy.isGroup -> content(convoy.present.first(), ownArrival, texts)
+	fun content(convoy: Convoy, texts: Texts, directions: GroupDirections? = null): Content = when {
+		!convoy.isGroup -> content(convoy.present.first(), texts)
 		this == SOS -> groupSos(convoy, texts)
 		this == MESSAGE -> groupMessage(convoy, texts)
 		this == OVERVIEW -> groupOverview(convoy, texts)
@@ -40,11 +39,11 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 		else -> {
 			val scene = convoy.shown
 			if (scene == null) Content(NOTHING, texts.get(R.string.group_nobody))
-			else content(scene, ownArrival, texts).let { if (it.note == scene.name) it else it.copy(note = note(scene.name, it.note)) }
+			else content(scene, texts).let { if (it.note == scene.name) it else it.copy(note = note(scene.name, it.note)) }
 		}
 	}
 
-	fun content(scene: Scene, ownArrival: Arrival?, texts: Texts): Content {
+	fun content(scene: Scene, texts: Texts): Content {
 		if (this == SOS) {
 			return sos(scene, texts)
 		} else if (this == MESSAGE) {
@@ -58,7 +57,6 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 		return when (this) {
 			DISTANCE -> Content(scene.own?.distanceTo(report.position)?.let { texts.distance(it) } ?: NOTHING, texts.age(age))
 			SPEED -> if (isStale) Content(NOTHING, texts.age(age)) else Content(texts.speed(report.position.speed), texts.speedUnit)
-			LEAD -> if (isStale) Content(NOTHING, texts.age(age)) else lead(ownArrival, report.arrival, texts)
 			BATTERY -> Content(report.battery?.let { texts.get(R.string.percent, it) } ?: NOTHING, scene.name)
 			else -> if (scene.lostMinutes == null) Content(texts.age(age), scene.name)
 			else Content("${scene.lostMinutes} min", texts.get(R.string.field_lost))
@@ -131,15 +129,6 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 		val age = scene.now - place.time
 		val distance = scene.own?.distanceTo(place)?.let { texts.distance(it) }
 		return Content(distance ?: NOTHING, note(scene.name, if (age >= scene.staleAge) texts.age(age) else null))
-	}
-
-	private fun lead(own: Arrival?, companion: Arrival?, texts: Texts): Content {
-		val minutes = leadMinutes(own, companion) ?: return Content(NOTHING, texts.get(R.string.field_other_destination))
-		return when {
-			minutes > 0 -> Content("$minutes min", texts.get(R.string.field_ahead))
-			minutes < 0 -> Content("${-minutes} min", texts.get(R.string.field_behind))
-			else -> Content("0 min", texts.get(R.string.field_level))
-		}
 	}
 
 	companion object {

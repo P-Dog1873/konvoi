@@ -49,18 +49,18 @@ class GroupTest {
 			)
 		}, picked, featured, isPicking = picked != 0)
 
-		fun field(widget: CompanionWidget, picked: Int = 0) = widget.content(convoy(picked), null, texts).run { "$value/$note" }
+		fun field(widget: CompanionWidget, picked: Int = 0) = widget.content(convoy(picked), texts).run { "$value/$note" }
 
 		/** The field for the direction while the map shows north at the top. */
 		val directions: String
 			get() {
 				val convoy = convoy()
 				val all = GroupDirections.of(convoy) { MapDirections(0, null).directionTo(place, it.place!!) }
-				return CompanionWidget.DISTANCE.content(convoy, null, texts, all).run { "$value/$note" }
+				return CompanionWidget.DISTANCE.content(convoy, texts, all).run { "$value/$note" }
 			}
 
 		fun overviewOf(featured: Int?) =
-			CompanionWidget.OVERVIEW.content(convoy(featured = featured), null, texts).run { "$value/$note" }
+			CompanionWidget.OVERVIEW.content(convoy(featured = featured), texts).run { "$value/$note" }
 
 		val overview: String
 			get() = field(CompanionWidget.OVERVIEW)
@@ -189,6 +189,7 @@ class GroupTest {
 		max.change { it.ended() }
 		round()
 		assertEquals(listOf("Tom", "Eva"), alex.convoy().callers.map { it.name })
+		assertEquals(listOf("Tom", "Eva"), alex.convoy().routes.map { it.name })
 		assertTrue(eva.convoy().sos.own)
 	}
 
@@ -214,8 +215,10 @@ class GroupTest {
 		round()
 		assertEquals("Warte!/Tom · jetzt", alex.overview)
 		assertEquals(listOf("Tom", "Max"), alex.convoy().unread.map { it.name })
+		assertEquals(listOf("Tom", "Max"), alex.convoy().routes.map { it.name })
 		alex.riders.markRead()
 		assertEquals("3 von 3/alle da", alex.overview)
+		assertTrue(alex.convoy().routes.isEmpty())
 		// taken back everywhere
 		max.riders.send(null, now)
 		round()

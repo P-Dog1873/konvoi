@@ -76,7 +76,7 @@ class MessageTest {
 	@Test
 	fun `field shows the latest message`() {
 		fun shown(now: Long) = CompanionWidget.MESSAGE
-			.content(Scene("Alex", null, emptyMap(), null, null, now, messages = rider.state), null, texts).run { "$value/$note" }
+			.content(Scene("Alex", null, emptyMap(), null, null, now, messages = rider.state), texts).run { "$value/$note" }
 		val start = 1_000_000_000L
 		father.send(QuickMessage.BREAK, start)
 		rider.onReport(report(father, start), start)
@@ -94,7 +94,7 @@ class MessageTest {
 	@Test
 	fun `overview leaves out what was read or answered`() {
 		fun shown(now: Long) = CompanionWidget.OVERVIEW
-			.content(Scene("Alex", null, emptyMap(), null, null, now, messages = rider.state), null, texts).run { "$value/$note" }
+			.content(Scene("Alex", null, emptyMap(), null, null, now, messages = rider.state), texts).run { "$value/$note" }
 		val start = 1_000_000_000L
 		father.send(QuickMessage.BREAK, start)
 		rider.onReport(report(father, start), start)

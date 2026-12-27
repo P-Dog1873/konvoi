@@ -68,9 +68,9 @@ class SosActivity : Activity() {
 		showRoutes(convoy)
 	}
 
-	/** In a group only to those who call for help. */
+	/** Only to those who call for help, the overview has the others. */
 	private fun showRoutes(convoy: Convoy?) {
-		val riders = (if (convoy?.isGroup == true) convoy.callers else convoy?.present).orEmpty().filter { it.place != null }
+		val riders = convoy?.callers.orEmpty().filter { it.place != null }
 		val height = (ROUTE_HEIGHT * resources.displayMetrics.density).toInt()
 		findViewById<LinearLayout>(R.id.sos_routes).showEntries(riders.map { it.number to it.name }) { (number, name) ->
 			Button(this).apply {

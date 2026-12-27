@@ -57,7 +57,7 @@
 	<string name="section_osmand">Karte anzeigen in</string>
 	<string name="osmand_missing">OsmAnd ist nicht installiert</string>
 	<string name="unlock">In OsmAnd freischalten</string>
-	<string name="widget_note">Tipp: In OsmAnd unter Menü → Anzeige konfigurieren gibt es während der Fahrt die Gruppe „Konvoi“ mit einem Feld für die Übersicht und einzelnen für Entfernung und Richtung, Tempo, Vorsprung am Ziel, letzte Meldung, SOS, Nachricht und Akku.</string>
+	<string name="widget_note">Tipp: In OsmAnd unter Menü → Anzeige konfigurieren gibt es während der Fahrt die Gruppe „Konvoi“ mit einem Feld für die Übersicht und einzelnen für Entfernung und Richtung, Tempo, letzte Meldung, SOS, Nachricht und Akku.</string>
 	<string name="need_location">Konvoi braucht deinen genauen Standort, sonst sieht dich der andere nicht. Bitte erlaube ihn unter Berechtigungen.</string>
 	<string name="need_bluetooth">Für den Heltec wird die Freigabe „Geräte in der Nähe“ gebraucht. Bitte erlaube sie unter Berechtigungen.</string>
 	<string name="need_heltec">Bitte zuerst den Heltec suchen und auswählen</string>
@@ -154,7 +154,6 @@
 	<string name="widget_group">Werte deiner Mitfahrer. Sie kommen nur während einer Fahrt. In einer Gruppe zeigt „Entfernung und Richtung“ alle auf einmal, zum Beispiel ↑MT ↓E: Max und Tom vor dir, Eva hinter dir. Antippen zeigt sie einzeln mit Entfernung. Die Übersicht zeigt den, der am weitesten weg ist, und Antippen öffnet die Liste mit allen.</string>
 	<string name="widget_distance">Konvoi: Entfernung und Richtung</string>
 	<string name="widget_speed">Konvoi: Tempo</string>
-	<string name="widget_lead">Konvoi: Vorsprung am Ziel</string>
 	<string name="widget_age">Konvoi: Letzte Meldung</string>
 	<string name="widget_sos">Konvoi: SOS</string>
 	<string name="widget_message">Konvoi: Nachricht</string>
@@ -170,10 +169,6 @@
 	<string name="field_delivered">angekommen</string>
 	<string name="field_failed">nicht angekommen</string>
 	<string name="field_running">läuft noch</string>
-	<string name="field_other_destination">kein gleiches Ziel</string>
-	<string name="field_ahead">vor dir</string>
-	<string name="field_behind">hinter dir</string>
-	<string name="field_level">gleichauf</string>
 	<string name="internet_none">Kein Internet</string>
 	<string name="internet_ready">Über das Internet verbunden</string>
 	<string name="internet_connecting">Verbinde über das Internet …</string>

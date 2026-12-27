@@ -136,16 +136,9 @@ class OverviewActivity : Activity() {
 		showIf(findViewById(R.id.overview_tap), riders.isNotEmpty())
 	}
 
-	/** Buttons to the riders it is about now. */
+	/** Buttons for routes to riders and for those who are lost. */
 	private fun showActions(convoy: Convoy?) {
-		val riders = when {
-			convoy == null -> emptyList()
-			convoy.callers.isNotEmpty() -> convoy.callers
-			convoy.topic == Topic.LOST -> convoy.lost
-			convoy.topic == Topic.RECEIVED -> convoy.unread
-			else -> emptyList()
-		}
-		val routes = riders.filter { it.place != null }.map { Triple(it.number, R.string.sos_route, it.name) }
+		val routes = convoy?.routes.orEmpty().map { Triple(it.number, R.string.sos_route, it.name) }
 		val farewells = if (convoy?.isGroup == true && convoy.topic == Topic.LOST) convoy.lost else emptyList()
 		val height = (ACTION_HEIGHT * resources.displayMetrics.density).toInt()
 		findViewById<LinearLayout>(R.id.overview_actions)

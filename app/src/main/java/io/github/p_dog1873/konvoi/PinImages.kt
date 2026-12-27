@@ -45,7 +45,6 @@ class PinImages : ContentProvider() {
 			if (!file.exists()) {
 				val bitmap = when (segments[0]) {
 					SPEED -> drawSpeed()
-					FLAG -> drawFlag()
 					CLOCK -> drawClock()
 					LOST -> drawLost()
 					MESSAGE -> drawMessage()
@@ -140,17 +139,6 @@ class PinImages : ContentProvider() {
 		val inset = SIZE * 0.12f
 		canvas.drawArc(inset, inset * 1.6f, SIZE - inset, SIZE - inset + inset * 0.6f, 150f, 240f, false, line)
 		canvas.drawLine(SIZE * 0.5f, SIZE * 0.55f, SIZE * 0.68f, SIZE * 0.36f, line)
-	}
-
-	private fun drawFlag(): Bitmap = drawSymbol { canvas, line ->
-		canvas.drawLine(SIZE * 0.24f, SIZE * 0.12f, SIZE * 0.24f, SIZE * 0.88f, line)
-		val cloth = Path().apply {
-			moveTo(SIZE * 0.24f, SIZE * 0.16f)
-			lineTo(SIZE * 0.84f, SIZE * 0.35f)
-			lineTo(SIZE * 0.24f, SIZE * 0.54f)
-			close()
-		}
-		canvas.drawPath(cloth, Paint(line).apply { style = Paint.Style.FILL_AND_STROKE })
 	}
 
 	private fun drawClock(): Bitmap = drawSymbol { canvas, line ->
@@ -295,7 +283,6 @@ class PinImages : ContentProvider() {
 		private const val POINTER = "pointer3"
 		private const val AROUND = "around1"
 		private const val SPEED = "speed1"
-		private const val FLAG = "flag1"
 		private const val CLOCK = "clock1"
 		private const val LOST = "lost1"
 		private const val MESSAGE = "message1"
@@ -328,8 +315,6 @@ class PinImages : ContentProvider() {
 			address(context, (listOf(AROUND) + marks.map { (color, sector) -> "${color.ordinal}$sector" }).joinToString("-"), null)
 
 		fun speed(context: Context): String = address(context, SPEED, null)
-
-		fun flag(context: Context): String = address(context, FLAG, null)
 
 		fun clock(context: Context): String = address(context, CLOCK, null)
 

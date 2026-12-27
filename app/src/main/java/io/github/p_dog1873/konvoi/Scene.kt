@@ -94,6 +94,16 @@ class Convoy(all: List<Scene>, picked: Int = 0, featured: Int? = null, val isPic
 	/** Riders whose message is still to be read, the latest one first. */
 	val unread = present.filter { it.messages.isReceivedShown(now) && !it.messages.isRead }.sortedByDescending { it.messages.receivedTime }
 
+	/** Riders the overview offers a route to: the other one of two, in a group those it is about right now. */
+	val routes: List<Scene>
+		get() = when {
+			!isGroup -> present
+			callers.isNotEmpty() -> callers
+			topic == Topic.LOST -> lost
+			topic == Topic.RECEIVED -> unread
+			else -> emptyList()
+		}.filter { it.place != null }
+
 	/** Calls for help of all riders together. */
 	val sos: Sos = if (!isGroup) all.first().sos else Sos(
 		own = all.first().sos.own,
