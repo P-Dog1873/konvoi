@@ -55,6 +55,8 @@ class MessageTest {
 		rider.reset(3)
 		assertNull(rider.state.sent)
 		assertNull(rider.state.received)
+		assertTrue(rider.outgoing(4) != 0)
+		assertNull(MessageBox.messageOf(rider.outgoing(4))) // the simulated rider answers only messages
 		assertNull(father.onReport(report(rider, 4), 4)) // no sound for that
 		assertNull(father.state.received)
 		rider.onReport(report(father, 5), 5)

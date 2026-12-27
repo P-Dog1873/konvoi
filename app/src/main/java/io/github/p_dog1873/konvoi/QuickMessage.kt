@@ -111,7 +111,7 @@ class MessageBox {
 		if (seen shr NUMBER_BITS == TAKEN_BACK) {
 			state = state.copy(received = null, receivedTime = 0)
 		}
-		val message = QuickMessage.of(seen shr NUMBER_BITS) ?: return null
+		val message = messageOf(seen) ?: return null
 		state = state.copy(received = message, receivedTime = now, isRead = false)
 		return message
 	}
@@ -122,5 +122,8 @@ class MessageBox {
 		private const val NUMBER_BITS = 4
 		private const val TAKEN_BACK = 15 // instead of the code of a message
 		private const val MAX_NUMBER = 15
+
+		/** The message in a report, null if there is none or it only takes back the last one. */
+		fun messageOf(outgoing: Int): QuickMessage? = QuickMessage.of(outgoing shr NUMBER_BITS)
 	}
 }
