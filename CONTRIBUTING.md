@@ -30,7 +30,7 @@ All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
 | `CompanionService` | keeps the ride running and brings everything together |
 | `Rider`, `Riders` | what is known about each other rider, and about all of them |
 | `Scene`, `Convoy` | what map and windows show of one rider, and of all of them |
-| `InternetLink`, `InternetServers`, `HeltecLink`, `HeltecBoard`, `CombinedLink`, `SimulatedLink` | ways to the other phone |
+| `InternetLink`, `InternetServers`, `HeltecLink`, `HeltecBoard`, `RadioBackup`, `CombinedLink`, `SimulatedLink` | ways to the other phone |
 | `Report`, `ReportCodec` | what is sent and how it is packed and encrypted |
 | `Room`, `RoomTalk`, `RoomCodec` | how a group gathers before the ride |
 | `Packets`, `GroupCodec` | what riders of a group send |

@@ -111,10 +111,22 @@ class RadioTest {
 		val expected = ByteBuffer.allocate(11).order(ByteOrder.LITTLE_ENDIAN)
 			.put(11).putInt(869_525).putInt(125_000).put(8).put(5).array()
 		assertArrayEquals(expected, MeshCoreFrame.setRadio(RadioBeat.FAST.radio))
+		assertArrayEquals(expected + 1, MeshCoreFrame.setRadio(RadioBeat.FAST.radio, true))
 		assertTrue(LoraSettings.EUROPE.hears(LoraSettings.EUROPE.copy(codingRate = 5)))
 		assertFalse(LoraSettings.EUROPE.hears(RadioBeat.FAST.radio))
 		assertTrue(LoraSettings.EUROPE.isEuropean)
 		assertFalse(LoraSettings(915_000, 250_000, 10, 5).isEuropean)
+	}
+
+	@Test
+	fun `old settings of the board are kept with repeating`() {
+		val offgrid = LoraSettings(869_495, 62_500, 8, 8)
+		for (backup in listOf(RadioBackup(offgrid, true), RadioBackup(offgrid, false))) {
+			assertEquals(backup, RadioBackup.unpack(backup.pack()))
+		}
+		assertEquals(RadioBackup(offgrid, false), RadioBackup.unpack("869495,62500,8,8")) // stored by 0.10-beta7
+		assertNull(RadioBackup.unpack("869495,62500,8"))
+		assertNull(RadioBackup.unpack("869495,62500,8,x"))
 	}
 
 	/** Boards that send at the same time are not heard by anybody, and nobody hears while sending. */

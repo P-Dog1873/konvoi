@@ -55,6 +55,10 @@ class HeltecBoard(
 	/** Attempts to change the radio settings since the last success. */
 	private var changes = 0
 	private var isChanging = false
+
+	/** Only asked for before the radio settings change, null until the board has told it. */
+	private var device: MeshCoreFrame.DeviceInfo? = null
+	private var deviceQueries = 0
 	private var onRestored: ((Boolean) -> Unit)? = null
 
 	private val retry = Runnable { connect() }
@@ -128,6 +132,8 @@ class HeltecBoard(
 		isChanging = false
 		unanswered = 0
 		changes = 0
+		device = null
+		deviceQueries = 0
 		info = null
 		serial?.close()
 		serial = null
@@ -154,6 +160,7 @@ class HeltecBoard(
 	override fun onFrame(frame: ByteArray) {
 		when (val parsed = MeshCoreFrame.parse(frame)) {
 			is MeshCoreFrame.SelfInfo -> onSettings(parsed)
+			is MeshCoreFrame.DeviceInfo -> onDevice(parsed)
 			is MeshCoreFrame.RawData -> if (info != null) listener.onPacket(parsed)
 			is MeshCoreFrame.Ok -> onDone()
 			is MeshCoreFrame.Error -> onDone() // full queue, the next position follows anyway
@@ -170,13 +177,18 @@ class HeltecBoard(
 		}
 	}
 
+	private fun onDevice(new: MeshCoreFrame.DeviceInfo) {
+		device = new
+		onDone()
+	}
+
 	private fun onSettings(new: MeshCoreFrame.SelfInfo) {
 		onAnswer()
 		val radio = new.radio
 		val old = if (onRestored != null) preferences.radioBackup(address) else null
 		if (old != null) {
-			if (radio != old) {
-				change(old)
+			if (radio != old.radio) {
+				change(old.radio, old.isRepeating)
 			} else {
 				preferences.setRadioBackup(address, null)
 				finishRestoring(true)
@@ -185,12 +197,16 @@ class HeltecBoard(
 			RideLog.change("heltec", "not in Europe, $radio")
 			listener.onStatus(context.getString(R.string.heltec_not_european, name, radio.frequencyKhz / 1000.0))
 		} else if (wanted != null && !radio.hears(wanted)) {
+			listener.onStatus(context.getString(R.string.heltec_changing, name))
 			val isOwn = RadioBeat.entries.none { it.radio.hears(radio) }
 			if (isOwn || preferences.radioBackup(address) == null) {
-				preferences.setRadioBackup(address, radio)
+				if (device == null && deviceQueries < MAX_DEVICE_QUERIES) {
+					askForDevice()
+					return
+				}
+				preferences.setRadioBackup(address, RadioBackup(radio, device?.isRepeating == true))
 			}
-			listener.onStatus(context.getString(R.string.heltec_changing, name))
-			change(wanted)
+			change(wanted, false)
 		} else {
 			failures = 0
 			changes = 0
@@ -200,14 +216,21 @@ class HeltecBoard(
 		}
 	}
 
-	private fun change(radio: LoraSettings) {
+	private fun change(radio: LoraSettings, isRepeating: Boolean) {
 		if (++changes > MAX_CHANGES) {
 			onClosed(context.getString(R.string.ble_radio_refused))
 			return
 		}
-		RideLog.note("heltec radio changes to $radio")
+		RideLog.note("heltec radio changes to $radio, repeating: $isRepeating")
 		isChanging = true
-		ask(MeshCoreFrame.setRadio(radio))
+		ask(MeshCoreFrame.setRadio(radio, isRepeating))
+	}
+
+	/** Part of a change, the radio settings are read again after the answer. */
+	private fun askForDevice() {
+		deviceQueries++
+		isChanging = true
+		ask(MeshCoreFrame.deviceQuery())
 	}
 
 	private fun askForSettings() = ask(MeshCoreFrame.appStart("Konvoi"))
@@ -241,6 +264,7 @@ class HeltecBoard(
 		const val ANSWER_TIMEOUT = 5_000L
 		const val MAX_UNANSWERED = 3
 		const val MAX_CHANGES = 2
+		const val MAX_DEVICE_QUERIES = 3
 		const val RESTORE_TIMEOUT = 8_000L
 		const val RETRY_MIN = 2_000L
 		const val RETRY_MAX = 30_000L

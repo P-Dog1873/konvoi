@@ -129,16 +129,13 @@ class Preferences(context: Context) {
 	fun setHeltec(address: String, name: String) =
 		store.edit().putString("heltec_address", address).putString("heltec_name", name).apply()
 
-	/** Radio settings the board had before Konvoi changed them for a group, null if it did not. */
-	fun radioBackup(address: String): LoraSettings? {
-		val values = store.getString("radio_$address", null)?.split(',')?.mapNotNull { it.toIntOrNull() } ?: return null
-		return if (values.size == 4) LoraSettings(values[0], values[1], values[2], values[3]) else null
-	}
+	/** Null if Konvoi did not change the board. */
+	fun radioBackup(address: String): RadioBackup? =
+		store.getString("radio_$address", null)?.let { RadioBackup.unpack(it) }
 
 	/** On disk when it returns, because the board changes right after that. */
-	fun setRadioBackup(address: String, radio: LoraSettings?) {
-		val text = radio?.run { "$frequencyKhz,$bandwidthHz,$spreadingFactor,$codingRate" }
-		check(store.edit().putString("radio_$address", text).commit()) { "Radio settings not stored" }
+	fun setRadioBackup(address: String, backup: RadioBackup?) {
+		check(store.edit().putString("radio_$address", backup?.pack()).commit()) { "Radio settings not stored" }
 	}
 
 	/** Key derived from the shared password. The password itself is not stored. */
