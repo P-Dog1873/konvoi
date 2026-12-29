@@ -13,8 +13,8 @@ android {
 		applicationId = "io.github.p_dog1873.konvoi"
 		minSdk = 26
 		targetSdk = 34
-		versionCode = 17
-		versionName = "0.10-beta7"
+		versionCode = 18
+		versionName = "0.10-beta8"
 	}
 	compileOptions {
 		sourceCompatibility = JavaVersion.VERSION_17
