@@ -71,9 +71,9 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 	}
 
 	private fun message(state: MessageState, now: Long, texts: Texts): Content = when {
-		state.sent != null && state.isSentShown(now) -> Content(texts.get(state.sent.short), texts.get(state.progress(now)))
+		state.sent != null && state.isSentShown(now) -> Content(state.sent.shortWords(texts), texts.get(state.progress(now)))
 		state.received != null && state.isReceivedShown(now) ->
-			Content(texts.get(state.received.short), texts.age(now - state.receivedTime))
+			Content(state.received.shortWords(texts), texts.age(now - state.receivedTime))
 		else -> Content(NOTHING, texts.get(R.string.field_tap))
 	}
 

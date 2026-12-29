@@ -301,7 +301,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	}
 
 	private fun messageText(scene: Scene): String? =
-		scene.messages.received?.takeIf { scene.now - scene.messages.receivedTime < MESSAGE_SHOWN }?.let { texts.get(R.string.quote, texts.get(it.text)) }
+		scene.messages.received?.takeIf { scene.now - scene.messages.receivedTime < MESSAGE_SHOWN }?.let { texts.get(R.string.quote, it.words(texts)) }
 
 	/**
 	 * OsmAnd redraws a point only when it moved by more than a meter. So a new caption at the same

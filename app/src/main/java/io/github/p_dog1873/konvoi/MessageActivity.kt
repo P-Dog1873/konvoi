@@ -33,8 +33,8 @@ class MessageActivity : Activity() {
 			})
 		}
 		val height = (BUTTON_HEIGHT * resources.displayMetrics.density).toInt()
-		for (message in QuickMessage.entries) {
-			list.addView(button(getString(message.text)) { CompanionService.sendMessage(this, message) }, LayoutParams.MATCH_PARENT, height)
+		for (message in QuickMessage.entries + Preferences(this).ownMessages) {
+			list.addView(button(message.words(texts)) { CompanionService.sendMessage(this, message) }, LayoutParams.MATCH_PARENT, height)
 		}
 		list.addView(button(getString(R.string.message_reset)) { CompanionService.sendMessage(this, null) }, LayoutParams.MATCH_PARENT, height)
 		list.addView(button(getString(R.string.message_cancel)) {}, LayoutParams.MATCH_PARENT, height)

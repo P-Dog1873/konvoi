@@ -15,6 +15,8 @@ import javax.crypto.spec.PBEKeySpec
  * Layout: magic (1), sender (4), stamp (4), encrypted report (19), authentication tag (12).
  * Some packets carry the name of the rider behind the report, until the companion knows it. If the
  * rider changed the look, its code follows as a control character, which version 0.7 leaves out.
+ * An [OwnMessage] is behind the report in the same way, but with another magic. Up to 0.10-beta7
+ * such packets are ignored, so they take turns with normal ones, which keep the position alive there.
  * Up to version 0.4 the report had 16 bytes, without messages and battery. A companion with such a
  * version is understood and gets its answers the same way.
  * Sender and stamp form the nonce, so a sender must never use the same stamp twice.
@@ -27,10 +29,13 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 	private var isCompanionOld = false
 	private var companionKnowsName = false
 	private var packets = 0
+	private var lastMessage = 0
+	private var messagePackets = 0
 
 	fun encode(report: Report, stamp: Int, now: Long): ByteArray {
-		val name = if (isCompanionOld) ByteArray(0) else nextName(report)
-		val plain = ByteBuffer.allocate(if (isCompanionOld) OLD_PLAIN_SIZE else PLAIN_SIZE + name.size)
+		val text = if (isCompanionOld) null else nextText(report)
+		val extra = text ?: if (isCompanionOld) ByteArray(0) else nextName(report)
+		val plain = ByteBuffer.allocate(if (isCompanionOld) OLD_PLAIN_SIZE else PLAIN_SIZE + extra.size)
 		var flags = 0
 		if (report.hasSeenSos) flags = flags or FLAG_SEEN_SOS
 		if (report.knowsName) flags = flags or FLAG_KNOWS_NAME
@@ -39,10 +44,19 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 			plain.put(report.message.toByte())
 			plain.put(report.seenMessage.toByte())
 			plain.put((if (report.isLeaving) LEAVING else report.battery ?: NO_BATTERY).toByte())
-			plain.put(name)
+			plain.put(extra)
 		}
 
-		return cipher.seal(PacketCipher.head(MAGIC, ownSender, stamp), plain.array())
+		return cipher.seal(PacketCipher.head(if (text == null) MAGIC else TEXT_MAGIC, ownSender, stamp), plain.array())
+	}
+
+	/** Every other packet as long as the message is on its way, beginning with the first one. */
+	private fun nextText(report: Report): ByteArray? {
+		if (report.message != lastMessage) {
+			lastMessage = report.message
+			messagePackets = 0
+		}
+		return report.ownMessage?.takeIf { messagePackets++ % 2 == 0 }?.bytes
 	}
 
 	/** Version 0.5 does not understand packets with a name, so there are always some without it. */
@@ -61,8 +75,9 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 
 	/** Returns null for foreign, damaged and own packets. */
 	fun decode(packet: ByteArray, now: Long): Received? {
+		val hasText = packet.size in PACKET_SIZE + 1..PACKET_SIZE + OwnMessage.MAX_BYTES && packet[0] == TEXT_MAGIC
 		val isKnownSize = packet.size == OLD_PACKET_SIZE || packet.size in PACKET_SIZE..PACKET_SIZE + MAX_NAME_SIZE
-		if (!isKnownSize || packet[0] != MAGIC) {
+		if (!hasText && (!isKnownSize || packet[0] != MAGIC)) {
 			return null
 		}
 		val head = ByteBuffer.wrap(packet, 1, HEAD_SIZE - 1)
@@ -77,7 +92,8 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 		val message = if (isCompanionOld) 0 else plain.unsignedByte()
 		val seenMessage = if (isCompanionOld) 0 else plain.unsignedByte()
 		val battery = if (isCompanionOld) NO_BATTERY else plain.unsignedByte()
-		val nameBytes = ByteArray(plain.remaining()).also { plain.get(it) }
+		val extra = ByteArray(plain.remaining()).also { plain.get(it) }
+		val nameBytes = if (hasText) ByteArray(0) else extra
 		val report = Report(
 			ride.position, ride.arrival,
 			sos = ride.sos,
@@ -90,7 +106,8 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 				.filterNot { it.isISOControl() }.trim().ifEmpty { null },
 			knowsName = ride.flags and FLAG_KNOWS_NAME != 0,
 			isLeaving = battery == LEAVING,
-			look = if (nameBytes.isEmpty()) null else Look.of(nameBytes.last().toInt()) ?: Look()
+			look = if (nameBytes.isEmpty()) null else Look.of(nameBytes.last().toInt()) ?: Look(),
+			ownMessage = if (hasText) OwnMessage.of(extra.decodeToString()) else null
 		)
 		companionKnowsName = report.knowsName
 		return Received(sender, stamp, report)
@@ -98,6 +115,7 @@ class ReportCodec(key: ByteArray, private val ownSender: Int) {
 
 	companion object {
 		private const val MAGIC: Byte = 0x4D
+		private const val TEXT_MAGIC: Byte = 0x4E
 		private const val HEAD_SIZE = PacketCipher.HEAD_SIZE
 		private const val PLAIN_SIZE = 19
 		private const val OLD_PLAIN_SIZE = RideFields.SIZE

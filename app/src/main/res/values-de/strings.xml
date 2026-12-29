@@ -87,6 +87,10 @@
 	<string name="message_read">Gelesen</string>
 	<string name="message_reset">Zurücksetzen (nichts anzeigen)</string>
 	<string name="message_cancel">Abbrechen</string>
+	<string name="section_own_messages">Eigene Nachrichten</string>
+	<string name="own_message_hint">Nachricht %1$d</string>
+	<string name="own_message_count">%1$d/%2$d</string>
+	<string name="own_messages_note">Sie erscheinen unterwegs als Knöpfe, zusätzlich zu Tanken, Pause und den anderen. Leere fallen weg. Wer mitfährt, braucht dafür mindestens dieselbe Konvoi-Version.</string>
 	<string name="section_contact">Kein Kontakt</string>
 	<string name="contact_sound">Mit Ton</string>
 	<string name="contact_note">Kommt etwa 3 Minuten lang nichts mehr vom anderen an, erscheint ein Hinweis mit einem Knopf zur letzten bekannten Position. Beendet er seine Fahrt, erfährst du das ohne Ton.</string>
@@ -168,6 +172,7 @@
 	<string name="field_sending">wird gesendet</string>
 	<string name="field_delivered">angekommen</string>
 	<string name="field_failed">nicht angekommen</string>
+	<string name="field_unsupported">braucht neue Version</string>
 	<string name="field_running">läuft noch</string>
 	<string name="internet_none">Kein Internet</string>
 	<string name="internet_ready">Über das Internet verbunden</string>

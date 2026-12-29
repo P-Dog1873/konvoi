@@ -45,7 +45,7 @@ class Scene(
 
 	/** What the rider wrote last and when, null if there is nothing. */
 	fun lastMessage(texts: Texts, now: Long): String? =
-		messages.received?.let { texts.get(R.string.message_last, name, texts.get(it.text), texts.age(now - messages.receivedTime)) }
+		messages.received?.let { texts.get(R.string.message_last, name, it.words(texts), texts.age(now - messages.receivedTime)) }
 
 	companion object {
 		const val SEPARATOR = " · "
@@ -124,6 +124,7 @@ class Convoy(all: List<Scene>, picked: Int = 0, featured: Int? = null, val isPic
 			received = writer?.messages?.received,
 			receivedTime = writer?.messages?.receivedTime ?: 0,
 			isDelivered = present.all { it.messages.isDelivered },
+			isUnsupported = present.any { it.messages.isUnsupported },
 			isRead = writer?.messages?.isRead ?: false
 		)
 	}

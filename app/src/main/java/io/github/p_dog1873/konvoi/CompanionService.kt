@@ -92,7 +92,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			ACTION_SOS_DISMISS -> if (link == null) stopSelf() else changeSos { it.dismissed() }
 			ACTION_MUTE -> if (link == null) stopSelf() else notifications().cancel(ALARM)
 			ACTION_READ -> if (link == null) stopSelf() else markRead()
-			ACTION_MESSAGE -> if (link == null) stopSelf() else sendMessage(intent.getIntExtra(EXTRA_CODE, 0))
+			ACTION_MESSAGE -> if (link == null) stopSelf() else sendMessage(messageOf(intent))
 			ACTION_NEXT -> if (link == null) stopSelf() else showNext()
 			ACTION_OUT -> if (link == null) stopSelf() else giveUp(intent.getIntExtra(EXTRA_CODE, 0))
 			else -> if (link == null) begin()
@@ -347,8 +347,10 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		requestUpdate()
 	}
 
-	private fun sendMessage(code: Int) {
-		val message = QuickMessage.of(code)
+	private fun messageOf(intent: Intent): Message? =
+		intent.getStringExtra(EXTRA_TEXT)?.let { OwnMessage.of(it) } ?: QuickMessage.of(intent.getIntExtra(EXTRA_CODE, 0))
+
+	private fun sendMessage(message: Message?) {
 		riders.send(message, System.currentTimeMillis())
 		if (message == null) {
 			riders.all.forEach { notifications().cancel(idFor(MESSAGE, it)) }
@@ -457,7 +459,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		val now = System.currentTimeMillis()
 		rider.messages.onReport(report, now)?.let {
 			RideLog.note("message received")
-			showHint(idFor(MESSAGE, rider), "${rider.name}: ${getString(it.text)}", MessageActivity::class.java)
+			showHint(idFor(MESSAGE, rider), "${rider.name}: ${it.words(Texts(this))}", MessageActivity::class.java)
 			spreadNews()
 		}
 		if (rider.messages.state.received == null) {
@@ -834,6 +836,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val ACTION_NEXT = "io.github.p_dog1873.konvoi.NEXT"
 		private const val ACTION_OUT = "io.github.p_dog1873.konvoi.OUT"
 		private const val EXTRA_CODE = "code"
+		private const val EXTRA_TEXT = "text"
 		private const val CHANNEL = "ride"
 		private const val HINT_CHANNEL = "hints"
 		private const val ALARM_CHANNEL = "sos"
@@ -888,7 +891,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		fun markRead(context: Context) = send(context, ACTION_READ)
 
 		/** Without a [message] the fields for messages are emptied on all phones. */
-		fun sendMessage(context: Context, message: QuickMessage?) = send(context, ACTION_MESSAGE, message?.code ?: 0)
+		fun sendMessage(context: Context, message: Message?) =
+			send(context, ACTION_MESSAGE, (message as? QuickMessage)?.code ?: 0, (message as? OwnMessage)?.text)
 
 		/** Lets the fields show the next rider of the group. */
 		fun showNext(context: Context) = send(context, ACTION_NEXT)
@@ -896,8 +900,10 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		/** Forgets somebody who disappeared, until something arrives from them again. */
 		fun giveUp(context: Context, rider: Scene) = send(context, ACTION_OUT, rider.number)
 
-		private fun send(context: Context, action: String, code: Int = 0) {
-			context.startService(Intent(context, CompanionService::class.java).setAction(action).putExtra(EXTRA_CODE, code))
+		private fun send(context: Context, action: String, code: Int = 0, text: String? = null) {
+			context.startService(
+				Intent(context, CompanionService::class.java).setAction(action).putExtra(EXTRA_CODE, code).putExtra(EXTRA_TEXT, text)
+			)
 		}
 
 		fun hasBluetoothPermission(context: Context): Boolean = Build.VERSION.SDK_INT < Build.VERSION_CODES.S

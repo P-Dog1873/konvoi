@@ -6,6 +6,7 @@ package io.github.p_dog1873.konvoi
 import android.app.Activity
 import android.graphics.drawable.BitmapDrawable
 import android.os.Bundle
+import android.util.TypedValue
 import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
@@ -27,6 +28,7 @@ class OverviewActivity : Activity() {
 			button.setText(message.text)
 			button.setOnClickListener { send(message) }
 		}
+		showOwnMessages()
 		findViewById<HoldButton>(R.id.overview_sos).apply {
 			isFlat = true
 			text = getString(R.string.sos_hold)
@@ -66,7 +68,29 @@ class OverviewActivity : Activity() {
 		super.onStop()
 	}
 
-	private fun send(message: QuickMessage?) {
+	/** Two in a row below the others, so that the SOS button stays where it is. */
+	private fun showOwnMessages() {
+		val height = (MESSAGE_HEIGHT * resources.displayMetrics.density).toInt()
+		val list = findViewById<LinearLayout>(R.id.overview_own)
+		for (pair in Preferences(this).ownMessages.chunked(2)) {
+			val row = LinearLayout(this)
+			row.isBaselineAligned = false
+			pair.forEach { row.addView(ownButton(it), LinearLayout.LayoutParams(0, height, 1f)) }
+			if (pair.size == 1) {
+				row.addView(View(this), LinearLayout.LayoutParams(0, height, 1f))
+			}
+			list.addView(row)
+		}
+	}
+
+	private fun ownButton(message: OwnMessage) = Button(this, null, 0, R.style.OverviewButton).apply {
+		text = message.text
+		maxLines = 2
+		setAutoSizeTextTypeUniformWithConfiguration(MIN_TEXT, MAX_TEXT, 1, TypedValue.COMPLEX_UNIT_SP)
+		setOnClickListener { send(message) }
+	}
+
+	private fun send(message: Message?) {
 		if (CompanionStatus.isRunning) {
 			CompanionService.sendMessage(this, message)
 		}
@@ -169,7 +193,7 @@ class OverviewActivity : Activity() {
 			Topic.SOS_RUNNING -> getString(R.string.sos_dismissed, Convoy.names(convoy.callers))
 			Topic.RECEIVED -> convoy.unread.mapNotNull { it.lastMessage(texts, now) }.joinToString("\n")
 			Topic.SENT -> messages.sent?.let {
-				getString(R.string.message_sent, getString(it.text), convoy.messageProgress(texts, now))
+				getString(R.string.message_sent, it.words(texts), convoy.messageProgress(texts, now))
 			}.orEmpty()
 			Topic.NONE -> if (convoy.isGroup) convoy.attendance(texts).toList().joinToString(Scene.SEPARATOR) else ""
 		}
@@ -195,6 +219,9 @@ class OverviewActivity : Activity() {
 	private companion object {
 		const val ALERT_PADDING = 12 // dp
 		const val ACTION_HEIGHT = 64
+		const val MESSAGE_HEIGHT = 72
+		const val MIN_TEXT = 12 // sp
+		const val MAX_TEXT = 18
 		const val PICTURE = 40
 
 		val MESSAGE_BUTTONS = mapOf(

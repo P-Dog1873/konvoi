@@ -34,6 +34,15 @@ class Preferences(context: Context) {
 		get() = store.getString("received_name", null)
 		set(value) = store.edit().putString("received_name", value).apply()
 
+	/** As the rider typed it, empty if there is none at this [place]. */
+	fun ownMessage(place: Int): String = store.getString("own_message_$place", null) ?: ""
+
+	fun setOwnMessage(place: Int, text: String) = store.edit().putString("own_message_$place", text).apply()
+
+	/** The ones the rider can send during a ride. */
+	val ownMessages: List<OwnMessage>
+		get() = (0 until OwnMessage.COUNT).mapNotNull { OwnMessage.of(ownMessage(it)) }.distinct()
+
 	/** How the companion sees this rider. */
 	var ownLook: Look
 		get() = Look.of(store.getInt("own_look", 0)) ?: Look()

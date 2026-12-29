@@ -88,6 +88,10 @@
 	<string name="message_read">Read</string>
 	<string name="message_reset">Reset (show nothing)</string>
 	<string name="message_cancel">Cancel</string>
+	<string name="section_own_messages">Own messages</string>
+	<string name="own_message_hint">Message %1$d</string>
+	<string name="own_message_count">%1$d/%2$d</string>
+	<string name="own_messages_note">They appear as buttons during the ride, next to fuel, break and the others. Empty ones are left out. The others need at least the same version of Konvoi.</string>
 	<string name="section_contact">No contact</string>
 	<string name="contact_sound">With sound</string>
 	<string name="contact_note">If nothing arrives from the other one for about 3 minutes, a hint appears with a button to the last known position. If they end their ride, you are told without a sound.</string>
@@ -169,6 +173,7 @@
 	<string name="field_sending">sending</string>
 	<string name="field_delivered">delivered</string>
 	<string name="field_failed">not delivered</string>
+	<string name="field_unsupported">needs new version</string>
 	<string name="field_running">still on</string>
 	<string name="internet_none">No internet</string>
 	<string name="internet_ready">Connected over the internet</string>

@@ -148,12 +148,12 @@ class SimulatedLink(
 			if (now - offeredTime < index * ANSWER_DELAY) {
 				return
 			}
-			if (offered != seen && index == 0 && MessageBox.messageOf(offered) != null) {
+			if (MessageBox.seenAs(offered) != seen && index == 0 && MessageBox.isReadable(offered)) {
 				answer = QuickMessage.OK.code shl 4 or (offered and 15)
 			} else if ((if (isGroup) own.seen[rider.number]?.message else own.seenMessage) == answer) {
 				answer = 0
 			}
-			seen = offered
+			seen = MessageBox.seenAs(offered)
 		}
 	}
 

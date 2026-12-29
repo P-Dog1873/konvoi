@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+	SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:orientation="horizontal">
+
+	<EditText
+		android:id="@+id/own_message"
+		android:layout_width="0dp"
+		android:layout_height="wrap_content"
+		android:layout_weight="1"
+		android:hint="@string/section_own_messages"
+		android:imeOptions="actionNext"
+		android:importantForAutofill="no"
+		android:inputType="text|textCapSentences"
+		android:minHeight="48dp" />
+
+	<TextView
+		android:id="@+id/own_message_count"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginStart="8dp"
+		android:importantForAccessibility="no"
+		android:textColor="?android:textColorSecondary" />
+</LinearLayout>

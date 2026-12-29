@@ -11,8 +11,9 @@ import java.nio.ByteBuffer
  *
  * Layout: kind with the number of the sender (1), room (4), stamp (4), encrypted: [RideFields] (16),
  * message (1), battery (1), calls for help seen from the others (4 bits each), messages seen from the
- * others (1 byte each), then the authentication tag (12). What comes behind that is ignored, so a
- * later version may add news it passes on from others.
+ * others (1 byte each), an [OwnMessage] with its size in front (1) only while there is one, then the
+ * authentication tag (12). What comes behind that is ignored, so a later version may add news it
+ * passes on from others. Up to 0.10-beta7 the text is ignored as well.
  * Name and look are known from the [Room]. A rider must never use a stamp twice in the same room.
  */
 class GroupCodec(key: ByteArray, private val roomId: Int, private val ownNumber: Int) {
@@ -26,13 +27,15 @@ class GroupCodec(key: ByteArray, private val roomId: Int, private val ownNumber:
 	private val cipher = PacketCipher(key)
 
 	fun encode(report: Report, stamp: Int, now: Long): ByteArray {
-		val plain = ByteBuffer.allocate(PLAIN_SIZE)
+		val text = report.ownMessage?.bytes
+		val plain = ByteBuffer.allocate(PLAIN_SIZE + if (text == null) 0 else 1 + text.size)
 		RideFields.write(plain, report, if (report.isLeaving) FLAG_LEAVING else 0, now)
 		plain.put(report.message.toByte())
 		plain.put((report.battery ?: NO_BATTERY).toByte())
 		val others = (0 until Room.MAX_SIZE).filter { it != ownNumber }.map { report.seen[it] ?: Seen() }
 		others.chunked(2) { (first, second) -> plain.put((mark(first) shl 4 or mark(second)).toByte()) }
 		others.forEach { plain.put(it.message.toByte()) }
+		text?.let { plain.put(it.size.toByte()).put(it) }
 		return cipher.seal(PacketCipher.head((KIND + ownNumber).toByte(), roomId, stamp), plain.array())
 	}
 
@@ -70,9 +73,18 @@ class GroupCodec(key: ByteArray, private val roomId: Int, private val ownNumber:
 			sosNumber = ride.sosNumber,
 			isLeaving = ride.flags and FLAG_LEAVING != 0,
 			seenSosNumber = seen.call,
-			hasSeenFarewell = seen.hasLeft
+			hasSeenFarewell = seen.hasLeft,
+			ownMessage = readText(plain)
 		)
 		return Received(number, stamp, report, seen)
+	}
+
+	private fun readText(plain: ByteBuffer): OwnMessage? {
+		val size = if (plain.hasRemaining()) plain.unsignedByte() else 0
+		if (size > plain.remaining()) {
+			return null
+		}
+		return OwnMessage.of(ByteArray(size).also { plain.get(it) }.decodeToString())
 	}
 
 	/** Stamp of a packet that somebody with the same password sent into another room, otherwise null. */

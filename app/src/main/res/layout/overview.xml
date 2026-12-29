@@ -168,6 +168,12 @@
 					android:layout_height="72dp"
 					android:layout_weight="1" />
 			</LinearLayout>
+
+			<LinearLayout
+				android:id="@+id/overview_own"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical" />
 		</LinearLayout>
 
 		<Button

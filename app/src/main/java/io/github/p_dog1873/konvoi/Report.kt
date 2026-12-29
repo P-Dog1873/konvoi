@@ -11,7 +11,7 @@ import kotlin.math.floor
  * @property sos the rider needs help
  * @property hasSeenSos the phone of the rider has got the call for help of the other one
  * @property message see [MessageBox], 0 for none
- * @property seenMessage last message this phone got from the other one
+ * @property seenMessage see [MessageBox.seen], 0 for none
  * @property battery charge of the phone in percent
  * @property sosNumber see [Sos.number]
  * @property name of the rider, null if this packet came without it
@@ -20,6 +20,7 @@ import kotlin.math.floor
  * @property isLeaving the rider ends the ride, nothing will follow
  * @property seenSosNumber which call for help of the other one [hasSeenSos] is about, null if that is not transmitted
  * @property hasSeenFarewell the phone of the rider knows that this one ended the ride
+ * @property ownMessage text of the [message] if the rider wrote it, null if there is none or this packet came without it
  * @property seen what this phone has got from every rider of a group by their number, empty for two riders
  */
 data class Report(
@@ -37,13 +38,14 @@ data class Report(
 	val look: Look? = null,
 	val seenSosNumber: Int? = null,
 	val hasSeenFarewell: Boolean = false,
+	val ownMessage: OwnMessage? = null,
 	val seen: Map<Int, Seen> = emptyMap()
 )
 
 /**
  * What one rider of a group has got from another one.
  *
- * @property message last message, 0 for none
+ * @property message see [MessageBox.seen], 0 for none
  * @property call number of the call for help that is going on, null without one
  * @property hasLeft the end of the ride
  */

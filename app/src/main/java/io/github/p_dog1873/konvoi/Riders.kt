@@ -37,14 +37,16 @@ class Riders(val all: List<Rider>, private val isRoom: Boolean = false) {
 	fun after(number: Int): Rider? = present.firstOrNull { it.number > number } ?: present.firstOrNull()
 
 	/** Without a [message] all messages are forgotten and the own one is taken back. */
-	fun send(message: QuickMessage?, now: Long) = all.forEach {
+	fun send(message: Message?, now: Long) = all.forEach {
 		if (message == null) it.messages.reset(now) else it.messages.send(message, now)
 	}
 
 	fun markRead() = all.forEach { it.messages.markRead() }
 
 	/** The own message as long as somebody has not confirmed it yet, otherwise 0. */
-	fun outgoing(now: Long): Int = present.map { it.messages.outgoing(now) }.find { it != 0 } ?: 0
+	fun outgoing(now: Long): Int = waiting(now)?.outgoing(now) ?: 0
+
+	private fun waiting(now: Long): MessageBox? = present.map { it.messages }.find { it.outgoing(now) != 0 }
 
 	/** Adds everything that is between the riders to the rest of the own report. */
 	fun complete(own: Report, now: Long): Report {
@@ -56,6 +58,7 @@ class Riders(val all: List<Rider>, private val isRoom: Boolean = false) {
 			seenMessage = first.messages.seen,
 			sosNumber = first.sos.number,
 			knowsName = first.hasToldName,
+			ownMessage = waiting(now)?.outgoingText(now),
 			seen = if (isRoom) all.associate { it.number to seenFrom(it) } else emptyMap()
 		)
 	}

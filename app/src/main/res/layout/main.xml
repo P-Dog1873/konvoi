@@ -292,6 +292,28 @@
 			android:orientation="vertical"
 			android:visibility="gone">
 
+			<!-- before a ride -->
+			<LinearLayout
+				android:id="@+id/own_messages_settings"
+				android:layout_width="match_parent"
+				android:layout_height="wrap_content"
+				android:orientation="vertical">
+
+				<TextView style="@style/Section" android:text="@string/section_own_messages" />
+
+				<LinearLayout
+					android:id="@+id/own_messages"
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:orientation="vertical" />
+
+				<TextView
+					android:layout_width="match_parent"
+					android:layout_height="wrap_content"
+					android:text="@string/own_messages_note"
+					android:textColor="?android:textColorSecondary" />
+			</LinearLayout>
+
 			<TextView style="@style/Section" android:labelFor="@id/interval" android:text="@string/section_interval" />
 
 			<TextView

@@ -16,12 +16,14 @@ import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
 import android.text.Editable
+import android.text.InputFilter
 import android.text.TextWatcher
 import android.view.View
 import android.view.inputmethod.InputMethodManager
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.ScrollView
@@ -53,6 +55,7 @@ class MainActivity : Activity() {
 		search = HeltecSearch(this, handler)
 
 		createField(R.id.name, preferences.ownName) { preferences.ownName = it }
+		createOwnMessages()
 		findViewById<LookPicker>(R.id.look).onPicked = { preferences.ownLook = it }
 		createField(R.id.server_address, preferences.serverAddress) { preferences.serverAddress = it }
 		createField(R.id.server_user, preferences.serverUser) { preferences.serverUser = it }
@@ -141,8 +144,33 @@ class MainActivity : Activity() {
 		}
 	)
 
-	private fun createField(id: Int, value: String, onTyped: (String) -> Unit) {
-		val field = findViewById<EditText>(id)
+	private fun createOwnMessages() {
+		val list = findViewById<LinearLayout>(R.id.own_messages)
+		for (place in 0 until OwnMessage.COUNT) {
+			val row = layoutInflater.inflate(R.layout.own_message, list, false)
+			val field = row.findViewById<EditText>(R.id.own_message)
+			val count = row.findViewById<TextView>(R.id.own_message_count)
+			fun showCount(text: String) {
+				count.text = getString(R.string.own_message_count, text.length, OwnMessage.MAX_LENGTH)
+			}
+			field.hint = getString(R.string.own_message_hint, place + 1)
+			field.filters += InputFilter { new, start, end, old, oldStart, oldEnd ->
+				val text = old.replaceRange(oldStart, oldEnd, new.subSequence(start, end)).toString()
+				// anything but null replaces the typed text, so what was there before has to stay
+				if (OwnMessage.fits(text)) null else old.subSequence(oldStart, oldEnd)
+			}
+			showCount(preferences.ownMessage(place))
+			createField(field, preferences.ownMessage(place)) {
+				preferences.setOwnMessage(place, it)
+				showCount(it)
+			}
+			list.addView(row)
+		}
+	}
+
+	private fun createField(id: Int, value: String, onTyped: (String) -> Unit) = createField(findViewById<EditText>(id), value, onTyped)
+
+	private fun createField(field: EditText, value: String, onTyped: (String) -> Unit) {
 		field.isSaveEnabled = false // the preference knows better
 		field.setText(value)
 		field.addTextChangedListener(object : TextWatcher {
@@ -272,6 +300,7 @@ class MainActivity : Activity() {
 		showIf(findViewById(R.id.ride), status.isRunning)
 		showIf(findViewById(R.id.setup), !status.isRunning)
 		showIf(findViewById(R.id.look_settings), !status.isRunning)
+		showIf(findViewById(R.id.own_messages_settings), !status.isRunning)
 		showServer()
 		if (status.isRunning != wasRunning) {
 			wasRunning = status.isRunning
