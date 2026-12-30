@@ -45,6 +45,11 @@ body:
       placeholder: Konvoi 0.8, OsmAnd+ 5.4.11
     validations:
       required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log / Protokoll
+      description: From 0.9-beta2 on. Turn it on in Konvoi under "Help", ride again, send the file to yourself and drop it here. / Ab 0.9-beta2. In Konvoi unter „Hilfe“ einschalten, noch mal fahren, dir die Datei selbst schicken und hier hineinziehen.
   - type: input
     id: heltec
     attributes:

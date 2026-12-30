@@ -14,7 +14,7 @@ class CombinedLink(private val links: Map<String, CompanionLink>) : CompanionLin
 	override fun start(listener: CompanionLink.Listener) {
 		for ((name, link) in links) {
 			link.start(object : CompanionLink.Listener {
-				override fun onReport(report: Report) = listener.onReport(report)
+				override fun onReport(report: Report, number: Int) = listener.onReport(report, number)
 
 				override fun onStatus(text: String) {
 					states[name] = text
@@ -27,6 +27,13 @@ class CombinedLink(private val links: Map<String, CompanionLink>) : CompanionLin
 	override fun stop() = links.values.forEach { it.stop() }
 
 	override fun offer(own: Report) = links.values.forEach { it.offer(own) }
+
+	override fun finish(onDone: () -> Unit) {
+		var missing = links.size
+		links.values.forEach { link ->
+			link.finish { if (--missing == 0) onDone() }
+		}
+	}
 
 	override val longestPause: Long
 		get() = links.values.maxOf { it.longestPause }

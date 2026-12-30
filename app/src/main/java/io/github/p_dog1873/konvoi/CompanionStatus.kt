@@ -8,18 +8,17 @@ object CompanionStatus {
 
 	var isRunning = false
 
+	/** The others are being told that the ride is over, which takes a while by radio. */
+	var isLeaving = false
+
 	/** OsmAnd does not let this extension draw yet. */
 	var isLocked = false
 	var osmand = ""
 	var link = ""
 	var companion = ""
 
-	var companionName = ""
-	var sos = Sos()
-	var messages = MessageState()
-
-	/** Last known place of the companion. */
-	var place: Position? = null
+	/** All other riders, null without a ride. */
+	var convoy: Convoy? = null
 
 	/** Profile in use in OsmAnd, null if OsmAnd does not share it. */
 	var profile: String? = null

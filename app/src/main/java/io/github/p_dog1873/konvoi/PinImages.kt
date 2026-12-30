@@ -12,6 +12,8 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PorterDuff
+import android.graphics.PorterDuffXfermode
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
@@ -20,7 +22,7 @@ import java.io.FileNotFoundException
 import kotlin.math.roundToInt
 
 /**
- * Draws the images OsmAnd shows for the companion. OsmAnd caches them by address, so every
+ * Draws the images OsmAnd shows for the other riders. OsmAnd caches them by address, so every
  * direction has its own one.
  */
 class PinImages : ContentProvider() {
@@ -42,19 +44,19 @@ class PinImages : ContentProvider() {
 		synchronized(this) {
 			if (!file.exists()) {
 				val bitmap = when (segments[0]) {
-					POINTER -> drawPointer(step)
 					SPEED -> drawSpeed()
-					FLAG -> drawFlag()
 					CLOCK -> drawClock()
 					LOST -> drawLost()
 					MESSAGE -> drawMessage()
 					BATTERY -> drawBattery()
+					RIDERS -> drawRiders()
+					PEOPLE -> drawPeople()
 					SOS_READY -> drawSos(GREY, null)
 					SOS_BRIGHT -> drawSos(Color.WHITE, SOS_COLOR)
 					SOS_DARK -> drawSos(SOS_COLOR, null)
 					SOS_PIN_BRIGHT -> drawSosPin(Color.WHITE, SOS_COLOR)
 					SOS_PIN_DARK -> drawSosPin(SOS_COLOR, Color.WHITE)
-					else -> drawPin(segments[0], step) ?: throw FileNotFoundException(uri.toString())
+					else -> drawPointer(segments[0], step) ?: drawAround(segments[0]) ?: drawPin(segments[0]) ?: throw FileNotFoundException(uri.toString())
 				}
 				val draft = File(file.path + ".tmp")
 				draft.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
@@ -65,26 +67,70 @@ class PinImages : ContentProvider() {
 	}
 
 	/** Returns null if [kind] does not come from [pin]. */
-	private fun drawPin(kind: String, step: Int): Bitmap? {
+	private fun drawPin(kind: String): Bitmap? {
 		val parts = kind.split('-')
 		val look = parts.getOrNull(1)?.toIntOrNull()?.let { Look.of(it) }
 		val letter = parts.getOrNull(2)?.toIntOrNull()?.takeIf { Character.isValidCodePoint(it) }
 		if (parts.size != 3 || parts[0] != PIN || look == null || letter == null) {
 			return null
 		}
-		return PinPainter.draw(look, letter, if (step == NO_DIRECTION) null else degrees(step), SIZE)
+		return PinPainter.draw(look, letter, SIZE)
 	}
 
-	private fun drawPointer(step: Int): Bitmap {
+	/** Returns null if [kind] does not come from [pointer]. The edge keeps dark colors visible at night. */
+	private fun drawPointer(kind: String, step: Int): Bitmap? {
+		val parts = kind.split('-')
+		val look = parts.getOrNull(1)?.toIntOrNull()?.let { PinColor.entries.getOrNull(it) }
+		if (parts.size != 2 || parts[0] != POINTER || look == null) {
+			return null
+		}
 		val bitmap = Bitmap.createBitmap(SIZE, SIZE, Bitmap.Config.ARGB_8888)
 		val canvas = Canvas(bitmap)
-		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR }
-		if (step == NO_DIRECTION) {
-			canvas.drawCircle(SIZE / 2f, SIZE / 2f, SIZE * 0.25f, paint)
-		} else {
-			canvas.translate(SIZE / 2f, SIZE / 2f)
-			canvas.rotate(degrees(step))
-			canvas.drawPath(PinPainter.arrow(SIZE * 0.95f), paint)
+		canvas.translate(SIZE / 2f, SIZE / 2f)
+		val shape = if (step == NO_DIRECTION) Path().apply { addCircle(0f, 0f, SIZE * 0.25f, Path.Direction.CW) }
+		else PinPainter.arrow(SIZE * 0.92f).also { canvas.rotate(degrees(step)) }
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = look.background }
+		canvas.drawPath(shape, paint)
+		canvas.drawPath(shape, paint.apply {
+			color = look.foreground
+			style = Paint.Style.STROKE
+			strokeWidth = SIZE * 0.04f
+			strokeJoin = Paint.Join.ROUND
+		})
+		return bitmap
+	}
+
+	/** Returns null if [kind] does not come from [around]. Riders in the same direction stand side by side. */
+	private fun drawAround(kind: String): Bitmap? {
+		val parts = kind.split('-')
+		if (parts[0] != AROUND) {
+			return null
+		}
+		val marks = parts.drop(1).map { part ->
+			val color = part.dropLast(1).toIntOrNull()?.let { PinColor.entries.getOrNull(it) }
+			val sector = part.takeLast(1).toIntOrNull()
+			if (color == null || sector == null) return null else color to sector
+		}
+		val size = AROUND_SIZE.toFloat()
+		val bitmap = Bitmap.createBitmap(AROUND_SIZE, AROUND_SIZE, Bitmap.Config.ARGB_8888)
+		val canvas = Canvas(bitmap)
+		val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+		paint.color = GREY
+		canvas.drawCircle(size / 2, size / 2, size * 0.1f, paint)
+		paint.style = Paint.Style.STROKE
+		paint.strokeWidth = size * 0.05f
+		canvas.drawCircle(size / 2, size / 2, size * 0.34f, paint)
+		paint.style = Paint.Style.FILL
+		for ((sector, together) in marks.groupBy { it.second }) {
+			together.forEachIndexed { index, (color, _) ->
+				canvas.save()
+				canvas.rotate(sector * 45f + (index - (together.size - 1) / 2f) * 38f, size / 2, size / 2)
+				paint.color = color.foreground
+				canvas.drawCircle(size / 2, size * 0.16f, size * 0.155f, paint)
+				paint.color = color.background
+				canvas.drawCircle(size / 2, size * 0.16f, size * 0.12f, paint)
+				canvas.restore()
+			}
 		}
 		return bitmap
 	}
@@ -93,17 +139,6 @@ class PinImages : ContentProvider() {
 		val inset = SIZE * 0.12f
 		canvas.drawArc(inset, inset * 1.6f, SIZE - inset, SIZE - inset + inset * 0.6f, 150f, 240f, false, line)
 		canvas.drawLine(SIZE * 0.5f, SIZE * 0.55f, SIZE * 0.68f, SIZE * 0.36f, line)
-	}
-
-	private fun drawFlag(): Bitmap = drawSymbol { canvas, line ->
-		canvas.drawLine(SIZE * 0.24f, SIZE * 0.12f, SIZE * 0.24f, SIZE * 0.88f, line)
-		val cloth = Path().apply {
-			moveTo(SIZE * 0.24f, SIZE * 0.16f)
-			lineTo(SIZE * 0.84f, SIZE * 0.35f)
-			lineTo(SIZE * 0.24f, SIZE * 0.54f)
-			close()
-		}
-		canvas.drawPath(cloth, Paint(line).apply { style = Paint.Style.FILL_AND_STROKE })
 	}
 
 	private fun drawClock(): Bitmap = drawSymbol { canvas, line ->
@@ -147,6 +182,38 @@ class PinImages : ContentProvider() {
 		canvas.drawRect(SIZE * 0.28f, SIZE * 0.24f, SIZE * 0.72f, SIZE * 0.88f, line)
 		canvas.drawLine(SIZE * 0.43f, SIZE * 0.12f, SIZE * 0.57f, SIZE * 0.12f, line)
 		canvas.drawLine(SIZE * 0.42f, SIZE * 0.68f, SIZE * 0.58f, SIZE * 0.68f, line)
+	}
+
+	/** Three arrows on the way together. */
+	private fun drawRiders(): Bitmap = drawSymbol { canvas, line ->
+		line.style = Paint.Style.FILL
+		for ((x, y) in listOf(0.5f to 0.28f, 0.24f to 0.68f, 0.76f to 0.68f)) {
+			canvas.save()
+			canvas.translate(SIZE * x, SIZE * y)
+			canvas.drawPath(PinPainter.arrow(SIZE * 0.48f), line)
+			canvas.restore()
+		}
+	}
+
+	/** Three persons, the ones at the sides behind the one in the middle. */
+	private fun drawPeople(): Bitmap = drawSymbol { canvas, line ->
+		fun drawPerson(x: Float, top: Float, size: Float, paint: Paint) {
+			canvas.drawCircle(SIZE * x, SIZE * (top + size * 0.25f), SIZE * size * 0.25f, paint)
+			canvas.drawArc(
+				SIZE * (x - size * 0.46f), SIZE * (top + size * 0.6f), SIZE * (x + size * 0.46f), SIZE * (top + size * 1.4f),
+				180f, 180f, true, paint
+			)
+		}
+		line.style = Paint.Style.FILL
+		drawPerson(0.2f, 0.3f, 0.42f, line)
+		drawPerson(0.8f, 0.3f, 0.42f, line)
+		val gap = Paint(line).apply {
+			style = Paint.Style.FILL_AND_STROKE
+			strokeWidth = SIZE * 0.1f
+			xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
+		}
+		drawPerson(0.5f, 0.2f, 0.6f, gap)
+		drawPerson(0.5f, 0.2f, 0.6f, line)
 	}
 
 	/** Badge for the widget, only an outline without [background]. */
@@ -212,33 +279,42 @@ class PinImages : ContentProvider() {
 		private const val GREY = 0xFF8A8A8A.toInt()
 
 		// a new number whenever the drawing changes, because the images are cached by name
-		private const val PIN = "pin3"
-		private const val POINTER = "pointer2"
+		private const val PIN = "pin5"
+		private const val POINTER = "pointer3"
+		private const val AROUND = "around1"
 		private const val SPEED = "speed1"
-		private const val FLAG = "flag1"
 		private const val CLOCK = "clock1"
 		private const val LOST = "lost1"
 		private const val MESSAGE = "message1"
 		private const val BATTERY = "battery1"
+		private const val RIDERS = "riders1"
+		private const val PEOPLE = "people1"
 		private const val SOS_READY = "sos_ready1"
 		private const val SOS_BRIGHT = "sos_bright1"
 		private const val SOS_DARK = "sos_dark1"
 		private const val SOS_PIN_BRIGHT = "sos_pin_bright1"
 		private const val SOS_PIN_DARK = "sos_pin_dark1"
 		private const val SIZE = 192
+
+		/** Small, because OsmAnd keeps every image until it ends and there are many combinations. */
+		private const val AROUND_SIZE = 80
+
 		private const val STEPS = 16
 		private const val NO_DIRECTION = -1
 
-		/** Pin on the map for a rider with [name], heading in [direction] in degrees clockwise from the top of the screen. */
-		fun pin(context: Context, look: Look, name: String, direction: Float?): String =
-			address(context, "$PIN-${look.code}-${PinPainter.letter(look, name)}", direction)
+		/** Pin on the map for the rider [name]. */
+		fun pin(context: Context, look: Look, name: String): String =
+			address(context, "$PIN-${look.code}-${look.letter(name)}", null)
 
-		/** Arrow without background for the widget. */
-		fun pointer(context: Context, direction: Float?): String = address(context, POINTER, direction)
+		/** Arrow for the widget in the color the companion has on the map, [direction] in degrees clockwise from the top. */
+		fun pointer(context: Context, look: Look, direction: Float?): String =
+			address(context, "$POINTER-${look.color.ordinal}", direction)
+
+		/** Colored dots around the own place for the riders, see [GroupDirections.marks]. */
+		fun around(context: Context, marks: List<Pair<PinColor, Int>>): String =
+			address(context, (listOf(AROUND) + marks.map { (color, sector) -> "${color.ordinal}$sector" }).joinToString("-"), null)
 
 		fun speed(context: Context): String = address(context, SPEED, null)
-
-		fun flag(context: Context): String = address(context, FLAG, null)
 
 		fun clock(context: Context): String = address(context, CLOCK, null)
 
@@ -247,6 +323,10 @@ class PinImages : ContentProvider() {
 		fun message(context: Context): String = address(context, MESSAGE, null)
 
 		fun battery(context: Context): String = address(context, BATTERY, null)
+
+		fun riders(context: Context): String = address(context, RIDERS, null)
+
+		fun people(context: Context): String = address(context, PEOPLE, null)
 
 		/** Steady for the own call for help, blinking for the one of the companion. */
 		fun sos(context: Context, sos: Sos, isBright: Boolean): String {

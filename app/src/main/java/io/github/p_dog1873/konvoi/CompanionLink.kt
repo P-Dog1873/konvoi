@@ -13,12 +13,16 @@ interface CompanionLink {
 	/** Hands over the newest own report. The link decides itself when it sends one. */
 	fun offer(own: Report)
 
+	/** The ride is over. Whatever was changed for it goes back before [onDone] is called, then [stop] follows. */
+	fun finish(onDone: () -> Unit) = onDone()
+
 	/** Longest regular pause between two reports in milliseconds. */
 	val longestPause: Long
 
 	interface Listener {
 
-		fun onReport(report: Report)
+		/** @param number of the rider, see [Rider.number] */
+		fun onReport(report: Report, number: Int = 0)
 
 		fun onStatus(text: String)
 	}

@@ -12,13 +12,13 @@ Thanks for having a look! This is a small hobby project, so answers may take a f
 ## Good first tasks
 
 - **Translation:** the app speaks English and German. For another language copy `app/src/main/res/values/strings.xml` to its own folder, for example `values-fr`, and translate it. Set `language` in the file to the language code.
-- **Radio tests:** which boards, settings and distances work? A report without any code is already a great help.
+- **Radio tests:** which boards, settings and distances work? A report without any code is already a great help. With one or two boards and a Windows PC, `tools/radio-test` rides without any phone.
 - **Radio rules outside Europe:** `LoraSettings` knows the European limits only and treats everything else with a careful 1 %.
 - **Accessibility:** a few fields on the start screen have no label for screen readers.
 
 ## Bigger plans
 
-- **More than two riders.** Packets already carry a sender, but map, widgets, messages and SOS know a single companion.
+- **Passing on by radio.** In a group everybody sends only their own position, in fixed turns. Riders who are out of each other's reach need somebody in between who passes it on.
 - **An iPhone version.** It would be an app of its own rather than a port, because Konvoi draws in OsmAnd through an Android interface (AIDL). What can be shared is the packet format in `ReportCodec` and the MQTT and MeshCore links, so that Android and iPhone riders see each other. Please open an issue before you start.
 
 ## Where to find what
@@ -28,13 +28,17 @@ All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
 | File | Task |
 |---|---|
 | `CompanionService` | keeps the ride running and brings everything together |
-| `InternetLink`, `HeltecLink`, `CombinedLink`, `SimulatedLink` | ways to the other phone |
-| `Report`, `ReportCodec` | what is sent and how it is packed and encrypted |
-| `SendPlan`, `LoraSettings` | when something may be sent |
+| `Rider`, `Riders` | what is known about each other rider, and about all of them |
+| `Scene`, `Convoy` | what map and windows show of one rider, and of all of them |
+| `InternetLink`, `InternetServers`, `HeltecLink`, `HeltecBoard`, `RadioBackup`, `CombinedLink`, `SimulatedLink` | ways to the other phone |
+| `Report`, `ReportCodec`, `Message`, `QuickMessage` | what is sent and how it is packed and encrypted |
+| `Room`, `RoomTalk`, `RoomCodec` | how a group gathers before the ride |
+| `Packets`, `GroupCodec` | what riders of a group send |
+| `SendPlan`, `LoraSettings`, `Turns`, `RoomPace` | when something may be sent |
 | `OsmAndMap`, `CompanionWidget`, `PinImages` | everything shown in OsmAnd |
 | `Look`, `PinPainter`, `LookPicker` | symbol and color of a rider |
 | `Texts`, `Units`, `res/values*/strings.xml` | words, languages and units |
-| `MainActivity`, `SosActivity`, `MessageActivity` | the screens |
+| `MainActivity`, `RoomActivity`, `SosActivity`, `MessageActivity`, `OverviewActivity`, `NextRiderActivity` | the screens |
 
 `osmand-api` is a copy from OsmAnd. Please do not change it.
 

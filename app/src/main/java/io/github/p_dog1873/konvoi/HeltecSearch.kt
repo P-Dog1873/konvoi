@@ -47,6 +47,11 @@ class HeltecSearch(private val context: Context, private val handler: Handler) {
 
 	private val timeout = Runnable { finish() }
 
+	/** Boards that were paired with this phone, no matter in which app. Finds them even if they are off. */
+	fun paired(): List<Board> = context.getSystemService(BluetoothManager::class.java)?.adapter?.bondedDevices.orEmpty()
+		.filter { it.name?.startsWith(NAME_PREFIX) == true }
+		.map { Board(it.address, it.name, false) }
+
 	/** Returns false if Bluetooth is off. */
 	fun start(listener: Listener): Boolean {
 		val scanner = scanner() ?: return false

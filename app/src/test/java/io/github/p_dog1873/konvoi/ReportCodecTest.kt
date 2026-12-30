@@ -100,15 +100,40 @@ class ReportCodecTest {
 			assertEquals(look, received.look)
 			assertEquals("Alex", received.name)
 		}
-		assertEquals(16, PinColor.entries.size * PinSymbol.entries.size)
-		for (code in listOf(-1, 0, 17, 31)) {
+		assertEquals(30, PinColor.entries.size * PinSymbol.entries.size)
+		for (code in listOf(-1, 0, 31, 32)) {
 			assertNull(Look.of(code))
 		}
 	}
 
+	/** Version 0.9 has four symbols for each of the first four colors. */
+	@Test
+	fun `colors stay the same between old and new versions`() {
+		for (code in 1..16) {
+			val look = Look.of(code)!!
+			assertEquals(PinColor.entries[(code - 1) / 4], look.color)
+			assertEquals(code, look.code)
+		}
+		assertEquals(Look(PinColor.TEAL, PinSymbol.HELMET), Look.of(11))
+		assertEquals(Look(PinColor.VIOLET, PinSymbol.LETTER), Look.of(8))
+		assertEquals(1, Look().code)
+		val codes = PinColor.entries.flatMap { color -> PinSymbol.entries.map { Look(color, it).code } }
+		assertEquals((1..30).toList(), codes.sorted())
+	}
+
+	@Test
+	fun `letter comes from the name`() {
+		val look = Look(symbol = PinSymbol.LETTER)
+		assertEquals('R'.code, look.letter(" robert"))
+		assertEquals('\u00c4'.code, look.letter("\u00e4nne"))
+		assertEquals(0x1F3CD, look.letter("\uD83C\uDFCD Alex"))
+		assertEquals(0, look.letter(" "))
+		assertEquals(0, Look().letter("Robert"))
+	}
+
 	@Test
 	fun `look fits next to a long name and is optional`() {
-		val look = Look(PinColor.BLACK, PinSymbol.LETTER)
+		val look = Look(PinColor.BLACK, PinSymbol.SUN)
 		val name = "\u00e4".repeat(12) // 24 bytes
 		val packet = ReportCodec(key, 1).encode(Report(position, name = name, look = look), 1, now)
 		assertEquals(true, packet.size <= ReportCodec.PACKET_SIZE + 16) // more is refused by version 0.7
@@ -122,6 +147,22 @@ class ReportCodecTest {
 		assertEquals(without.toList(), standard.toList())
 		assertEquals(Look(), father.decode(without, now)!!.report.look)
 		assertNull(father.decode(rider.encode(Report(position), 1, now), now)!!.report.look) // nothing new
+	}
+
+	/** Recorded with 0.9-beta2, so riders with the public versions still understand this one. */
+	@Test
+	fun `packets are the same as those of 0_9`() {
+		val codec = ReportCodec(key, 0x01020304)
+		val full = Report(
+			Position(48.137154, -11.576124, 23.4f, 271.5f, now - 7_000), Arrival(4_210, DestinationMark(12, 250)),
+			sos = true, hasSeenSos = true, message = 0x23, seenMessage = 0x31, battery = 63, sosNumber = 5,
+			name = "Alex", knowsName = true, look = Look(PinColor.TEAL, PinSymbol.HELMET)
+		)
+		val old = Report(Position(-33.9, 151.2, 0f, null, now - 600_000), isLeaving = true)
+		fun hex(packet: ByteArray) = packet.joinToString("") { "%02x".format(it) }
+		assertEquals(FULL_PACKET, hex(codec.encode(full, 1_797_999_999, now)))
+		assertEquals(LEAVING_PACKET, hex(codec.encode(old, 1_798_000_000, now)))
+		assertEquals("714f19029722c7ce079b14df24552ae0", InternetLink.topicOf(key))
 	}
 
 	@Test
@@ -169,6 +210,8 @@ class ReportCodecTest {
 	}
 
 	private companion object {
+		const val FULL_PACKET = "4d010203046b2b4d7f6927c3ac35592c207c38c3d6ebc620160dfa4838e1f6ee9eaa06cb0b12da973b654e8e6e"
+		const val LEAVING_PACKET = "4d010203046b2b4d800a558b94a7ca2bf380449bd71905bab3f39aa09c677d44f037ece092593c38"
 		const val OLD_PACKET = "4d11223344000000078e49da42c70f12ff41f5d771d6d0c0f84a7caa4e26c8b9c0432acc54"
 	}
 }

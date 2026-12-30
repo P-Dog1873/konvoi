@@ -69,18 +69,40 @@ class RideTest {
 	fun `arrows follow the rotation of the map`() {
 		val east = start.movedBy(1_000.0, 90.0)
 		val northUp = MapDirections(0, 200f)
-		assertEquals(271f, northUp.ridingDirection(271f)!!, 0.01f)
 		assertEquals(90f, northUp.directionTo(start, east)!!, 0.1f)
 		// riding west with the map turned that way, east is behind
 		val turned = MapDirections(1, 270f)
-		assertEquals(1f, turned.ridingDirection(271f)!!, 0.01f)
 		assertEquals(180f, turned.directionTo(start, east)!!, 0.1f)
-		// never moved yet or turned by hand
-		assertNull(MapDirections(1, null).ridingDirection(271f))
+		// never moved yet
 		assertNull(MapDirections(1, null).directionTo(start, east))
-		assertNull(MapDirections(3, 270f).ridingDirection(271f))
+		// without any help of OsmAnd as the rider sees it
 		assertEquals(180f, MapDirections(null, 270f).directionTo(start, east)!!, 0.1f)
-		assertNull(northUp.ridingDirection(null))
+	}
+
+	@Test
+	fun `arrows match what is drawn on the map`() {
+		for (top in 0 until 360 step 15) for (bearing in 0 until 360 step 15) {
+			val other = start.movedBy(800.0, bearing.toDouble())
+			val onScreen = normalizeDegrees((bearing - top).toFloat())
+			fun check(directions: MapDirections) {
+				val difference = normalizeDegrees(directions.directionTo(start, other)!! - onScreen + 180f) - 180f
+				assertEquals("top $top, bearing $bearing", 0f, difference, 0.5f)
+			}
+			check(MapDirections(1, top.toFloat())) // riding
+			check(MapDirections(1, 77f, top.toFloat())) // standing, the GPS still turns the map
+			check(MapDirections(3, 77f, 88f, normalizeDegrees(-top.toFloat()))) // turned by hand
+			check(MapDirections(3, 77f, 88f, -top.toFloat()))
+			check(MapDirections(1, null, null, -top.toFloat())) // before the first movement
+		}
+	}
+
+	@Test
+	fun `arrows ignore the direction of travel while north is up`() {
+		val west = start.movedBy(1_000.0, 270.0)
+		assertEquals(270f, MapDirections(0, 200f, 90f, 45f).directionTo(start, west)!!, 0.1f)
+		assertEquals(270f, MapDirections(0, null).directionTo(start, west)!!, 0.1f)
+		// OsmAnd has not told the angle yet
+		assertEquals(180f, MapDirections(3, 90f).directionTo(start, west)!!, 0.1f)
 	}
 
 	@Test
@@ -99,21 +121,18 @@ class RideTest {
 		val place = DestinationMark.of(47.5, 11.1)
 		val companion = start.movedBy(1_234.0, 90.0).copy(speed = 23.6f, time = now - 5_000)
 		val scene = Scene("Alex", Report(companion, Arrival(420, place)), emptyMap(), start, null, now)
-		val own = Arrival(600, place)
-		fun fields(scene: Scene, own: Arrival?) = CompanionWidget.entries.map { it.content(scene, own, texts).run { "$value/$note" } }
+		fun fields(scene: Scene) = CompanionWidget.entries.map { it.content(scene, texts).run { "$value/$note" } }
 
-		assertEquals(listOf("1,2 km/jetzt", "85/km/h", "3 min/vor dir", "jetzt/Alex", "SOS/antippen", "–/antippen", "–/Alex"), fields(scene, own))
-		assertEquals("4 min/hinter dir", fields(scene, Arrival(180, place))[2])
-		assertEquals("–/kein gleiches Ziel", fields(scene, null)[2])
+		assertEquals(listOf("1,2 km/Alex", "1,2 km/jetzt", "SOS/antippen", "–/antippen", "85/km/h", "jetzt/Alex", "–/Alex"), fields(scene))
 
-		// speed and arrival of an old report would be misleading
+		// the speed of an old report would be misleading
 		val later = Scene("Alex", scene.companion, emptyMap(), start, null, now + 120_000)
-		assertEquals(listOf("1,2 km/vor 2 min", "–/vor 2 min", "–/vor 2 min", "vor 2 min/Alex", "SOS/antippen", "–/antippen", "–/Alex"), fields(later, own))
+		assertEquals(listOf("1,2 km/Alex · vor 2 min", "1,2 km/vor 2 min", "SOS/antippen", "–/antippen", "–/vor 2 min", "vor 2 min/Alex", "–/Alex"), fields(later))
 
 		val waiting = Scene("Alex", null, emptyMap(), start, null, now)
-		assertEquals(List(4) { "–/wartet" } + "SOS/antippen" + "–/antippen" + "–/wartet", fields(waiting, own))
+		assertEquals(List(2) { "–/wartet" } + "SOS/antippen" + "–/antippen" + List(3) { "–/wartet" }, fields(waiting))
 
-		fun sosText(sos: Sos) = CompanionWidget.SOS.content(Scene("Alex", null, emptyMap(), start, null, now, sos), own, texts).note
+		fun sosText(sos: Sos) = CompanionWidget.SOS.content(Scene("Alex", null, emptyMap(), start, null, now, sos), texts).note
 		assertEquals("wird gesendet", sosText(Sos(own = true)))
 		assertEquals("angekommen", sosText(Sos(own = true, isReceived = true)))
 		assertEquals("Alex", sosText(Sos(own = true, isReceived = true, companion = true)))
@@ -124,11 +143,39 @@ class RideTest {
 		val now = 1_000_000L
 		val report = Report(start.copy(time = now - 200_000))
 		fun field(lostMinutes: Int?) = CompanionWidget.AGE
-			.content(Scene("Alex", report, emptyMap(), start, null, now, lostMinutes = lostMinutes), null, texts).run { "$value/$note" }
+			.content(Scene("Alex", report, emptyMap(), start, null, now, lostMinutes = lostMinutes), texts).run { "$value/$note" }
 		assertEquals("vor 3 min/Alex", field(null))
 		assertEquals("3 min/kein Kontakt", field(3))
 	}
 
+	@Test
+	fun `the other one of two is always reachable by route`() {
+		val now = 1_000_000L
+		val report = Report(start.copy(time = now - 2_000))
+		fun routes(report: Report?) = Convoy(listOf(Scene("Alex", report, emptyMap(), start, null, now))).run { routes.map { it.name } to callers }
+		assertEquals(Pair(listOf("Alex"), emptyList<Scene>()), routes(report)) // nobody calls, so the SOS window has none
+		assertEquals(emptyList<String>(), routes(null).first)
+	}
+
+	@Test
+	fun `overview shows the most important first`() {
+		val now = 1_000_000_000L
+		val report = Report(start.movedBy(900.0, 0.0).copy(time = now - 2_000))
+		val sent = MessageState(sent = QuickMessage.OK, sentTime = now - 1_000)
+		val received = MessageState(QuickMessage.FUEL, now - 60_000)
+		fun field(sos: Sos = Sos(), lostMinutes: Int? = null, messages: MessageState = MessageState()) = CompanionWidget.OVERVIEW
+			.content(Scene("Alex", report, emptyMap(), start, null, now, sos, messages, lostMinutes = lostMinutes), texts)
+			.run { "$value/$note" }
+
+		assertEquals("SOS/Alex · 900 m", field(Sos(companion = true), 4, received))
+		assertEquals("SOS/angekommen", field(Sos(own = true, isReceived = true), 4, received))
+		assertEquals("SOS/Alex · 900 m", field(Sos(own = true, companion = true), 4, received))
+		assertEquals("fehlt/Alex · 4 min", field(Sos(companion = true, isDismissed = true), 4, received))
+		assertEquals("SOS/Alex · läuft noch", field(Sos(companion = true, isDismissed = true), null, received))
+		assertEquals("Tanken/Alex · vor 1 min", field(messages = received))
+		assertEquals("OK/wird gesendet", field(messages = sent))
+		assertEquals("900 m/Alex", field())
+	}
 	@Test
 	fun `warns once when the riders lose each other`() {
 		val guard = DistanceGuard()

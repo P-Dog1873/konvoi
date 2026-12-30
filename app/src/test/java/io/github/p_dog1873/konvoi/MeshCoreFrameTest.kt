@@ -30,6 +30,24 @@ class MeshCoreFrameTest {
 		assertEquals(expected, MeshCoreFrame.parse(selfInfo()))
 	}
 
+	/** Built like CMD_DEVICE_QUERY is answered in MyMesh.cpp of companion 1.19.0. */
+	private fun deviceInfo(repeat: Byte): ByteArray = ByteBuffer.allocate(82).order(ByteOrder.LITTLE_ENDIAN)
+		.put(13).put(14).put(50).put(8) // code, protocol, contacts, channels
+		.putInt(123_456) // PIN
+		.put("10 Dec 2026".toByteArray().copyOf(12))
+		.put("Heltec V3".toByteArray().copyOf(40))
+		.put("v1.19.0".toByteArray().copyOf(20))
+		.put(repeat).put(1).array()
+
+	@Test
+	fun `reads whether the board repeats`() {
+		assertArrayEquals(byteArrayOf(22, 9), MeshCoreFrame.deviceQuery())
+		assertEquals(MeshCoreFrame.DeviceInfo(true), MeshCoreFrame.parse(deviceInfo(1)))
+		assertEquals(MeshCoreFrame.DeviceInfo(false), MeshCoreFrame.parse(deviceInfo(0)))
+		// before protocol 9 the answer ended with the version
+		assertEquals(MeshCoreFrame.DeviceInfo(false), MeshCoreFrame.parse(deviceInfo(1).copyOf(80)))
+	}
+
 	@Test
 	fun `rejects nonsense`() {
 		assertNull(MeshCoreFrame.parse(ByteArray(0)))
