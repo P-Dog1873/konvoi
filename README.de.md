@@ -35,13 +35,15 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 - SOS mit Alarm beim anderen
 - Auf Wunsch ein eigener MQTT-Server statt der öffentlichen (MQTT 3.1.1 über TLS mit gültigem Zertifikat)
 
-| Karte mit Spur und Widgets | Kein Kontakt |
+| Karte mit der Gruppe | Übersicht mit Nachrichten |
 |:---:|:---:|
-| <img src="docs/karte.png" width="300" alt="OsmAnd-Karte mit dem anderen Fahrer, seiner Spur und den Konvoi-Widgets"> | <img src="docs/kein-kontakt.png" width="300" alt="OsmAnd-Karte mit rotem Warndreieck: seit 3 Minuten kein Kontakt"> |
-| **SOS** | **Einrichten** |
-| <img src="docs/sos.png" width="300" alt="SOS-Fenster mit großem roten Knopf zum Halten"> | <img src="docs/start.png" width="300" alt="Startseite von Konvoi mit Name, Verbindung und Kennwort"> |
+| <img src="docs/karte.png" width="300" alt="OsmAnd-Karte mit Max, Tom und Eva, ihren Spuren und den Konvoi-Widgets"> | <img src="docs/uebersicht.png" width="300" alt="Übersicht mit allen Mitfahrern, großen Knöpfen für Nachrichten und SOS"> |
+| **Kein Kontakt** | **SOS** |
+| <img src="docs/kein-kontakt.png" width="300" alt="OsmAnd-Karte mit rotem Warndreieck: seit 3 Minuten kein Kontakt zu Eva"> | <img src="docs/sos.png" width="300" alt="SOS-Fenster mit großem roten Knopf zum Halten"> |
+| **Einrichten** | **Gruppe, Symbol und Farbe** |
+| <img src="docs/start.png" width="300" alt="Startseite von Konvoi mit Name, Verbindung und Kennwort"> | <img src="docs/gruppe.png" width="300" alt="Einstellungen für die Gruppe, das eigene Symbol und die eigene Farbe"> |
 
-Die Bilder zeigen den Testfahrer aus der Simulation an einem erfundenen Ort. Kartendaten © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, Oberfläche und Icons von OsmAnd © OsmAnd BV ([CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)).
+Die Bilder zeigen Testfahrer aus der Simulation an einem erfundenen Ort. Kartendaten © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, Oberfläche und Icons von OsmAnd © OsmAnd BV ([CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)).
 
 ## Was du brauchst
 

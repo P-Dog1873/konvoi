@@ -35,13 +35,15 @@ Konvoi is meant to keep that from happening again: you see where the other rider
 - Sends an SOS that sets off an alarm on the other phone
 - Works with your own MQTT server instead of the public ones, if you like (MQTT 3.1.1 over TLS with a valid certificate)
 
-| Map with trail and widgets | Contact lost |
+| Map with the group | Overview with messages |
 |:---:|:---:|
-| <img src="docs/karte-en.png" width="300" alt="OsmAnd map with the other rider, their trail and the Konvoi widgets"> | <img src="docs/kein-kontakt-en.png" width="300" alt="OsmAnd map with a red warning sign: no contact for 3 minutes"> |
-| **SOS** | **Setup** |
-| <img src="docs/sos-en.png" width="300" alt="SOS window with a big red button to hold for 3 seconds"> | <img src="docs/start-en.png" width="300" alt="Start page of Konvoi with name, connection and password"> |
+| <img src="docs/karte-en.png" width="300" alt="OsmAnd map with Max, Tom and Eva, their trails and the Konvoi widgets"> | <img src="docs/uebersicht-en.png" width="300" alt="Overview with all riders, big buttons for messages and SOS"> |
+| **Contact lost** | **SOS** |
+| <img src="docs/kein-kontakt-en.png" width="300" alt="OsmAnd map with a red warning sign: no contact with Eva for 3 minutes"> | <img src="docs/sos-en.png" width="300" alt="SOS window with a big red button to hold for 3 seconds"> |
+| **Setup** | **Group, symbol and color** |
+| <img src="docs/start-en.png" width="300" alt="Start page of Konvoi with name, connection and password"> | <img src="docs/gruppe-en.png" width="300" alt="Settings for the group, your own symbol and color"> |
 
-The screenshots show the German version with the simulated rider at a made-up location. Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, OsmAnd interface and icons © OsmAnd BV ([CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)).
+The screenshots show simulated riders at a made-up location. Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, OsmAnd interface and icons © OsmAnd BV ([CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/)).
 
 ## What you need
 
