@@ -92,6 +92,16 @@
 	<string name="own_message_hint">Message %1$d</string>
 	<string name="own_message_count">%1$d/%2$d</string>
 	<string name="own_messages_note">They appear as buttons during the ride, next to fuel, break and the others. Empty ones are left out. Everybody only enters what they want to send themselves. The text reaches the others if they have at least 0.10-beta8.</string>
+	<string name="section_recording">Save the ride</string>
+	<string name="recording_off">Off</string>
+	<string name="recording_messages">Only my messages</string>
+	<string name="recording_track">My messages and my track</string>
+	<string name="recording_folder">Folder: %1$s</string>
+	<string name="recording_folder_gone">Folder not available: %1$s. Please pick it again.</string>
+	<string name="recording_pick">Pick a folder</string>
+	<string name="recording_no_picker">This device has no way to pick a folder</string>
+	<string name="recording_failed">Konvoi cannot save the ride. Please pick the folder again.</string>
+	<string name="recording_note">Saves during the ride where and when you sent which message, and your track if you like. That works without a network and even if the message reaches nobody. Every day gets a GPX file in the folder you pick. Nothing of the others is saved.</string>
 	<string name="section_contact">No contact</string>
 	<string name="contact_sound">With sound</string>
 	<string name="contact_note">If nothing arrives from the other one for about 3 minutes, a hint appears with a button to the last known position. If they end their ride, you are told without a sound.</string>

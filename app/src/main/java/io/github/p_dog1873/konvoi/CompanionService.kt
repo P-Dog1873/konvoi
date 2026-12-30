@@ -58,6 +58,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 	/** Right after a tap. */
 	private var isPicking = false
 	private val farthestRider = FarthestRider()
+	private var recorder: Recorder? = null
 	private var own: Position? = null
 	private var ownBearing: Float? = null
 
@@ -167,6 +168,13 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			return
 		}
 		this.link = link
+		recorder = Recorder(this, preferences) {
+			handler.post {
+				if (this.link != null) {
+					showHint(RECORDING, getString(R.string.recording_failed), MainActivity::class.java)
+				}
+			}
+		}.also { it.check() }
 		showRiders()
 		CompanionStatus.isRunning = true
 		CompanionStatus.companion = getString(R.string.no_position)
@@ -250,6 +258,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			RideLog.note("ride ended")
 			RideLog.close()
 		}
+		recorder?.close()
+		recorder = null
 		link?.stop()
 		link = null
 		wakeLock?.release()
@@ -263,7 +273,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			map?.close()
 		}
 		worker?.quitSafely()
-		for (id in listOf(ALARM, OWN_DISTANCE, PROBLEM)) {
+		for (id in listOf(ALARM, OWN_DISTANCE, PROBLEM, RECORDING)) {
 			notifications().cancel(id)
 		}
 		for (rider in riders.all) {
@@ -311,6 +321,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			if (isMoving) location.bearing else null, timeOf(location)
 		)
 		own = position
+		recorder?.onPosition(position, location.hasAccuracy() && location.accuracy < MAX_TRACK_ERROR)
 		RideLog.count("GPS")
 		position.bearing?.let { ownBearing = it }
 		if (location.hasBearing() && location.bearing != 0f) { // OsmAnd ignores zero as well
@@ -356,6 +367,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			riders.all.forEach { notifications().cancel(idFor(MESSAGE, it)) }
 		} else {
 			RideLog.note("message sent")
+			recorder?.onMessage(message.words(texts), own, System.currentTimeMillis())
 		}
 		showRiders()
 		spreadNews()
@@ -849,6 +861,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val CONTACT = 5
 		private const val PROBLEM = 6
 		private const val OWN_DISTANCE = 7
+		private const val RECORDING = 8
 		private const val NOTIFICATIONS_PER_RIDER = 10
 		private const val HINT_REQUEST = 10
 		private const val ROUTE_REQUEST = 100
@@ -866,6 +879,7 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 		private const val NEWS_DURATION = 150_000L
 		private const val LOCATION_INTERVAL = 3_000L
 		private const val MAX_FIRST_AGE = 60_000L
+		private const val MAX_TRACK_ERROR = 50f // meters
 		private const val MIN_SPEED = 1.5f // m/s, below that the bearing is noise
 		private const val SURROUNDINGS_EVERY = 4
 		private const val LONG_PAUSE = 5 // seconds

@@ -30,6 +30,7 @@ Konvoi is meant to keep that from happening again: you see where the other rider
 - Adds widgets to OsmAnd, for example the other rider's distance and direction, speed and battery level
 - Puts everything into a single overview widget (beta): it always shows what matters most, which is an SOS, lost contact, a new message or the distance, in a group to whoever is farthest away. Tap it for big message and SOS buttons, and with two riders also for buttons that guide you to the other one or show them on the map. In a group it lists all riders with their distance. In a group the field for distance and direction shows where everybody is, for example “↑MT ↓E”: Max and Tom ahead of you, Eva behind you. Tap it to see them one by one with their distance
 - Sends short messages: break, fuel, wait for me, let's go, all fine. You can add up to four of your own before the ride (beta)
+- Saves the ride if you like (beta, off by default): writes your messages with place and time, and your track if wanted, to a folder on your phone, one GPX file per day. Works without a network. Nothing of the others is saved
 - Warns you when you get too far apart
 - Tells you when contact is lost: a red warning sign in the OsmAnd widget for the last report, and a notification with a button that takes you to the last known position
 - Sends an SOS that sets off an alarm on the other phone

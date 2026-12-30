@@ -91,6 +91,16 @@
 	<string name="own_message_hint">Nachricht %1$d</string>
 	<string name="own_message_count">%1$d/%2$d</string>
 	<string name="own_messages_note">Sie erscheinen unterwegs als Knöpfe, zusätzlich zu Tanken, Pause und den anderen. Leere fallen weg. Jeder trägt nur ein, was er selbst senden will. Der Text kommt bei den anderen an, wenn sie mindestens 0.10-beta8 haben.</string>
+	<string name="section_recording">Fahrt speichern</string>
+	<string name="recording_off">Aus</string>
+	<string name="recording_messages">Nur meine Nachrichten</string>
+	<string name="recording_track">Meine Nachrichten und meine Strecke</string>
+	<string name="recording_folder">Ordner: %1$s</string>
+	<string name="recording_folder_gone">Ordner nicht erreichbar: %1$s. Bitte neu auswählen.</string>
+	<string name="recording_pick">Ordner auswählen</string>
+	<string name="recording_no_picker">Auf diesem Gerät lässt sich kein Ordner auswählen</string>
+	<string name="recording_failed">Konvoi kann die Fahrt nicht speichern. Bitte Ordner neu auswählen.</string>
+	<string name="recording_note">Speichert während der Fahrt, wo und wann du welche Nachricht gesendet hast, auf Wunsch auch deine Strecke. Das geht ohne Netz und auch, wenn die Nachricht niemanden erreicht. Jeder Tag bekommt eine GPX-Datei in dem Ordner, den du aussuchst. Von den anderen wird nichts gespeichert.</string>
 	<string name="section_contact">Kein Kontakt</string>
 	<string name="contact_sound">Mit Ton</string>
 	<string name="contact_note">Kommt etwa 3 Minuten lang nichts mehr vom anderen an, erscheint ein Hinweis mit einem Knopf zur letzten bekannten Position. Beendet er seine Fahrt, erfährst du das ohne Ton.</string>

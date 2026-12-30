@@ -7,6 +7,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -45,6 +46,9 @@ class MainActivity : Activity() {
 	private var changedBoard: HeltecBoard? = null
 	private var isChangingPassword = false
 	private var isAdvancedOpen = false
+
+	/** Chosen, but still without a folder. */
+	private var wantedRecording: Recording? = null
 	private var wasRunning = false
 
 	override fun onCreate(savedInstanceState: Bundle?) {
@@ -100,6 +104,10 @@ class MainActivity : Activity() {
 		createSlider(
 			R.id.simulated, R.id.simulated_value, SimulatedLink.COUNTS, preferences.simulatedRiders, { preferences.simulatedRiders = it }
 		) { "$it" }
+		for ((id, recording) in RECORDINGS) {
+			findViewById<RadioButton>(id).setOnClickListener { setRecording(recording) }
+		}
+		findViewById<Button>(R.id.recording_pick).setOnClickListener { pickFolder() }
 		createIntervalChoice()
 		createWarningChoice()
 		createSwitch(R.id.contact_sound, preferences.hasContactSound) { preferences.hasContactSound = it }
@@ -122,6 +130,7 @@ class MainActivity : Activity() {
 		super.onStart()
 		createOsmandChoice() // OsmAnd may have been installed in the meantime
 		showLinkType() // a room may have been stored in the meantime
+		showRecording()
 		showSettings()
 		CompanionStatus.listeners.add(statusListener)
 		showStatus()
@@ -189,6 +198,51 @@ class MainActivity : Activity() {
 		switch.isSaveEnabled = false // the preference knows better
 		switch.isChecked = isOn
 		switch.setOnCheckedChangeListener { _, isNowOn -> onChanged(isNowOn) }
+	}
+
+	/** Asks for the folder first if there is none. Counts at once, even during a ride. */
+	private fun setRecording(recording: Recording) {
+		if (recording == Recording.OFF || preferences.recordingFolder != null) {
+			preferences.recording = recording
+			showRecording()
+		} else {
+			wantedRecording = recording
+			pickFolder()
+		}
+	}
+
+	private fun pickFolder() {
+		try {
+			startActivityForResult(Recorder.pickIntent(), REQUEST_FOLDER)
+		} catch (e: ActivityNotFoundException) {
+			toast(R.string.recording_no_picker)
+			showRecording()
+		}
+	}
+
+	override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+		super.onActivityResult(requestCode, resultCode, data)
+		if (requestCode != REQUEST_FOLDER) {
+			return
+		}
+		val folder = data?.data
+		if (resultCode == RESULT_OK && folder != null) {
+			Recorder.use(this, preferences, folder)
+			wantedRecording?.let { preferences.recording = it }
+		}
+		wantedRecording = null
+		showRecording()
+	}
+
+	private fun showRecording() {
+		val recording = preferences.recording
+		findViewById<RadioGroup>(R.id.recording).check(RECORDINGS.first { it.second == recording }.first)
+		val folder = preferences.recordingFolder
+		showIf(findViewById(R.id.recording_settings), recording != Recording.OFF && folder != null)
+		if (recording != Recording.OFF && folder != null) {
+			findViewById<TextView>(R.id.recording_folder).text =
+				getString(if (Recorder.isFolderThere(this, folder)) R.string.recording_folder else R.string.recording_folder_gone, Recorder.nameOf(folder))
+		}
 	}
 
 	private fun setLog(isOn: Boolean) {
@@ -675,6 +729,10 @@ class MainActivity : Activity() {
 		const val REQUEST_UNLOCK = 3
 		const val REQUEST_ROOM = 4
 		const val REQUEST_RESTORE = 5
+		const val REQUEST_FOLDER = 6
+		val RECORDINGS = listOf(
+			R.id.recording_off to Recording.OFF, R.id.recording_messages to Recording.MESSAGES, R.id.recording_track to Recording.TRACK
+		)
 		const val MIN_PASSWORD = 10
 	}
 }

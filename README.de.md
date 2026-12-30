@@ -30,6 +30,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
 - Übersicht in einem einzigen Widget (Beta): zeigt immer das Wichtigste, also SOS, fehlenden Kontakt, neue Nachricht oder die Entfernung, in einer Gruppe zu dem, der am weitesten weg ist. Antippen öffnet große Knöpfe für Nachrichten und SOS und zu zweit auch welche, die dich zum anderen führen oder ihn auf der Karte zeigen. In einer Gruppe stehen dort alle Mitfahrer mit Entfernung. Das Feld „Entfernung und Richtung“ zeigt in einer Gruppe, wo alle sind, zum Beispiel „↑MT ↓E“: Max und Tom vor dir, Eva hinter dir. Antippen zeigt sie einzeln mit Entfernung
 - Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar. Dazu bis zu vier eigene, die du vor der Fahrt anlegst (Beta)
+- Fahrt speichern (Beta, ab Werk aus): schreibt deine Nachrichten mit Ort und Uhrzeit und auf Wunsch deine Strecke in einen Ordner auf deinem Handy, pro Tag eine GPX-Datei. Geht ohne Netz. Von den anderen wird nichts gespeichert
 - Warnung, wenn ihr zu weit auseinander seid
 - Hinweis, wenn der Kontakt abreißt: ein rotes Warndreieck im OsmAnd-Widget für die letzte Meldung und eine Benachrichtigung mit einem Knopf zur letzten bekannten Position
 - SOS mit Alarm beim anderen
