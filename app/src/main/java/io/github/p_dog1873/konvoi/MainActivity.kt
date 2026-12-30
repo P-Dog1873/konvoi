@@ -130,10 +130,15 @@ class MainActivity : Activity() {
 		super.onStart()
 		createOsmandChoice() // OsmAnd may have been installed in the meantime
 		showLinkType() // a room may have been stored in the meantime
-		showRecording()
 		showSettings()
 		CompanionStatus.listeners.add(statusListener)
 		showStatus()
+	}
+
+	/** Also after a window above this one is closed, the folder may be gone by then. */
+	override fun onResume() {
+		super.onResume()
+		showRecording()
 	}
 
 	override fun onStop() {
@@ -231,7 +236,6 @@ class MainActivity : Activity() {
 			wantedRecording?.let { preferences.recording = it }
 		}
 		wantedRecording = null
-		showRecording()
 	}
 
 	private fun showRecording() {
@@ -240,8 +244,12 @@ class MainActivity : Activity() {
 		val folder = preferences.recordingFolder
 		showIf(findViewById(R.id.recording_settings), recording != Recording.OFF && folder != null)
 		if (recording != Recording.OFF && folder != null) {
+			val isThere = Recorder.isFolderThere(this, folder)
 			findViewById<TextView>(R.id.recording_folder).text =
-				getString(if (Recorder.isFolderThere(this, folder)) R.string.recording_folder else R.string.recording_folder_gone, Recorder.nameOf(folder))
+				getString(if (isThere) R.string.recording_folder else R.string.recording_folder_gone, Recorder.nameOf(folder))
+			if (!isThere) {
+				showIf(findViewById(R.id.more_settings), true) // the hint leads here
+			}
 		}
 	}
 
