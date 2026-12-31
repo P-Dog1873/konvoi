@@ -24,15 +24,20 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 ## Was es kann
 
 - Position des anderen live auf der OsmAnd-Karte, auf Wunsch mit seiner Spur der letzten Minuten
-- Zu zweit oder als Gruppe bis fünf Leute (Beta), auch ganz ohne Netz
+- Zu zweit oder als Gruppe bis fünf Leute, auch ganz ohne Netz
 - Eigenes Symbol (auch dein Anfangsbuchstabe) und eigene Farbe: So, wie du es einstellst, sieht dich der andere auf seiner Karte
 - Verbindung übers Internet, per Funk oder beides gleichzeitig
 - OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
-- Übersicht in einem einzigen Widget (Beta): zeigt immer das Wichtigste, also SOS, fehlenden Kontakt, neue Nachricht oder die Entfernung, in einer Gruppe zu dem, der am weitesten weg ist. Antippen öffnet große Knöpfe für Nachrichten und SOS und zu zweit auch welche, die dich zum anderen führen oder ihn auf der Karte zeigen. In einer Gruppe stehen dort alle Mitfahrer mit Entfernung. Das Feld „Entfernung und Richtung“ zeigt in einer Gruppe, wo alle sind, zum Beispiel „↑MT ↓E“: Max und Tom vor dir, Eva hinter dir. Antippen zeigt sie einzeln mit Entfernung
-- Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar. Dazu bis zu vier eigene, die du vor der Fahrt anlegst (Beta)
+- Übersicht in einem einzigen Widget: zeigt immer das Wichtigste, also SOS, fehlenden Kontakt, neue Nachricht oder die Entfernung, in einer Gruppe zu dem, der am weitesten weg ist. Antippen öffnet große Knöpfe für Nachrichten und SOS und zu zweit auch welche, die dich zum anderen führen oder ihn auf der Karte zeigen. In einer Gruppe stehen dort alle Mitfahrer mit Entfernung
+- Das Feld „Entfernung und Richtung“ zeigt in einer Gruppe, wo alle sind, zum Beispiel „↑MT ↓E“: Max und Tom vor dir, Eva hinter dir. Antippen zeigt sie einzeln mit Entfernung
+- Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar. Dazu bis zu vier eigene, die du vor der Fahrt anlegst. Du siehst, ob sie angekommen sind
+- Fahrt speichern (neu ab [0.11-beta1](https://github.com/P-Dog1873/konvoi/releases/tag/v0.11-beta1), ab Werk aus): schreibt deine Nachrichten mit Ort und Uhrzeit und auf Wunsch deine Strecke in einen Ordner auf deinem Handy, pro Tag eine GPX-Datei. Geht ohne Netz. Von den anderen wird nichts gespeichert
 - Warnung, wenn ihr zu weit auseinander seid
 - Hinweis, wenn der Kontakt abreißt: ein rotes Warndreieck im OsmAnd-Widget für die letzte Meldung und eine Benachrichtigung mit einem Knopf zur letzten bekannten Position
-- SOS mit Alarm beim anderen
+- SOS mit Alarm beim anderen. Du siehst, ob es angekommen ist
+- Navigiert ihr mit OsmAnd zum selben Ziel, siehst du, wer ungefähr wie viele Minuten früher da ist
+- Kilometer oder Meilen, so wie es in OsmAnd eingestellt ist
+- Ab Android 16 steht die laufende Fahrt oben in der Statusleiste
 - Auf Wunsch ein eigener MQTT-Server statt der öffentlichen (MQTT 3.1.1 über TLS mit gültigem Zertifikat)
 
 | Karte mit der Gruppe | Übersicht mit Nachrichten |
@@ -53,15 +58,15 @@ Die Bilder zeigen Testfahrer aus der Simulation an einem erfundenen Ort. Kartend
 
 ## So geht's los
 
-Auf beiden Handys:
+Auf jedem Handy:
 
-1. Die neueste APK unter [Releases](https://github.com/P-Dog1873/konvoi/releases) herunterladen und installieren. Android fragt dabei, ob du Apps aus dieser Quelle erlauben willst.
-2. Eigenen Namen eintragen, Verbindung wählen und dasselbe Kennwort eingeben, weiter unten bei „OsmAnd“ Symbol und Farbe aussuchen. Die vier Ziffern, die danach erscheinen, müssen auf beiden Handys gleich sein.
+1. Die APK der [aktuellen Version](https://github.com/P-Dog1873/konvoi/releases/latest) herunterladen und installieren. Android fragt dabei, ob du Apps aus dieser Quelle erlauben willst. Betas mit neuen Funktionen stehen unter [Releases](https://github.com/P-Dog1873/konvoi/releases).
+2. Eigenen Namen eintragen, Verbindung wählen und dasselbe Kennwort eingeben, weiter unten bei „OsmAnd“ Symbol und Farbe aussuchen. Die vier Ziffern, die danach erscheinen, müssen auf allen Handys gleich sein.
 3. Weiter unten auf „Fahrt starten“ tippen.
 4. Nur beim ersten Mal: Konvoi in OsmAnd unter Menü → Erweiterungen einschalten. Der Eintrag ist nur da, solange eine Fahrt läuft. Ab OsmAnd 5.5 gibt es dort einzelne [Freigaben](#freigaben).
 5. Wenn du magst, in OsmAnd unter „Anzeige konfigurieren“ die Konvoi-Widgets hinzufügen, ebenfalls während der Fahrt.
 
-Mit der Verbindung „Simulation“ kannst du alles alleine mit einem erfundenen Mitfahrer ausprobieren.
+Mit der Verbindung „Simulation“ kannst du alles alleine mit bis zu vier erfundenen Mitfahrern ausprobieren.
 
 ### Freigaben
 
@@ -85,9 +90,9 @@ Android selbst fragt nach diesen Berechtigungen:
 
 Auf Kontakte, Fotos, Mikrofon und Kamera greift Konvoi nicht zu.
 
-### Als Gruppe (Beta)
+### Als Gruppe
 
-Dafür brauchen alle mindestens Version 0.10-beta1 und dasselbe Kennwort.
+Dafür brauchen alle mindestens Version 0.10 und dasselbe Kennwort.
 
 1. Alle wählen bei „Wer fährt mit?“ die Gruppe und tippen auf „Raum für die Gruppe“.
 2. Einer öffnet den Raum, die anderen treten bei. Das geht übers Internet oder, wenn alle ein Heltec haben, auch per Funk.
@@ -105,7 +110,7 @@ Dafür brauchen alle mindestens Version 0.10-beta1 und dasselbe Kennwort.
 
 ### Wenn etwas nicht klappt
 
-Schalte in Konvoi unter „Hilfe“ das Protokoll ein (ab 0.9-beta2) und fahr noch mal, zum Ausprobieren reicht die Simulation. Danach kannst du es mit „Protokoll senden“ verschicken oder an ein [Issue](https://github.com/P-Dog1873/konvoi/issues) hängen. Drin steht nur Technisches, zum Beispiel Verbindungsabbrüche, GPS-Empfang, Akkustand, Handymodell und Uhrzeiten. Standort, Namen, Kennwort und der Inhalt von Nachrichten stehen nicht drin.
+Schalte in Konvoi unter „Hilfe“ das Protokoll ein und fahr noch mal, zum Ausprobieren reicht die Simulation. Danach kannst du es mit „Protokoll senden“ verschicken oder an ein [Issue](https://github.com/P-Dog1873/konvoi/issues) hängen. Drin steht nur Technisches, zum Beispiel Verbindungsabbrüche, GPS-Empfang, Akkustand, Handymodell und Uhrzeiten. Standort, Namen, Kennwort und der Inhalt von Nachrichten stehen nicht drin.
 
 ## Selbst bauen
 

@@ -14,7 +14,7 @@ Thanks for having a look! This is a small hobby project, so answers may take a f
 - **Translation:** the app speaks English and German. For another language copy `app/src/main/res/values/strings.xml` to its own folder, for example `values-fr`, and translate it. Set `language` in the file to the language code.
 - **Radio tests:** which boards, settings and distances work? A report without any code is already a great help. With one or two boards and a Windows PC, `tools/radio-test` rides without any phone.
 - **Radio rules outside Europe:** `LoraSettings` knows the European limits only and treats everything else with a careful 1 %.
-- **Accessibility:** a few fields on the start screen have no label for screen readers.
+- **Accessibility:** go through the app with a screen reader such as TalkBack and report or fix what is hard to use.
 
 ## Bigger plans
 
@@ -36,6 +36,10 @@ All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
 | `Packets`, `GroupCodec` | what riders of a group send |
 | `SendPlan`, `LoraSettings`, `Turns`, `RoomPace` | when something may be sent |
 | `OsmAndMap`, `CompanionWidget`, `PinImages` | everything shown in OsmAnd |
+| `DistanceGuard`, `ContactGuard` | when to warn about distance and lost contact |
+| `Recorder`, `GpxFile` | saving your own ride as GPX (from 0.11-beta1 on) |
+| `RideLog`, `LogFile` | the log for finding problems |
+| `Preferences` | all settings |
 | `Look`, `PinPainter`, `LookPicker` | symbol and color of a rider |
 | `Texts`, `Units`, `res/values*/strings.xml` | words, languages and units |
 | `MainActivity`, `RoomActivity`, `SosActivity`, `MessageActivity`, `OverviewActivity`, `NextRiderActivity` | the screens |
