@@ -43,7 +43,7 @@ Konvoi is meant to keep that from happening again: you see where the other rider
 
 | Map with the group | All riders and messages |
 |:---:|:---:|
-| <img src="docs/karte-en.png" width="300" alt="OsmAnd map with Max, Tom and Eva, their trails and the Konvoi widgets"> | <img src="docs/uebersicht-en.png" width="300" alt="Overview with all riders, big buttons for messages and SOS"> |
+| <img src="docs/karte-en.png" width="300" alt="OsmAnd map with Max, Tom and Eva, their trails and the Konvoi widgets"> | <img src="docs/uebersicht-en.png" width="300" alt="Window with the SOS button at the top, all riders and big message buttons"> |
 | **Contact lost** | **SOS** |
 | <img src="docs/kein-kontakt-en.png" width="300" alt="OsmAnd map with a red warning sign: no contact with Eva for 3 minutes"> | <img src="docs/sos-en.png" width="300" alt="SOS window with a big red button to hold for 3 seconds"> |
 | **Setup** | **Group, symbol and color** |

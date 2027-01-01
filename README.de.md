@@ -43,7 +43,7 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 
 | Karte mit der Gruppe | Alle Mitfahrer und Nachrichten |
 |:---:|:---:|
-| <img src="docs/karte.png" width="300" alt="OsmAnd-Karte mit Max, Tom und Eva, ihren Spuren und den Konvoi-Widgets"> | <img src="docs/uebersicht.png" width="300" alt="Übersicht mit allen Mitfahrern, großen Knöpfen für Nachrichten und SOS"> |
+| <img src="docs/karte.png" width="300" alt="OsmAnd-Karte mit Max, Tom und Eva, ihren Spuren und den Konvoi-Widgets"> | <img src="docs/uebersicht.png" width="300" alt="Fenster mit dem SOS-Knopf ganz oben, allen Mitfahrern und großen Knöpfen für Nachrichten"> |
 | **Kein Kontakt** | **SOS** |
 | <img src="docs/kein-kontakt.png" width="300" alt="OsmAnd-Karte mit rotem Warndreieck: seit 3 Minuten kein Kontakt zu Eva"> | <img src="docs/sos.png" width="300" alt="SOS-Fenster mit großem roten Knopf zum Halten"> |
 | **Einrichten** | **Gruppe, Symbol und Farbe** |
