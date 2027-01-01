@@ -68,7 +68,7 @@ class OverviewActivity : Activity() {
 		super.onStop()
 	}
 
-	/** Two in a row below the others, so that the SOS button stays where it is. */
+	/** Two in a row below the others. */
 	private fun showOwnMessages() {
 		val height = (MESSAGE_HEIGHT * resources.displayMetrics.density).toInt()
 		val list = findViewById<LinearLayout>(R.id.overview_own)
@@ -140,7 +140,7 @@ class OverviewActivity : Activity() {
 
 		showIf(findViewById(R.id.overview_messages), convoy != null)
 		// next to an alarm it would look like the way to switch it off, but call for help as well
-		findViewById<View>(R.id.overview_sos).visibility = if (sos.own || sos.isAlarm) View.INVISIBLE else View.VISIBLE
+		showIf(findViewById(R.id.overview_sos), convoy != null && !sos.own && !sos.isAlarm)
 	}
 
 	/** Everybody with distance, a tap shows them on the map. */

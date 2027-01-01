@@ -66,7 +66,7 @@ object RideLog {
 			if (osmand == null) "no OsmAnd" else "$osmand ${versionOf(context, osmand)}",
 			"connection ${preferences.linkType}, ${describeParty(preferences)}, own server ${onOff(preferences.server != null)}, every ${preferences.updateSeconds} s, " +
 					"distance warning ${onOff(preferences.warnDistance != 0)}, contact sound ${onOff(preferences.hasContactSound)}, " +
-					"trail ${onOff(preferences.showsTrail)}",
+					"trail ${onOff(preferences.showsTrail)}, recording ${preferences.recording}",
 			"notifications ${onOff(notifications)}, battery optimization ${onOff(!isUnrestricted)}"
 		)
 	}
@@ -77,7 +77,7 @@ object RideLog {
 		else -> "two riders"
 	}
 
-	private fun versionOf(context: Context, name: String): String? = context.packageManager.getPackageInfo(name, 0).versionName
+	fun versionOf(context: Context, name: String): String? = context.packageManager.getPackageInfo(name, 0).versionName
 
 	private fun onOff(isOn: Boolean) = if (isOn) "on" else "off"
 

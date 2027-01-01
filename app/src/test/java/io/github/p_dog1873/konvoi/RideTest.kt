@@ -123,11 +123,11 @@ class RideTest {
 		val scene = Scene("Alex", Report(companion, Arrival(420, place)), emptyMap(), start, null, now)
 		fun fields(scene: Scene) = CompanionWidget.entries.map { it.content(scene, texts).run { "$value/$note" } }
 
-		assertEquals(listOf("1,2 km/Alex", "1,2 km/jetzt", "SOS/antippen", "–/antippen", "85/km/h", "jetzt/Alex", "–/Alex"), fields(scene))
+		assertEquals(listOf("da/Alex", "1,2 km/jetzt", "SOS/antippen", "–/antippen", "85/km/h", "jetzt/Alex", "–/Alex"), fields(scene))
 
 		// the speed of an old report would be misleading
 		val later = Scene("Alex", scene.companion, emptyMap(), start, null, now + 120_000)
-		assertEquals(listOf("1,2 km/Alex · vor 2 min", "1,2 km/vor 2 min", "SOS/antippen", "–/antippen", "–/vor 2 min", "vor 2 min/Alex", "–/Alex"), fields(later))
+		assertEquals(listOf("da/Alex", "1,2 km/vor 2 min", "SOS/antippen", "–/antippen", "–/vor 2 min", "vor 2 min/Alex", "–/Alex"), fields(later))
 
 		val waiting = Scene("Alex", null, emptyMap(), start, null, now)
 		assertEquals(List(2) { "–/wartet" } + "SOS/antippen" + "–/antippen" + List(3) { "–/wartet" }, fields(waiting))
@@ -171,10 +171,15 @@ class RideTest {
 		assertEquals("SOS/angekommen", field(Sos(own = true, isReceived = true), 4, received))
 		assertEquals("SOS/Alex · 900 m", field(Sos(own = true, companion = true), 4, received))
 		assertEquals("fehlt/Alex · 4 min", field(Sos(companion = true, isDismissed = true), 4, received))
-		assertEquals("SOS/Alex · läuft noch", field(Sos(companion = true, isDismissed = true), null, received))
+		assertEquals("SOS/Alex", field(Sos(companion = true, isDismissed = true), null, received))
 		assertEquals("Tanken/Alex · vor 1 min", field(messages = received))
 		assertEquals("OK/wird gesendet", field(messages = sent))
-		assertEquals("900 m/Alex", field())
+		assertEquals("da/Alex", field()) // the other field shows the distance
+		fun calm(report: Report?, later: Long, silence: Long? = later) = CompanionWidget.OVERVIEW
+			.content(Scene("Alex", report, emptyMap(), start, null, now + later, silence = silence), texts).run { "$value/$note" }
+		assertEquals("2 min/still", calm(report, 120_000))
+		assertEquals("da/Alex", calm(report, 300_000, silence = 5_000)) // without GPS the position gets old, but there is contact
+		assertEquals("–/wartet", calm(null, 0))
 	}
 	@Test
 	fun `warns once when the riders lose each other`() {

@@ -14,10 +14,10 @@ package io.github.p_dog1873.konvoi
  */
 enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String) {
 
-	/** Shows only what matters most right now and opens [OverviewActivity]. In a group see also [FarthestRider]. */
+	/** Shows only what matters most right now and opens [OverviewActivity]. In a group see also [FarthestRider], for two it leaves the distance to [DISTANCE]. */
 	OVERVIEW("mitfahrer_overview", R.string.widget_overview, "ic_action_group2"),
 
-	/** In a group the directions of all riders at once, see [GroupDirections]. A tap shows them one by one. */
+	/** Where the other one is, a tap shows them on the map. In a group the directions of all riders at once, see [GroupDirections], and a tap shows them one by one. */
 	DISTANCE("mitfahrer_widget", R.string.widget_distance, "ic_action_target_direction_on"),
 	SOS("mitfahrer_sos", R.string.widget_sos, "ic_action_alert"),
 	MESSAGE("mitfahrer_message", R.string.widget_message, "ic_action_message"),
@@ -39,9 +39,14 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 		else -> {
 			val scene = convoy.shown
 			if (scene == null) Content(NOTHING, texts.get(R.string.group_nobody))
+			else if (this == DISTANCE) picked(scene, texts)
 			else content(scene, texts).let { if (it.note == scene.name) it else it.copy(note = note(scene.name, it.note)) }
 		}
 	}
+
+	/** A small field has hardly any room next to the distance, so the name has to be enough. The age of an old position matters more than the name, which the color tells as well. */
+	private fun picked(scene: Scene, texts: Texts): Content =
+		content(scene, texts).let { it.copy(note = if (scene.isFresh || scene.place == null) scene.name else note(it.note, scene.name)) }
 
 	fun content(scene: Scene, texts: Texts): Content {
 		if (this == SOS) {
@@ -98,7 +103,7 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 		Topic.SOS -> convoy.alarms.singleOrNull()?.let { overview(it, texts) } ?: groupSos(convoy, texts)
 		Topic.LOST -> convoy.lost.singleOrNull()?.let { Content(texts.get(R.string.field_missing), note(it.name, "${it.lostMinutes} min")) }
 			?: Content(texts.get(R.string.field_missing_many), Convoy.names(convoy.lost))
-		Topic.SOS_RUNNING -> Content("SOS", note(Convoy.names(convoy.callers), texts.get(R.string.field_running)))
+		Topic.SOS_RUNNING -> Content("SOS", Convoy.names(convoy.callers))
 		Topic.RECEIVED, Topic.SENT -> groupMessage(convoy, texts)
 		Topic.NONE -> convoy.featured?.let { farthest(it, texts) } ?: convoy.attendance(texts).let { (count, note) -> Content(count, note) }
 	}
@@ -116,11 +121,20 @@ enum class CompanionWidget(val id: String, val title: Int, val menuIcon: String)
 		return when (scene.topic) {
 			Topic.SOS -> if (scene.sos.isAlarm) Content("SOS", note(distance)) else sos(scene, texts)
 			Topic.LOST -> Content(texts.get(R.string.field_missing), note("${scene.lostMinutes} min"))
-			Topic.SOS_RUNNING -> Content("SOS", note(texts.get(R.string.field_running)))
+			Topic.SOS_RUNNING -> Content("SOS", scene.name) // OsmAnd cuts off longer notes, the pale icon tells the rest
 			Topic.RECEIVED -> message(scene.messages, scene.now, texts).let { it.copy(note = note(it.note)) }
 			Topic.SENT -> message(scene.messages, scene.now, texts)
-			Topic.NONE -> place(scene, texts)
+			Topic.NONE -> there(scene, texts)
 		}
+	}
+
+	/** For two riders, [DISTANCE] tells how far away the other one is. */
+	private fun there(scene: Scene, texts: Texts): Content {
+		if (scene.place == null) {
+			return place(scene, texts)
+		}
+		return scene.quietMinutes?.let { Content("$it min", texts.get(R.string.field_quiet)) }
+			?: Content(texts.get(R.string.field_there), scene.name)
 	}
 
 	/** How far away, and how long ago if that is not fresh any more. */

@@ -27,20 +27,21 @@ Damit so etwas nicht noch mal passiert, gibt es Konvoi: Du siehst, wo der andere
 - Zu zweit oder als Gruppe bis fünf Leute, auch ganz ohne Netz
 - Eigenes Symbol (auch dein Anfangsbuchstabe) und eigene Farbe: So, wie du es einstellst, sieht dich der andere auf seiner Karte
 - Verbindung übers Internet, per Funk oder beides gleichzeitig
-- OsmAnd-Widgets, zum Beispiel für Entfernung und Richtung, Tempo und Akkustand des anderen
-- Übersicht in einem einzigen Widget: zeigt immer das Wichtigste, also SOS, fehlenden Kontakt, neue Nachricht oder die Entfernung, in einer Gruppe zu dem, der am weitesten weg ist. Antippen öffnet große Knöpfe für Nachrichten und SOS und zu zweit auch welche, die dich zum anderen führen oder ihn auf der Karte zeigen. In einer Gruppe stehen dort alle Mitfahrer mit Entfernung
-- Das Feld „Entfernung und Richtung“ zeigt in einer Gruppe, wo alle sind, zum Beispiel „↑MT ↓E“: Max und Tom vor dir, Eva hinter dir. Antippen zeigt sie einzeln mit Entfernung
+- OsmAnd-Widgets, zum Beispiel für Tempo und Akkustand des anderen. Die zwei wichtigsten heißen „Was ist los?“ und „Wo sind die anderen?“
+- „Was ist los?“ zeigt immer das Wichtigste, also SOS, fehlenden Kontakt oder eine neue Nachricht. Sonst steht dort zu zweit „da“, solange der Kontakt steht, und in einer Gruppe, wer am weitesten weg ist. Antippen öffnet den SOS-Knopf und große Knöpfe für Nachrichten, zu zweit auch welche, die dich zum anderen führen oder ihn auf der Karte zeigen. In einer Gruppe stehen dort alle Mitfahrer mit Entfernung
+- „Wo sind die anderen?“ zeigt zu zweit Entfernung und Richtung, Antippen zeigt den anderen auf der Karte. In einer Gruppe siehst du alle auf einmal, zum Beispiel „↑MT ↓E“: Max und Tom vor dir, Eva hinter dir. Antippen zeigt sie dann einzeln mit Entfernung
 - Kurze Nachrichten: Pause, Tanken, Warte auf mich, Weiter geht's, Alles klar. Dazu bis zu vier eigene, die du vor der Fahrt anlegst. Du siehst, ob sie angekommen sind
-- Fahrt speichern (neu ab [0.11-beta1](https://github.com/P-Dog1873/konvoi/releases/tag/v0.11-beta1), ab Werk aus): schreibt deine Nachrichten mit Ort und Uhrzeit und auf Wunsch deine Strecke in einen Ordner auf deinem Handy, pro Tag eine GPX-Datei. Geht ohne Netz. Von den anderen wird nichts gespeichert
+- Fahrt speichern (ab Werk aus): schreibt deine Nachrichten mit Ort und Uhrzeit und auf Wunsch deine Strecke in einen Ordner auf deinem Handy, pro Tag eine GPX-Datei. Geht ohne Netz. Von den anderen wird nichts gespeichert
 - Warnung, wenn ihr zu weit auseinander seid
 - Hinweis, wenn der Kontakt abreißt: ein rotes Warndreieck im OsmAnd-Widget für die letzte Meldung und eine Benachrichtigung mit einem Knopf zur letzten bekannten Position
 - SOS mit Alarm beim anderen. Du siehst, ob es angekommen ist
 - Navigiert ihr mit OsmAnd zum selben Ziel, siehst du, wer ungefähr wie viele Minuten früher da ist
 - Kilometer oder Meilen, so wie es in OsmAnd eingestellt ist
+- Hilfe in der App: „So funktioniert Konvoi“ erklärt alle Felder und Knöpfe mit Beispielen, auch ohne Netz
 - Ab Android 16 steht die laufende Fahrt oben in der Statusleiste
 - Auf Wunsch ein eigener MQTT-Server statt der öffentlichen (MQTT 3.1.1 über TLS mit gültigem Zertifikat)
 
-| Karte mit der Gruppe | Übersicht mit Nachrichten |
+| Karte mit der Gruppe | Alle Mitfahrer und Nachrichten |
 |:---:|:---:|
 | <img src="docs/karte.png" width="300" alt="OsmAnd-Karte mit Max, Tom und Eva, ihren Spuren und den Konvoi-Widgets"> | <img src="docs/uebersicht.png" width="300" alt="Übersicht mit allen Mitfahrern, großen Knöpfen für Nachrichten und SOS"> |
 | **Kein Kontakt** | **SOS** |
@@ -64,7 +65,7 @@ Auf jedem Handy:
 2. Eigenen Namen eintragen, Verbindung wählen und dasselbe Kennwort eingeben, weiter unten bei „OsmAnd“ Symbol und Farbe aussuchen. Die vier Ziffern, die danach erscheinen, müssen auf allen Handys gleich sein.
 3. Weiter unten auf „Fahrt starten“ tippen.
 4. Nur beim ersten Mal: Konvoi in OsmAnd unter Menü → Erweiterungen einschalten. Der Eintrag ist nur da, solange eine Fahrt läuft. Ab OsmAnd 5.5 gibt es dort einzelne [Freigaben](#freigaben).
-5. Wenn du magst, in OsmAnd unter „Anzeige konfigurieren“ die Konvoi-Widgets hinzufügen, ebenfalls während der Fahrt.
+5. Wenn du magst, in OsmAnd unter „Anzeige konfigurieren“ die Konvoi-Widgets hinzufügen, ebenfalls während der Fahrt. Was sie zeigen, steht in Konvoi unter „Hilfe“ bei „So funktioniert Konvoi“.
 
 Mit der Verbindung „Simulation“ kannst du alles alleine mit bis zu vier erfundenen Mitfahrern ausprobieren.
 

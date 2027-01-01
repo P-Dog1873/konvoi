@@ -4,6 +4,7 @@
 package io.github.p_dog1873.konvoi
 
 import android.content.Context
+import android.net.Uri
 import android.util.Base64
 import java.security.SecureRandom
 import java.util.Locale
@@ -123,6 +124,17 @@ class Preferences(context: Context) {
 	var writesLog: Boolean
 		get() = store.getBoolean("log", false)
 		set(value) = store.edit().putBoolean("log", value).apply()
+
+	/** What [Recorder] writes. Off without a folder. */
+	var recording: Recording
+		get() = store.getString("recording", null)
+			.let { name -> Recording.entries.find { it.name == name } }?.takeIf { recordingFolder != null } ?: Recording.OFF
+		set(value) = store.edit().putString("recording", value.name).apply()
+
+	/** Folder the rider picked for it, null if there is none yet. */
+	var recordingFolder: Uri?
+		get() = store.getString("recording_folder", null)?.let { Uri.parse(it) }
+		set(value) = store.edit().putString("recording_folder", value?.toString()).apply()
 
 	/** Package of the OsmAnd app to draw in, null for the first one installed. */
 	var osmandPackage: String?

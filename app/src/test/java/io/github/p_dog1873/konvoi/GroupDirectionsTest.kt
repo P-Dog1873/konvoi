@@ -38,14 +38,25 @@ class GroupDirectionsTest {
 	@Test
 	fun `scattered riders are counted and listed in the small line`() {
 		assertEquals("↑1 ↓2/↑M ↘T ↓E", text("Max" to 0, "Tom" to 135, "Eva" to 180))
-		assertEquals("↑3 ↓1/↑M →T ↓E ←K", text("Max" to 0, "Tom" to 90, "Eva" to 180, "Kim" to 270))
+		assertEquals("↑3 ↓1/↑M ↔TK ↓E", text("Max" to 0, "Tom" to 90, "Eva" to 180, "Kim" to 270))
 		assertEquals("↑4/↑MTEK", text("Max" to 0, "Tom" to 0, "Eva" to 0, "Kim" to 0))
 		// whoever is beside is neither ahead nor behind
 		assertEquals("↔2/→M ←T", text("Max" to 90, "Tom" to 270))
-		assertEquals("↑1 ↔2/↑M →T ←E", text("Max" to 0, "Tom" to 90, "Eva" to 270))
+		assertEquals("↑1 ↔2/↑M→T←E", text("Max" to 0, "Tom" to 90, "Eva" to 270))
 		// two directions keep their arrows
-		assertEquals("→2 ?1/→MT ?E", text("Max" to 90, "Tom" to 90, "Eva" to null))
+		assertEquals("?1 →2/?E →MT", text("Max" to 90, "Tom" to 90, "Eva" to null))
 		assertEquals("↗2 ↓2/↗MT ↓EK", text("Max" to 45, "Tom" to 45, "Eva" to 180, "Kim" to 180))
+	}
+
+	@Test
+	fun `small line gets less exact before somebody is cut off`() {
+		fun details(screen: Int, vararg riders: Pair<String, Int?>) = GroupDirections(riders.mapIndexed { index, (name, degrees) ->
+			GroupDirections.Rider(name, PinColor.entries[index], degrees?.toFloat())
+		}, GroupDirections.room(screen, 1f), GroupDirections.lineRoom(screen, 1f)).details
+		val scattered = arrayOf<Pair<String, Int?>>("Max" to 0, "Tom" to 90, "Eva" to 180, "Kim" to 270)
+		assertEquals("↑M→T↓E←K", details(540, *scattered))
+		assertEquals("↑MTK ↓E", details(375, *scattered))
+		assertEquals("?K↑M↗T↓E", details(411, "Max" to 0, "Tom" to 45, "Eva" to 180, "Kim" to null))
 	}
 
 	@Test
@@ -76,7 +87,7 @@ class GroupDirectionsTest {
 
 	@Test
 	fun `whoever has no direction is behind a question mark`() {
-		assertEquals("↑M ?T", text("Max" to 0, "Tom" to null))
+		assertEquals("?T ↑M", text("Max" to 0, "Tom" to null))
 		assertEquals("?MT", text("Max" to null, "Tom" to null))
 		assertEquals(1, of("Max" to 0, "Tom" to null).marks.size)
 	}

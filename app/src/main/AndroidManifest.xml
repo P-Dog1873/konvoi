@@ -56,6 +56,12 @@
 			android:label="@string/room_title"
 			android:parentActivityName=".MainActivity" />
 
+		<activity
+			android:name=".HelpActivity"
+			android:exported="false"
+			android:label="@string/help_title"
+			android:parentActivityName=".MainActivity" />
+
 		<!-- Opened by OsmAnd with a tap on the SOS field. It does nothing until the button is held. -->
 		<activity
 			android:name=".SosActivity"
@@ -86,7 +92,7 @@
 			android:taskAffinity="io.github.p_dog1873.konvoi.overview"
 			android:theme="@style/OverMap" />
 
-		<!-- Opened by OsmAnd with a tap on a field during a ride with a group. It stays invisible. -->
+		<!-- Opened by OsmAnd with a tap on a field that shows the next rider or moves the map. It stays invisible. -->
 		<activity
 			android:name=".NextRiderActivity"
 			android:excludeFromRecents="true"

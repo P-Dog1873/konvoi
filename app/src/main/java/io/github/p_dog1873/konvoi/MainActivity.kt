@@ -7,6 +7,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -45,12 +46,15 @@ class MainActivity : Activity() {
 	private var changedBoard: HeltecBoard? = null
 	private var isChangingPassword = false
 	private var isAdvancedOpen = false
+
+	/** Chosen, but still without a folder. */
+	private var wantedRecording: Recording? = null
 	private var wasRunning = false
 
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.main)
-		actionBar?.setSubtitle(R.string.app_subtitle)
+		actionBar?.subtitle = getString(R.string.app_subtitle, RideLog.versionOf(this, packageName))
 		preferences = Preferences(this)
 		search = HeltecSearch(this, handler)
 
@@ -100,6 +104,10 @@ class MainActivity : Activity() {
 		createSlider(
 			R.id.simulated, R.id.simulated_value, SimulatedLink.COUNTS, preferences.simulatedRiders, { preferences.simulatedRiders = it }
 		) { "$it" }
+		for ((id, recording) in RECORDINGS) {
+			findViewById<RadioButton>(id).setOnClickListener { setRecording(recording) }
+		}
+		findViewById<Button>(R.id.recording_pick).setOnClickListener { pickFolder() }
 		createIntervalChoice()
 		createWarningChoice()
 		createSwitch(R.id.contact_sound, preferences.hasContactSound) { preferences.hasContactSound = it }
@@ -109,6 +117,7 @@ class MainActivity : Activity() {
 			if (convoy?.isGroup == true) startActivity(Intent(this, OverviewActivity::class.java))
 			else convoy?.shown?.let { showOnMap(it) }
 		}
+		findViewById<Button>(R.id.help).setOnClickListener { startActivity(Intent(this, HelpActivity::class.java)) }
 		createSwitch(R.id.log, preferences.writesLog) { setLog(it) }
 		findViewById<Button>(R.id.log_send).setOnClickListener { startActivity(RideLog.sendIntent(this)) }
 		findViewById<Button>(R.id.log_delete).setOnClickListener {
@@ -125,6 +134,12 @@ class MainActivity : Activity() {
 		showSettings()
 		CompanionStatus.listeners.add(statusListener)
 		showStatus()
+	}
+
+	/** Also after a window above this one is closed, the folder may be gone by then. */
+	override fun onResume() {
+		super.onResume()
+		showRecording()
 	}
 
 	override fun onStop() {
@@ -189,6 +204,54 @@ class MainActivity : Activity() {
 		switch.isSaveEnabled = false // the preference knows better
 		switch.isChecked = isOn
 		switch.setOnCheckedChangeListener { _, isNowOn -> onChanged(isNowOn) }
+	}
+
+	/** Asks for the folder first if there is none. Counts at once, even during a ride. */
+	private fun setRecording(recording: Recording) {
+		if (recording == Recording.OFF || preferences.recordingFolder != null) {
+			preferences.recording = recording
+			showRecording()
+		} else {
+			wantedRecording = recording
+			pickFolder()
+		}
+	}
+
+	private fun pickFolder() {
+		try {
+			startActivityForResult(Recorder.pickIntent(), REQUEST_FOLDER)
+		} catch (e: ActivityNotFoundException) {
+			toast(R.string.recording_no_picker)
+			showRecording()
+		}
+	}
+
+	override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+		super.onActivityResult(requestCode, resultCode, data)
+		if (requestCode != REQUEST_FOLDER) {
+			return
+		}
+		val folder = data?.data
+		if (resultCode == RESULT_OK && folder != null) {
+			Recorder.use(this, preferences, folder)
+			wantedRecording?.let { preferences.recording = it }
+		}
+		wantedRecording = null
+	}
+
+	private fun showRecording() {
+		val recording = preferences.recording
+		findViewById<RadioGroup>(R.id.recording).check(RECORDINGS.first { it.second == recording }.first)
+		val folder = preferences.recordingFolder
+		showIf(findViewById(R.id.recording_settings), recording != Recording.OFF && folder != null)
+		if (recording != Recording.OFF && folder != null) {
+			val isThere = Recorder.isFolderThere(this, folder)
+			findViewById<TextView>(R.id.recording_folder).text =
+				getString(if (isThere) R.string.recording_folder else R.string.recording_folder_gone, Recorder.nameOf(folder))
+			if (!isThere) {
+				showIf(findViewById(R.id.more_settings), true) // the hint leads here
+			}
+		}
 	}
 
 	private fun setLog(isOn: Boolean) {
@@ -675,6 +738,10 @@ class MainActivity : Activity() {
 		const val REQUEST_UNLOCK = 3
 		const val REQUEST_ROOM = 4
 		const val REQUEST_RESTORE = 5
+		const val REQUEST_FOLDER = 6
+		val RECORDINGS = listOf(
+			R.id.recording_off to Recording.OFF, R.id.recording_messages to Recording.MESSAGES, R.id.recording_track to Recording.TRACK
+		)
 		const val MIN_PASSWORD = 10
 	}
 }

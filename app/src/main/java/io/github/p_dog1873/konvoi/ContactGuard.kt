@@ -19,6 +19,9 @@ class ContactGuard {
 		return wasRiding
 	}
 
+	/** Milliseconds since something arrived, null if there was nothing yet or the ride is over. */
+	fun silence(now: Long): Long? = lastContact?.let { now - it }
+
 	/**
 	 * Minutes without contact, null as long as everything is fine or there was none yet.
 	 *

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+	SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="match_parent">
+
+	<LinearLayout
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:orientation="vertical"
+		android:paddingHorizontal="20dp"
+		android:paddingTop="16dp"
+		android:paddingBottom="32dp">
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="0dp"
+			android:text="@string/help_intro"
+			android:textColor="?android:textColorPrimary" />
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="12dp"
+			android:text="@string/widget_note"
+			android:textColor="?android:textColorPrimary" />
+
+		<TextView style="@style/Group" android:text="@string/widget_overview" />
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="4dp"
+			android:text="@string/help_what"
+			android:textColor="?android:textColorPrimary" />
+
+		<LinearLayout
+			android:id="@+id/help_what"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical" />
+
+		<TextView style="@style/Group" android:text="@string/widget_distance" />
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="4dp"
+			android:text="@string/help_where"
+			android:textColor="?android:textColorPrimary" />
+
+		<LinearLayout
+			android:id="@+id/help_where"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical" />
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="16dp"
+			android:text="@string/help_where_note"
+			android:textColor="?android:textColorPrimary" />
+
+		<TextView style="@style/Group" android:text="@string/help_others" />
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="4dp"
+			android:text="@string/help_others_note"
+			android:textColor="?android:textColorPrimary" />
+
+		<LinearLayout
+			android:id="@+id/help_others"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical" />
+
+		<TextView style="@style/Group" android:text="@string/help_actions" />
+
+		<TextView
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="4dp"
+			android:text="@string/help_actions_note"
+			android:textColor="?android:textColorPrimary" />
+
+		<LinearLayout
+			android:id="@+id/help_actions"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:orientation="vertical" />
+	</LinearLayout>
+</ScrollView>

@@ -37,12 +37,12 @@ All code is in `app/src/main/java/io/github/p_dog1873/konvoi`.
 | `SendPlan`, `LoraSettings`, `Turns`, `RoomPace` | when something may be sent |
 | `OsmAndMap`, `CompanionWidget`, `PinImages` | everything shown in OsmAnd |
 | `DistanceGuard`, `ContactGuard` | when to warn about distance and lost contact |
-| `Recorder`, `GpxFile` | saving your own ride as GPX (from 0.11-beta1 on) |
+| `Recorder`, `GpxFile` | saving your own ride as GPX |
 | `RideLog`, `LogFile` | the log for finding problems |
 | `Preferences` | all settings |
 | `Look`, `PinPainter`, `LookPicker` | symbol and color of a rider |
 | `Texts`, `Units`, `res/values*/strings.xml` | words, languages and units |
-| `MainActivity`, `RoomActivity`, `SosActivity`, `MessageActivity`, `OverviewActivity`, `NextRiderActivity` | the screens |
+| `MainActivity`, `RoomActivity`, `SosActivity`, `MessageActivity`, `OverviewActivity`, `NextRiderActivity`, `HelpActivity` | the screens |
 
 `osmand-api` is a copy from OsmAnd. Please do not change it.
 

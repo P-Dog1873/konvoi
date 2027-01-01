@@ -49,9 +49,10 @@ class PinImages : ContentProvider() {
 					LOST -> drawLost()
 					MESSAGE -> drawMessage()
 					BATTERY -> drawBattery()
+					THERE -> drawThere()
 					RIDERS -> drawRiders()
 					PEOPLE -> drawPeople()
-					SOS_READY -> drawSos(GREY, null)
+					SOS_READY -> drawSos(Color.WHITE, SOS_CALM_COLOR)
 					SOS_BRIGHT -> drawSos(Color.WHITE, SOS_COLOR)
 					SOS_DARK -> drawSos(SOS_COLOR, null)
 					SOS_PIN_BRIGHT -> drawSosPin(Color.WHITE, SOS_COLOR)
@@ -184,6 +185,16 @@ class PinImages : ContentProvider() {
 		canvas.drawLine(SIZE * 0.42f, SIZE * 0.68f, SIZE * 0.58f, SIZE * 0.68f, line)
 	}
 
+	private fun drawThere(): Bitmap = drawSymbol { canvas, line ->
+		canvas.drawCircle(SIZE / 2f, SIZE / 2f, SIZE * 0.38f, line)
+		val tick = Path().apply {
+			moveTo(SIZE * 0.33f, SIZE * 0.52f)
+			lineTo(SIZE * 0.45f, SIZE * 0.64f)
+			lineTo(SIZE * 0.68f, SIZE * 0.39f)
+		}
+		canvas.drawPath(tick, line)
+	}
+
 	/** Three arrows on the way together. */
 	private fun drawRiders(): Bitmap = drawSymbol { canvas, line ->
 		line.style = Paint.Style.FILL
@@ -278,6 +289,9 @@ class PinImages : ContentProvider() {
 		const val SOS_COLOR = 0xFFE00000.toInt()
 		private const val GREY = 0xFF8A8A8A.toInt()
 
+		/** Recognizable as SOS, but see-through as long as nobody calls or the alarm is off. */
+		private const val SOS_CALM_COLOR = 0x80E00000.toInt()
+
 		// a new number whenever the drawing changes, because the images are cached by name
 		private const val PIN = "pin5"
 		private const val POINTER = "pointer3"
@@ -287,9 +301,10 @@ class PinImages : ContentProvider() {
 		private const val LOST = "lost1"
 		private const val MESSAGE = "message1"
 		private const val BATTERY = "battery1"
+		private const val THERE = "there1"
 		private const val RIDERS = "riders1"
 		private const val PEOPLE = "people1"
-		private const val SOS_READY = "sos_ready1"
+		private const val SOS_READY = "sos_ready2"
 		private const val SOS_BRIGHT = "sos_bright1"
 		private const val SOS_DARK = "sos_dark1"
 		private const val SOS_PIN_BRIGHT = "sos_pin_bright1"
@@ -324,6 +339,8 @@ class PinImages : ContentProvider() {
 
 		fun battery(context: Context): String = address(context, BATTERY, null)
 
+		fun there(context: Context): String = address(context, THERE, null)
+
 		fun riders(context: Context): String = address(context, RIDERS, null)
 
 		fun people(context: Context): String = address(context, PEOPLE, null)
@@ -340,6 +357,32 @@ class PinImages : ContentProvider() {
 
 		fun sosPin(context: Context, isBright: Boolean): String =
 			address(context, if (isBright) SOS_PIN_BRIGHT else SOS_PIN_DARK, null)
+
+		/** Icon of a field on the map. [directionTo] tells where a rider is, seen from the own place. */
+		fun field(
+			context: Context, widget: CompanionWidget, convoy: Convoy, directions: GroupDirections?, directionTo: (Scene) -> Float?
+		): String {
+			fun pointer(scene: Scene?) = pointer(context, scene?.look ?: Look(), scene?.let(directionTo))
+			return when (widget) {
+				CompanionWidget.DISTANCE -> if (directions == null) pointer(convoy.shown) else around(context, directions.marks)
+				CompanionWidget.SPEED -> speed(context)
+				CompanionWidget.AGE -> if (convoy.shown?.lostMinutes == null) clock(context) else lost(context)
+				CompanionWidget.MESSAGE -> message(context)
+				CompanionWidget.BATTERY -> battery(context)
+				CompanionWidget.SOS -> sos(context, convoy.sos, convoy.isBright)
+				CompanionWidget.OVERVIEW -> when (convoy.topic) {
+					Topic.SOS, Topic.SOS_RUNNING -> sos(context, convoy.sos, convoy.isBright)
+					Topic.LOST -> lost(context)
+					Topic.RECEIVED, Topic.SENT -> message(context)
+					Topic.NONE -> when {
+						convoy.isGroup && convoy.featured == null -> riders(context)
+						!convoy.isGroup && convoy.shown?.place != null ->
+							if (convoy.shown.quietMinutes == null) there(context) else clock(context)
+						else -> pointer(convoy.featured ?: convoy.shown)
+					}
+				}
+			}
+		}
 
 		private fun address(context: Context, kind: String, direction: Float?): String {
 			val step = if (direction == null) NO_DIRECTION
