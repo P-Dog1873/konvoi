@@ -85,7 +85,7 @@ class GroupTest {
 		assertEquals("2 von 3/wartet auf Eva", alex.overview)
 		round()
 		assertEquals("3 von 3/alle da", alex.overview)
-		assertEquals("200 m/Tom · jetzt", alex.field(CompanionWidget.DISTANCE, 2))
+		assertEquals("200 m/Tom", alex.field(CompanionWidget.DISTANCE, 2))
 		assertEquals("72/Tom · km/h", alex.field(CompanionWidget.SPEED, 2))
 		assertEquals("jetzt/Tom", alex.field(CompanionWidget.AGE, 2))
 		repeat(80) { round(alex, max, tom) }
@@ -103,7 +103,7 @@ class GroupTest {
 		round()
 		assertEquals("200 m/Am weitesten: Tom", alex.overviewOf(2))
 		assertEquals("300 m/Am weitesten: Eva", alex.overviewOf(3))
-		assertEquals("200 m/Tom · jetzt", alex.field(CompanionWidget.DISTANCE, 2)) // the other fields have their own choice
+		assertEquals("200 m/Tom", alex.field(CompanionWidget.DISTANCE, 2)) // the other fields have their own choice
 		assertEquals("3 von 3/alle da", alex.overviewOf(null))
 		max.change { it.called() }
 		max.sendTo(alex)
@@ -114,17 +114,17 @@ class GroupTest {
 	fun `direction field shows everybody until it is tapped`() {
 		assertEquals("?MTE/Richtung", alex.directions)
 		round(max, tom)
-		assertEquals("→2 ?1/→MT ?E", alex.directions)
+		assertEquals("?1 →2/?E →MT", alex.directions)
 		round()
 		assertEquals("→MTE/Richtung", alex.directions)
 		assertEquals("↔3/→E ←AM", tom.directions)
-		assertEquals("200 m/Tom · jetzt", alex.field(CompanionWidget.DISTANCE, 2))
+		assertEquals("200 m/Tom", alex.field(CompanionWidget.DISTANCE, 2))
 		assertFalse(alex.convoy(2).showsDirections)
 		repeat(30) { round(alex, max, tom) } // an old position of Eva would only mislead
-		assertEquals("→2 ?1/→MT ?E", alex.directions)
+		assertEquals("?1 →2/?E →MT", alex.directions)
 		max.isLeaving = true
 		max.sendTo(alex)
-		assertEquals("→T ?E/Richtung", alex.directions)
+		assertEquals("?E →T/Richtung", alex.directions)
 	}
 
 	@Test
@@ -181,7 +181,7 @@ class GroupTest {
 		round()
 		assertEquals("SOS/Max, Eva", alex.overview)
 		alex.change { it.dismissed() }
-		assertEquals("SOS/Max, Eva · läuft noch", alex.overview)
+		assertEquals("SOS/Max, Eva", alex.overview)
 		tom.change { it.called() }
 		round()
 		assertEquals(listOf("Tom"), alex.convoy().alarms.map { it.name })
@@ -232,7 +232,7 @@ class GroupTest {
 		eva.isLeaving = true
 		eva.sendTo(*phones)
 		assertEquals("2 von 2/alle da", alex.overview)
-		assertEquals("100 m/Max · jetzt", alex.field(CompanionWidget.DISTANCE, 3))
+		assertEquals("100 m/Max", alex.field(CompanionWidget.DISTANCE, 3))
 		assertTrue(alex.riders.complete(Report(start), now).seen.getValue(3).hasLeft)
 		alex.riders.send(QuickMessage.GO, now)
 		round(alex, max, tom)

@@ -54,7 +54,7 @@ class MainActivity : Activity() {
 	override fun onCreate(savedInstanceState: Bundle?) {
 		super.onCreate(savedInstanceState)
 		setContentView(R.layout.main)
-		actionBar?.setSubtitle(R.string.app_subtitle)
+		actionBar?.subtitle = getString(R.string.app_subtitle, RideLog.versionOf(this, packageName))
 		preferences = Preferences(this)
 		search = HeltecSearch(this, handler)
 
@@ -117,6 +117,7 @@ class MainActivity : Activity() {
 			if (convoy?.isGroup == true) startActivity(Intent(this, OverviewActivity::class.java))
 			else convoy?.shown?.let { showOnMap(it) }
 		}
+		findViewById<Button>(R.id.help).setOnClickListener { startActivity(Intent(this, HelpActivity::class.java)) }
 		createSwitch(R.id.log, preferences.writesLog) { setLog(it) }
 		findViewById<Button>(R.id.log_send).setOnClickListener { startActivity(RideLog.sendIntent(this)) }
 		findViewById<Button>(R.id.log_delete).setOnClickListener {

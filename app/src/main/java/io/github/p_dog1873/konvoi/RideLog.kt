@@ -77,7 +77,7 @@ object RideLog {
 		else -> "two riders"
 	}
 
-	private fun versionOf(context: Context, name: String): String? = context.packageManager.getPackageInfo(name, 0).versionName
+	fun versionOf(context: Context, name: String): String? = context.packageManager.getPackageInfo(name, 0).versionName
 
 	private fun onOff(isOn: Boolean) = if (isOn) "on" else "off"
 

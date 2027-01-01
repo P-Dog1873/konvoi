@@ -13,6 +13,14 @@
 		android:orientation="vertical"
 		android:padding="16dp">
 
+		<!-- first, so that it is always in reach and nothing above can push it away -->
+		<io.github.p_dog1873.konvoi.HoldButton
+			android:id="@+id/overview_sos"
+			android:layout_width="match_parent"
+			android:layout_height="96dp"
+			android:layout_marginBottom="12dp"
+			android:visibility="gone" />
+
 		<TextView
 			android:id="@+id/overview_headline"
 			android:layout_width="match_parent"
@@ -158,12 +166,6 @@
 				<Button
 					android:id="@+id/overview_ok"
 					style="@style/OverviewButton"
-					android:layout_width="0dp"
-					android:layout_height="72dp"
-					android:layout_weight="1" />
-
-				<io.github.p_dog1873.konvoi.HoldButton
-					android:id="@+id/overview_sos"
 					android:layout_width="0dp"
 					android:layout_height="72dp"
 					android:layout_weight="1" />

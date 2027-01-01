@@ -618,7 +618,8 @@ class CompanionService : Service(), CompanionLink.Listener, LocationListener {
 			Scene(
 				rider.name, rider.report, if (preferences.showsTrail) rider.trail(now) else emptyMap(), own, ownBearing, now,
 				rider.sos, rider.messages.state, isBright, staleAge,
-				link?.let { rider.lostMinutes(clock, it.longestPause) }, rider.look, rider.number, rider.hasLeft, gpsBearing
+				link?.let { rider.lostMinutes(clock, it.longestPause) }, rider.look, rider.number, rider.hasLeft, gpsBearing,
+				rider.silence(clock)
 			)
 		}
 		return Convoy(scenes, picked, farthestRider.current(distances()), isPicking)

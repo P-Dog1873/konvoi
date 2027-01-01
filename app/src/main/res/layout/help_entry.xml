@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+	SPDX-FileCopyrightText: 2026 P-Dog1873 and contributors
+	SPDX-License-Identifier: GPL-3.0-or-later
+-->
+<!-- Sample of a field on the map, if there is one, and what it means. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+	android:layout_width="match_parent"
+	android:layout_height="wrap_content"
+	android:layout_marginTop="20dp"
+	android:orientation="vertical">
+
+	<LinearLayout
+		android:id="@+id/help_field"
+		android:layout_width="wrap_content"
+		android:layout_height="wrap_content"
+		android:layout_marginBottom="6dp"
+		android:background="@drawable/help_field"
+		android:gravity="center_vertical"
+		android:orientation="horizontal"
+		android:paddingHorizontal="10dp"
+		android:paddingVertical="6dp"
+		android:visibility="gone">
+
+		<ImageView
+			android:id="@+id/help_icon"
+			android:layout_width="30dp"
+			android:layout_height="30dp"
+			android:importantForAccessibility="no" />
+
+		<TextView
+			android:id="@+id/help_value"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="10dp"
+			android:textColor="?android:textColorPrimary"
+			android:textSize="24sp" />
+
+		<TextView
+			android:id="@+id/help_note"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_marginStart="8dp"
+			android:textColor="?android:textColorSecondary"
+			android:textSize="15sp" />
+	</LinearLayout>
+
+	<TextView
+		android:id="@+id/help_title"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:textColor="?android:textColorPrimary"
+		android:textSize="16sp"
+		android:textStyle="bold" />
+
+	<TextView
+		android:id="@+id/help_text"
+		android:layout_width="match_parent"
+		android:layout_height="wrap_content"
+		android:textColor="?android:textColorPrimary" />
+</LinearLayout>

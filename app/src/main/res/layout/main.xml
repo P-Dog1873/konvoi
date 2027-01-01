@@ -568,6 +568,13 @@
 
 		<TextView style="@style/Group" android:text="@string/group_help" />
 
+		<Button
+			android:id="@+id/help"
+			android:layout_width="match_parent"
+			android:layout_height="wrap_content"
+			android:layout_marginTop="8dp"
+			android:text="@string/help_title" />
+
 		<Switch
 			android:id="@+id/log"
 			android:layout_width="match_parent"

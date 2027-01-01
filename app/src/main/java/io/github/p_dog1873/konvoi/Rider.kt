@@ -81,6 +81,9 @@ class Rider(name: String, look: Look, val number: Int = 0) {
 	/** See [CompanionTrack.trail]. */
 	fun trail(now: Long): Map<Int, Position> = track.trail(now)
 
+	/** See [ContactGuard.silence]. */
+	fun silence(clock: Long): Long? = contactGuard.silence(clock)
+
 	/** See [ContactGuard.lostMinutes]. */
 	fun lostMinutes(clock: Long, longestPause: Long): Int? = contactGuard.lostMinutes(clock, longestPause)
 

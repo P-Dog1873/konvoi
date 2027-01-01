@@ -25,7 +25,9 @@ class Scene(
 	val number: Int = 0,
 	val hasLeft: Boolean = false,
 	/** See [MapDirections]. */
-	val gpsBearing: Float? = ownBearing
+	val gpsBearing: Float? = ownBearing,
+	/** See [ContactGuard.silence]. */
+	val silence: Long? = null
 ) {
 	val topic: Topic = Topic.of(sos, lostMinutes, messages, now)
 
@@ -35,6 +37,13 @@ class Scene(
 	/** Whether the position is recent and there is contact. */
 	val isFresh: Boolean
 		get() = lostMinutes == null && place?.let { now - it.time < staleAge } ?: false
+
+	/**
+	 * Minutes since something arrived, null as long as that is normal. An old position alone does not
+	 * count, without GPS the phone of the rider keeps on sending the last one.
+	 */
+	val quietMinutes: Int?
+		get() = (if (hasLeft) place?.let { now - it.time } else silence)?.takeIf { it >= staleAge }?.let { (it / 60_000).toInt() }
 
 	/** Name, distance and age of the position in one line. */
 	fun line(texts: Texts): String {

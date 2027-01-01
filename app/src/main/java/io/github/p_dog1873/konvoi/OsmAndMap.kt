@@ -327,22 +327,9 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 	}
 
 	private fun drawWidget(osmand: IOsmAndAidlInterface, convoy: Convoy, widget: CompanionWidget): Boolean {
-		val directions = if (convoy.showsDirections) GroupDirections.of(convoy, room(), ::directionToCompanion) else null
+		val directions = if (convoy.showsDirections) GroupDirections.of(convoy, room(GroupDirections::room), room(GroupDirections::lineRoom), ::directionToCompanion) else null
 		val content = widget.content(convoy, texts, directions)
-		val image = when (widget) {
-			CompanionWidget.DISTANCE -> if (directions == null) pointer(convoy.shown) else PinImages.around(context, directions.marks)
-			CompanionWidget.SPEED -> PinImages.speed(context)
-			CompanionWidget.AGE -> if (convoy.shown?.lostMinutes == null) PinImages.clock(context) else PinImages.lost(context)
-			CompanionWidget.MESSAGE -> PinImages.message(context)
-			CompanionWidget.BATTERY -> PinImages.battery(context)
-			CompanionWidget.SOS -> PinImages.sos(context, convoy.sos, convoy.isBright)
-			CompanionWidget.OVERVIEW -> when (convoy.topic) {
-				Topic.SOS, Topic.SOS_RUNNING -> PinImages.sos(context, convoy.sos, convoy.isBright)
-				Topic.LOST -> PinImages.lost(context)
-				Topic.RECEIVED, Topic.SENT -> PinImages.message(context)
-				Topic.NONE -> if (convoy.isGroup && convoy.featured == null) PinImages.riders(context) else pointer(convoy.featured ?: convoy.shown)
-			}
-		}
+		val image = PinImages.field(context, widget, convoy, directions, ::directionToCompanion)
 		val drawn = "$content|$image"
 		val previous = drawnWidgets[widget]
 		if (drawn == previous) {
@@ -352,6 +339,7 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 			CompanionWidget.SOS -> SosActivity::class.java
 			CompanionWidget.MESSAGE -> MessageActivity::class.java
 			CompanionWidget.OVERVIEW -> OverviewActivity::class.java
+			CompanionWidget.DISTANCE -> NextRiderActivity::class.java
 			else -> if (convoy.isGroup) NextRiderActivity::class.java else OverviewActivity::class.java
 		}
 		val open = Intent(context, target).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
@@ -369,12 +357,9 @@ class OsmAndMap(context: Context, val packageName: String) : ServiceConnection {
 		return isShown
 	}
 
-	private fun pointer(scene: Scene?): String =
-		PinImages.pointer(context, scene?.look ?: Look(), scene?.let { directionToCompanion(it) })
-
 	/** The screen may be turned during the ride, the narrow side is always enough. */
-	private fun room(): Float =
-		context.resources.configuration.run { GroupDirections.room(smallestScreenWidthDp, fontScale) }
+	private fun room(of: (Int, Float) -> Float): Float =
+		context.resources.configuration.run { of(smallestScreenWidthDp, fontScale) }
 
 	private fun directionToCompanion(scene: Scene): Float? {
 		val position = scene.companion?.position
