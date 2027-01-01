@@ -27,20 +27,21 @@ Konvoi is meant to keep that from happening again: you see where the other rider
 - Works for two riders or a group of up to five, even without any network
 - Lets you choose your own symbol (your first letter, for example) and color, which is how the other rider sees you on their map
 - Connects over the internet, by radio, or both at once
-- Adds widgets to OsmAnd, for example the other rider's distance and direction, speed and battery level
-- Puts everything into a single overview widget: it always shows what matters most, which is an SOS, lost contact, a new message or the distance, in a group to whoever is farthest away. Tap it for big message and SOS buttons, and with two riders also for buttons that guide you to the other one or show them on the map. In a group it lists all riders with their distance
-- In a group, the field for distance and direction shows where everybody is, for example “↑MT ↓E”: Max and Tom ahead of you, Eva behind you. Tap it to see them one by one with their distance
+- Adds widgets to OsmAnd, for example for the other rider's speed and battery level. The two main ones are called “What’s going on?” and “Where are the others?”
+- “What’s going on?” always shows what matters most, which is an SOS, lost contact or a new message. Otherwise it says “there” for two riders as long as there is contact, and in a group it shows who is farthest away. Tap it for the SOS button and big message buttons, and with two riders also for buttons that guide you to the other one or show them on the map. In a group it lists all riders with their distance
+- “Where are the others?” shows distance and direction for two riders, and a tap shows the other one on the map. In a group you see everybody at once, for example “↑MT ↓E”: Max and Tom ahead of you, Eva behind you. A tap then shows them one by one with their distance
 - Sends short messages: break, fuel, wait for me, let's go, all fine. You can add up to four of your own before the ride, and you see whether they arrived
-- Saves the ride if you like (new from [0.11-beta1](https://github.com/P-Dog1873/konvoi/releases/tag/v0.11-beta1) on, off by default): writes your messages with place and time, and your track if wanted, to a folder on your phone, one GPX file per day. Works without a network. Nothing of the others is saved
+- Saves the ride if you like (off by default): writes your messages with place and time, and your track if wanted, to a folder on your phone, one GPX file per day. Works without a network. Nothing of the others is saved
 - Warns you when you get too far apart
 - Tells you when contact is lost: a red warning sign in the OsmAnd widget for the last report, and a notification with a button that takes you to the last known position
 - Sends an SOS that sets off an alarm on the other phone, and you see whether it arrived
 - Shows who gets there first and by roughly how many minutes, if you both navigate to the same place with OsmAnd
 - Uses kilometers or miles, as set in OsmAnd
+- Explains itself: “How Konvoi works” in the app shows all fields and buttons with examples, even without a network
 - Shows the current ride in the status bar on Android 16 and newer
 - Works with your own MQTT server instead of the public ones, if you like (MQTT 3.1.1 over TLS with a valid certificate)
 
-| Map with the group | Overview with messages |
+| Map with the group | All riders and messages |
 |:---:|:---:|
 | <img src="docs/karte-en.png" width="300" alt="OsmAnd map with Max, Tom and Eva, their trails and the Konvoi widgets"> | <img src="docs/uebersicht-en.png" width="300" alt="Overview with all riders, big buttons for messages and SOS"> |
 | **Contact lost** | **SOS** |
@@ -64,7 +65,7 @@ On every phone:
 2. Enter your name, choose the connection and type the same password, then pick a symbol and a color further down under “OsmAnd”. The four digits shown afterwards must match on all phones.
 3. Tap "Start ride" further down.
 4. The first time only: turn on Konvoi in OsmAnd under Menu → Plugins. The entry is only there while a ride is running. OsmAnd 5.5 and newer list separate [permissions](#permissions) there.
-5. If you like, add the Konvoi widgets in OsmAnd under "Configure screen", also while a ride is running.
+5. If you like, add the Konvoi widgets in OsmAnd under "Configure screen", also while a ride is running. What they show is explained in Konvoi under “Help” at “How Konvoi works”.
 
 With the connection "Simulation" you can try everything on your own with up to four simulated riders.
 
